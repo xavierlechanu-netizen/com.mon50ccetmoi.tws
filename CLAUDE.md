@@ -7,7 +7,8 @@ Ce fichier est lu automatiquement par **Claude Code** au démarrage de chaque se
 ## 1. Vue d'Ensemble du Projet & Modèle Économique
 
 **`mon50ccetmoi.com`** est une plateforme française InsureTech & IoT dédiée à la sécurité routière des conducteurs de cyclomoteurs (50cc) et de Voitures Sans Permis (VSP).
-* **Modèle économique** — l'application est gratuite pour attirer un maximum d'utilisateurs ; les revenus viennent du boîtier et des rapports assureurs : Abonnement **Premium/GOLD de l'application : 29 €/an** (gratuit à vie pour les inscrits avant 2032, « Offre Fondateur »), boîtier **« Boîte Noire Aragon REV3 » (ESP32-C3)** avec abonnement **Boîte Noire+** (4,99 €/mois ou 50 €/an, caution 49,99 €), portail **B2B Assureurs** (rapport de sinistre en 3 paliers : Standard 49,99 €, Approfondi 89,99 €, Expertise complète + reconstitution IA 199,99 € HT — source : `functions/api/payments-catalog.js`) et réseau **Garages Partenaires** (droit d'entrée 50 € TTC payé une seule fois, à vie, sans abonnement : `GARAGE_FEE`, décision du 25/11/2026).
+* **Modèle économique** — l'application est gratuite pour attirer un maximum d'utilisateurs ; les revenus viennent du boîtier et des rapports assureurs : Abonnement **GOLD de l'application : 29 €/an**, sans reconduction, vendu sur le web seulement (GPS et sécurité toujours gratuits ; gratuit à vie pour les comptes créés **avant le 26/11/2026**, « Fondateurs » ; la Boîte Noire+ n'est pas comprise, décision du 30/11/2026), boîtier **« Boîte Noire Aragon REV3 » (ESP32-C3)** avec abonnement **Boîte Noire+** (4,99 €/mois ou 50 €/an, caution 49,99 €), portail **B2B Assureurs** (rapport de sinistre en 3 paliers : Standard 49,99 €, Approfondi 89,99 €, Expertise complète + reconstitution IA 199,99 € HT — source : `functions/api/payments-catalog.js`) et réseau **Garages Partenaires** (droit d'entrée 50 € TTC payé une seule fois, à vie, sans abonnement : `GARAGE_FEE`, décision du 25/11/2026).
+* **Vente aux particuliers fermée** depuis le 30/11/2026, tant qu'il n'y a pas de médiateur de la consommation (`PAYMENTS_OPEN_PRODUCTS=GARAGE_FEE` sur le VPS) : ne rien rouvrir sans l'accord explicite de l'utilisateur.
 * **Cap stratégique prioritaire (Souveraineté OVHcloud)** : Sortir intégralement des services américains (Google Cloud / Firebase) au profit de notre pile autonome propriétaire située dans `sovereign-core/` (Node.js 22 LTS + PostgreSQL 16/PostGIS + Stockage S3 Object Lock WORM + OVHcloud AI Endpoints Mistral).
 
 ---
@@ -20,7 +21,8 @@ npm run dev                  # Serveur de développement local sur http://localh
 npm run build                # Exécute scripts/sanitize-encoding.js (UTF-8) puis vite build -> dist/
 
 # 2. Tests Unitaires & Qualité du Code
-npm test                     # Exécute les 24 suites Jest (178 tests : sovereign-core, blackbox-core, dom-security, payments...)
+npm test                     # Jest, hors règles Firebase (1 309 tests au 30/11/2026). Si des copies de travail traînent
+                             # sous .claude/worktrees, elles sont comptées aussi (et peuvent échouer)
 npm run lint                 # Vérification statique ESLint 9
 
 # 3. Pile Souveraine Autonome (OVHcloud Ready)
@@ -117,13 +119,12 @@ L'ensemble des règles de sécurité détaillées dans `.agents/AGENTS.md` et `N
 > Audit complet et plan détaillé (priorités sécurité avant la migration) : `docs/AUDIT_2026-11.md`.
 > Inventaire de tout ce qui dépend encore de Google et ordre du déménagement : `docs/PLAN_DEMENAGEMENT_GOOGLE.md`.
 
-1. **Phase A — Branchement progressif du Frontend sur `SovereignClient`** :
-   * Connecter `src/js/auth.js`, `src/js/database.js` et `src/js/blackbox-ble.js` au SDK `sovereign-core/client/sovereign-sdk.js` (avec bascule par variable de configuration `CONFIG.BACKEND_MODE = "SOVEREIGN" | "FIREBASE"`).
-2. **Phase B — Intégration OVHcloud AI Endpoints (Mistral AI)** :
-   * Ajouter la route `/api/v1/ai/copilot` dans `sovereign-core/server/index.js` connectée à l'API Mistral d'OVHcloud pour remplacer `nexus-atlas-gemini.js`.
+1. **Phase A — Frontend sur le serveur souverain** : **comptes, paiements et points** y sont (`CONFIG.BACKEND_MODE`, `src/js/config.js`) ; pont Firebase coupé et base fermée le 24/11/2026. Les fonctions des collections vides sont « Bientôt disponible » (`COLLECTIONS_EN_PAUSE`) : les porter sur le serveur avant de les rallumer.
+2. **Phase B — IA de Nexus Atlas** : **fait autrement** : plus de Gemini depuis le 19/11/2026. Nexus Atlas répond d'abord lui-même, sinon le VPS (`/api/v1/nexus/ask` : réponses apprises, puis Mistral 7B local avec Ollama, service `nexus-ia`). Jamais Mistral pour une urgence. Le nom `nexus-atlas-gemini.js` est gardé. Carnet à valider : `admin-nexus.html`.
 3. **Phase International — Cartes hors de France** : l'IGN ne couvre que la France. Héberger chez OVHcloud tuiles OpenStreetMap (OpenMapTiles), itinéraires Valhalla (autoroutes interdites) et géocodage Photon pour l'Europe ; `map-engine.js` choisit IGN en France, nos serveurs ailleurs.
 4. **Phase C — Déploiement sur l'infrastructure OVHcloud (`GRA`)** : **fait pour l'essentiel.**
    * Un VPS-2 à Gravelines porte, depuis le 16 au 18/11/2026, l'API, PostgreSQL 16/PostGIS et le site.
    * Les preuves sont dans un Object Storage S3 avec Object Lock (`mon50cc-preuves`), les sauvegardes chiffrées chaque nuit dans `mon50cc-sauvegardes`. Une restauration a été testée.
-   * Reste : rien d'obligatoire. Un Managed PostgreSQL ou une 2e région seulement si la charge ou les crédits du Programme Startup le justifient.
+   * Reste : rien d'obligatoire. Un Managed PostgreSQL ou une 2e région seulement si la charge le justifie (Programme Startup OVHcloud refusé le 18/11/2026).
+5. **Quitter aussi GitHub** (Microsoft), décidé le 15/11/2026 : **pas encore fait** au 30/11/2026. Forgejo + Forgejo Actions sur le VPS, Renovate à la place de Dependabot, Semgrep à la place de CodeQL ; GitHub Pages et les deux dépôts fermés en dernier. Plan : `docs/PLAN_DEMENAGEMENT_GOOGLE.md` § 4. Git reste.
 
