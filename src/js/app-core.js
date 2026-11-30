@@ -833,9 +833,10 @@ checkNightMode();
 if (!window.watchChannel) {
   window.watchChannel = new BroadcastChannel("mon50cc_watch_sync");
   window.watchChannel.onmessage = function(event) {
-    if (event.data.type === "SOS_TRIGGERED" && window.sosActivate) {
-      console.log("SOS triggered from smartwatch!");
-      window.sosActivate();
+    // Même alerte que le bouton SOS du téléphone ; l'accusé dit à la montre que l'appli l'a reçue
+    if (event.data.type === "SOS_TRIGGERED" && typeof window.triggerFallAlert === "function") {
+      window.triggerFallAlert(true);
+      window.watchChannel.postMessage({ type: "SOS_RECU" });
     }
   };
 }

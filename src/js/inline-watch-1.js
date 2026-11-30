@@ -52,5 +52,15 @@ import { registerAction } from './actionRegistry.js';
           payload: { source: "watch", timestamp: Date.now() }
         });
         
-        alert("ALERTE SOS ENVOYÉE DEPUIS LA MONTRE !");
+        // Pas d'accusé de l'appli en 2 s : ne jamais laisser croire que l'alerte est partie
+        let recu = false;
+        const ecoute = (e) => { if (e.data && e.data.type === "SOS_RECU") recu = true; };
+        watchChannel.addEventListener("message", ecoute);
+        setTimeout(() => {
+          watchChannel.removeEventListener("message", ecoute);
+          alert(recu
+            ? "Alerte SOS lancée sur le téléphone : confirmez-la ou annulez-la sur le téléphone."
+            : "L'appli mon50ccetmoi n'est pas ouverte sur le téléphone : AUCUNE alerte n'est partie. En cas d'urgence, appelez le 112.");
+        }, 2000);
       }
+registerAction("triggerWatchSOS", triggerWatchSOS);
