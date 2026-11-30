@@ -20,7 +20,7 @@
 "use strict";
 
 const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
-const REPLY_EMERGENCY = "Urgence détectée. Je préviens vos anges gardiens si vous le souhaitez. " +
+const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
     "En cas de blessure ou de danger, appelez le 112.";
 const REPLY_LAW_UNKNOWN = "Je ne réponds aux questions de loi qu'avec les textes officiels (Légifrance), " +
     "et celle-ci n'est pas encore dans ma base. Consultez la rubrique « Code de la route » de l'appli " +

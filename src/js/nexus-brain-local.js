@@ -13,7 +13,7 @@
  */
 
 export const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
-export const REPLY_EMERGENCY = "Urgence détectée. Je préviens vos anges gardiens si vous le souhaitez. " +
+export const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
   "En cas de blessure ou de danger, appelez le 112.";
 
 /** Texte comparable : minuscules, sans accents, sans ponctuation (même règle que le serveur). */

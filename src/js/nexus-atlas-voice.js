@@ -286,7 +286,8 @@ window.NexusAtlasEngine = {
 
     switch (result.action) {
       case "EMERGENCY_CALL":
-        if (typeof window.triggerSOS === "function") window.triggerSOS();
+        // Compte à rebours annulable, comme le bouton SOS
+        if (typeof window.triggerFallAlert === "function") window.triggerFallAlert(true);
         else alert("⚠️ URGENCE : Appeler le 112");
         break;
       case "COMPARE_GAS_PRICES":

@@ -257,8 +257,9 @@ class OracleVoice {
                     }
                     break;
                 case "SOS":
-                    if (window.SOSEmergency) window.SOSEmergency.trigger();
-                    else document.getElementById("tim-cook-sos-screen")?.classList.remove("hidden");
+                    // Compte à rebours annulable, comme le bouton SOS
+                    if (typeof window.triggerFallAlert === "function") window.triggerFallAlert(true);
+                    else alert("⚠️ URGENCE : Appeler le 112");
                     break;
                 case "WEATHER":
                     if (typeof window.updateWeatherUI === "function") window.updateWeatherUI(true);
@@ -435,10 +436,9 @@ class OracleVoice {
     // ── Urgences (SOS, Constat, Avocat) ──
     else if (commandText.match(/(mode constat|sos|secours|urgence|accrochage)/gi)) {
         reply("Activation du protocole d'urgence. Restez calme, je m'occupe de tout.");
-        if (window.SOSEmergency) window.SOSEmergency.trigger();
-        else {
-            const timCook = document.getElementById("tim-cook-sos-screen");
-            if (timCook) timCook.classList.remove("hidden");
+        // « constat » ou « accrochage » seuls n'envoient pas de SMS
+        if (/\bsos\b|secours|urgence/i.test(commandText) && typeof window.triggerFallAlert === "function") {
+            window.triggerFallAlert(true);
         }
     }
     else if (commandText.match(/(avocat|litige)/gi)) {
