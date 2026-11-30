@@ -1,172 +1,66 @@
-import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 
 /**
- * REFERRAL SYSTEM (Parrainage Gamifié & InsurTech)
- * Paliers de kilométrage et revenus passifs sur conduite sécurisée.
+ * Parrainage (30/11/2026) : le bouton « Parrainer un ami » partage un lien d'invitation.
+ *
+ * Le code du parrain voyage dans l'URL (?ref=…) et l'appli le garde sur l'appareil du filleul.
+ * Aucun point n'est versé pour l'instant : le motif REFERRAL_BONUS est réservé au serveur
+ * (functions/api/points-rules.js) et aucune route ne le verse encore. Le partage ne promet donc
+ * pas de points. L'ancien versement écrivait dans la collection Firestore `referral_rewards`,
+ * en pause depuis le 24/11/2026 : il échouait en silence, il est retiré.
  */
+
+export const REFERRAL_ORIGIN = "https://mon50ccetmoi.com";
+
+/** Lien d'invitation pour ce code de parrain. */
+export function buildReferralUrl(code, origin = REFERRAL_ORIGIN) {
+  return `${origin}/?ref=${encodeURIComponent(code)}`;
+}
 
 window.ReferralManager = {
   init: function () {
     this.captureReferralCode();
   },
 
-  // 1. Capture du code parrain dans l'URL (ex: ?ref=XavBike)
+  /** Garde le code du parrain trouvé dans l'URL (?ref=…), pour le jour où le serveur le versera. */
   captureReferralCode: function () {
-    const urlParams = new URLSearchParams(window.location.search);
-    const refCode = urlParams.get("ref");
-
-    if (refCode) {
-      const existingRef = localStorage.getItem("referredBy");
-      if (!existingRef) {
-        localStorage.setItem("referredBy", refCode);
-        localStorage.setItem("referralMilestone", "0"); // Nouveau système de suivi (0 = aucun palier)
-
-        if (typeof speak === "function") {
-          speak(
-            "Lien de parrainage détecté. Roulez pour débloquer vos premières récompenses !",
-          );
-        }
-      }
+    const refCode = new URLSearchParams(window.location.search).get("ref");
+    if (refCode && !localStorage.getItem("referredBy")) {
+      localStorage.setItem("referredBy", refCode);
     }
   },
 
-  // 2. Bouton "Inviter un ami" (Vanity URL)
+  /** Bouton « Parrainer un ami » : partage, ou copie dans le presse-papiers. */
   shareReferralLink: async function () {
     if (!window.session || !window.session.uid) {
-      alert("Veuillez vous connecter pour obtenir votre lien de parrainage.");
+      alert("Connectez-vous pour obtenir votre lien de parrainage.");
       return;
     }
 
-    // Si l'utilisateur a un pseudo défini, on l'utilise, sinon on prend l'UID
     const myRefCode = window.session.username || window.session.uid;
-    const shareUrl = `https://mon50ccetmoi.app/?ref=${encodeURIComponent(myRefCode)}`;
-    const shareText = `Rejoins mon Crew sur l'app ultime pour pilotes de 50cc ! Utilise mon code ${myRefCode} et on gagne des points mon50cc ! 🏍️🚀`;
+    const shareUrl = buildReferralUrl(myRefCode);
+    const shareText =
+      "Je roule avec mon50ccetmoi : GPS sans autoroute, alerte SOS et dangers signalés par les pilotes. C'est gratuit, essaie !";
 
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: "Mon 50cc et Moi - Crew",
-          text: shareText,
-          url: shareUrl,
-        });
+        await navigator.share({ title: "mon50ccetmoi", text: shareText, url: shareUrl });
       } catch (err) {
-        console.warn("Partage annulé ou erreur", err);
+        console.warn("[Parrainage] Partage annulé :", err);
       }
-    } else {
-      navigator.clipboard.writeText(`${shareText}\n${shareUrl}`).then(() => {
-        alert("Lien de parrainage copié dans le presse-papiers !");
-      });
+      return;
     }
-  },
-
-  // 3. Vérification des Paliers (Milestones)
-  checkReferralReward: async function (totalKm) {
-    const referredBy = localStorage.getItem("referredBy");
-    if (!referredBy) return; // Pas de parrain
-
-    const currentMilestone = parseInt(
-      localStorage.getItem("referralMilestone") || "0",
-      10,
-    );
-
-    // Palier 1 : 20 km (Bienvenue)
-    if (totalKm >= 20 && currentMilestone < 1) {
-      await this.processMilestoneReward(
-        1,
-        20,
-        50,
-        20,
-        "Félicitations, vous avez dépassé les 20 kilomètres. Votre parrain reçoit 50 points mon50cc, et vous gagnez 20 points mon50cc !",
-      );
-    }
-    // Palier 2 : 100 km (Motard Fidèle)
-    else if (totalKm >= 100 && currentMilestone < 2) {
-      await this.processMilestoneReward(
-        2,
-        100,
-        100,
-        50,
-        "Incroyable, 100 kilomètres atteints ! Vous êtes maintenant un Motard Fidèle. 50 points mon50cc débloqués.",
-      );
-    }
-    // Palier 3 : 500 km (Pilote Confirmé)
-    else if (totalKm >= 500 && currentMilestone < 3) {
-      await this.processMilestoneReward(
-        3,
-        500,
-        300,
-        200,
-        "Palier ultime des 500 kilomètres atteint ! Félicitations Pilote Confirmé, un bonus massif vous a été versé.",
-      );
-    }
-  },
-
-  // Méthode générique pour payer les paliers
-  processMilestoneReward: async function (
-    milestoneId,
-    kmLimit,
-    referrerReward,
-    refereeReward,
-    voiceMessage,
-  ) {
-    // Verrou local pour éviter la boucle
-    localStorage.setItem("referralMilestone", milestoneId.toString());
-
-    if (typeof db !== "undefined" && window.session) {
-      try {
-        // Paiement Parrain
-        await db.collection("referral_rewards").add({
-          referrerId: localStorage.getItem("referredBy"),
-          referredUser: window.session.uid,
-          amount: referrerReward,
-          reason: `Proof of Ride Milestone ${milestoneId} - ${kmLimit}km`,
-          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-        });
-
-        // Paiement Filleul
-        // Récompense du filleul : attribuée par le serveur (motif REFERRAL_BONUS, réservé au serveur).
-
-        if (typeof speak === "function") {
-          speak(voiceMessage);
-        }
-      } catch (err) {
-        console.error("mon50cc Referral Error:", err);
-        // Rollback pour réessayer plus tard en cas de perte de réseau
-        localStorage.setItem("referralMilestone", (milestoneId - 1).toString());
-      }
-    }
-  },
-
-  // 4. Bonus InsurTech (Revenus passifs sur Conduite Sécurisée)
-  checkSafeDrivingBonus: async function (isSafeRide) {
-    const referredBy = localStorage.getItem("referredBy");
-    if (!referredBy || !isSafeRide) return; // Pas de parrain ou trajet dangereux
-
-    if (typeof db !== "undefined" && window.session) {
-      try {
-        await db.collection("referral_rewards").add({
-          referrerId: referredBy,
-          referredUser: window.session.uid,
-          amount: 5, // Petit bonus récurrent
-          reason: "Safe Driving Passive Bonus",
-          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-        });
-
-        // Petit retour vocal optionnel pour le filleul
-        if (typeof speak === "function") {
-          speak(
-            "Trajet parfait. Votre conduite prudente a rapporté un bonus à votre parrain !",
-          );
-        }
-      } catch (err) {
-        console.error("mon50cc SafeDriving Error:", err);
-      }
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      alert("Lien d'invitation copié : collez-le dans un message.");
+    } catch {
+      alert(`Votre lien d'invitation :\n${shareUrl}`);
     }
   },
 };
 
-// Auto-init at load
+registerAction("shareReferralLink", () => window.ReferralManager.shareReferralLink());
+
 window.addEventListener("DOMContentLoaded", () => {
   window.ReferralManager.init();
 });

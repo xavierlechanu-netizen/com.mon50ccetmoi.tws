@@ -167,11 +167,6 @@ badge.innerHTML = `
   saveAndUpdate: function () {
     localStorage.setItem("drivingScore", this.currentScore.toString());
     this.updateScoreVisual();
-
-    // Notifier le ReferralManager pour le bonus de conduite sécurisée
-    if (this.currentScore >= 80 && window.ReferralManager) {
-      window.ReferralManager.checkSafeDrivingBonus(true);
-    }
   },
 
   updateScoreVisual: function () {

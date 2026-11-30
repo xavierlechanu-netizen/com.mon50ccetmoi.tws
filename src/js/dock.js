@@ -32,7 +32,7 @@ import { goldOnly } from './gold-gate.js';
     { id: 'meca', icon: 'fa-stethoscope', color: '#ff0055', label: 'Meca Wizard', action: () => { if(window.MecaWizard) window.MecaWizard.startAcousticAnalysis(); } },
     { id: 'db', icon: 'fa-volume-high', color: '#00e676', label: 'Décibelmètre', action: () => { if(window.MecaWizard) window.MecaWizard.startDecibelMeter(); } },
     { id: 'pilot', icon: 'fa-flag-checkered', color: '#ffeb3b', label: 'Score de Pilotage', action: () => { if(window.DrivingScore) window.DrivingScore.showDetailPanel(); } }, // avant : PredictiveMeca, non chargé
-    { id: 'referral', bientot: true, icon: 'fa-user-plus', color: '#00d2ff', label: 'Parrainer un ami', action: () => { if(window.ReferralManager) window.ReferralManager.shareReferralLink(); } },
+    { id: 'referral', icon: 'fa-user-plus', color: '#00d2ff', label: 'Parrainer un ami', action: () => { if(window.ReferralManager) window.ReferralManager.shareReferralLink(); } },
     { id: 'insurance', icon: 'fa-shield-cat', color: '#ff0055', label: 'Assurance', action: () => { window.location.href = 'insurance.html'; } },
     { id: 'trophy', icon: 'fa-trophy', color: '#ffb703', label: 'Classement', action: () => { if(window.ScreenManager) window.ScreenManager.open('leaderboard-modal'); else if(typeof window.showLeaderboard === 'function') window.showLeaderboard(); } },
     { id: 'insurer', bientot: true, icon: 'fa-building-shield', color: '#ff0055', label: 'Portail Assureur B2B', action: () => { if(window.ScreenManager) window.ScreenManager.open('insurer-portal-screen').then(() => { if(window.InsurerPortal && document.getElementById('insurer-portal-screen')) window.InsurerPortal.open(); }); else if(window.InsurerPortal) window.InsurerPortal.open(); } },
@@ -59,7 +59,8 @@ import { goldOnly } from './gold-gate.js';
    * « Bientôt disponible » au lieu d'ouvrir la fonction.
    */
   // Freemium : gratuits pour toujours, la sécurité et le compte. Tout le reste demande GOLD (gold-gate.js).
-  const FREE_BUTTONS = new Set(['sos', 'sos-hud-btn', 'profile', 'security', 'privacy-settings-btn', 'ghost-mode-btn']);
+  // Parrainer reste gratuit : inviter des amis fait venir du monde.
+  const FREE_BUTTONS = new Set(['sos', 'sos-hud-btn', 'profile', 'security', 'privacy-settings-btn', 'ghost-mode-btn', 'referral']);
 
   function actionOuBientot(el, btn) {
     if (!btn.bientot) return FREE_BUTTONS.has(btn.id) ? btn.action : goldOnly(btn.label || btn.text || 'Cette option', btn.action);
