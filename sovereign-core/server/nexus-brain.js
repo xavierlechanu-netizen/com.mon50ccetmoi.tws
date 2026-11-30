@@ -156,6 +156,10 @@ function systemPrompt({ driving }) {
         "- Pour la mécanique, termine par : « ⚠️ Je suis une intelligence artificielle d'assistance. Faites valider",
         "  ces informations par un garagiste. »",
         "- Si tu ne sais pas, dis-le simplement. N'invente jamais un chiffre, un article de loi ou un nom.",
+        // Leçon du 30/11/2026 : un voyant vert ne prouve rien (l'alerte SOS « configurée » n'avait jamais envoyé un SMS).
+        "- N'affirme JAMAIS qu'une chose a marché, est partie ou est vérifiée (alerte SOS envoyée, proches prévenus,",
+        "  signalement transmis, réglage enregistré, véhicule conforme) : tu ne peux pas le voir. Dis « je ne peux pas",
+        "  le vérifier » et indique au pilote comment le constater lui-même (un essai, un message reçu, un garagiste).",
         "- Tu ne demandes ni ne gardes aucune donnée personnelle.",
         "- Si le pilote est grossier ou agressif : rappelle calmement les règles de respect de la communauté.",
         "Ce que tu sais (appris à Nexus Atlas par l'équipe, pour le contexte ; ne cite jamais d'article de loi) :",

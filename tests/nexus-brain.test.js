@@ -304,3 +304,13 @@ describe("Branchements", () => {
     expect(svc).not.toMatch(/ports:/);
   });
 });
+
+test("Nexus n'affirme jamais qu'une chose a marché sans pouvoir le voir (leçon du SOS, 30/11/2026)", () => {
+  const { systemPrompt } = require("../sovereign-core/server/nexus-brain");
+  for (const driving of [true, false]) {
+    const p = systemPrompt({ driving });
+    expect(p).toMatch(/N'affirme JAMAIS qu'une chose a marché/);
+    expect(p).toMatch(/alerte SOS envoyée/);
+    expect(p).toMatch(/je ne peux pas\s+le vérifier/);
+  }
+});
