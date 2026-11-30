@@ -3,42 +3,75 @@
 À coller dans Play Console > Présence sur le Play Store > Fiche principale. Trois langues seulement : **supprimer toutes
 les autres traductions** dans la Console, sinon leur ancien texte reste en ligne.
 
-Règle : n'annoncer que ce qui marche aujourd'hui. Pas de SMS automatique (compte à 0 crédit), pas de Boîte Noire (pas en
-vente), pas de « certifié ». Toute information publique doit avoir son lien officiel et l'avertissement « pas un organisme
-de l'État ».
+Règle : n'annoncer que ce qui marche aujourd'hui. Pas de SMS automatique (compte à 0 crédit), Boîte Noire seulement
+comme « bientôt » (pas en vente), pas de « certifié ». Toute information publique doit avoir son lien officiel et
+l'avertissement « pas un organisme de l'État ». Pas de vidéo : les deux anciennes montraient des fonctions et des
+chiffres faux (retirées le 30/11/2026).
+
+Notes de la version 118.00.00 :
+
+```text
+<fr-FR>
+Nouveau logo. Page des sources officielles. Application indépendante, qui ne représente aucun organisme public.
+</fr-FR>
+<en-US>
+New logo. Official sources page. Independent app, not affiliated with any public body.
+</en-US>
+<zh-CN>
+全新图标。新增官方来源页面。独立应用，与任何公共机构无隶属关系。
+</zh-CN>
+```
 
 ## fr-FR
 
-Titre : mon 50cc et moi
+Titre : mon50ccetmoi - GPS 50cc & VSP
 
 Description courte :
-> GPS sans autoroute pour 50cc et voitures sans permis. Appli indépendante.
+> GPS sans autoroute, dangers signalés, SOS chute et cortège pour 50cc et VSP
 
 Description complète :
 ```text
-Application indépendante : mon50ccetmoi ne représente aucune entité gouvernementale et n'est affiliée à aucun organisme public.
+⚠️ NON-AFFILIATION : mon50ccetmoi est une application indépendante, développée par chezbigboo. Elle n'est affiliée à aucune entité gouvernementale française ou européenne et ne facilite aucun service officiel. Les informations réglementaires sont indicatives, fondées sur les textes publics (Légifrance : https://www.legifrance.gouv.fr), et ne constituent pas un conseil juridique.
 
-mon50ccetmoi est un GPS pensé pour les cyclomoteurs 50cc et les voitures sans permis, en France.
+mon50ccetmoi, c'est l'appli des conducteurs de 50 cc et de voitures sans permis (VSP) qui veulent rouler plus sûr, ensemble. Elle est née d'une vraie galère : 850 km en 50 cc, des GPS qui envoient sur des routes dangereuses, des pompes introuvables. Tout est hébergé en France.
 
-NAVIGATION
-• Itinéraires qui évitent les autoroutes, durées calculées pour environ 45 km/h
-• Guidage vocal
+🧭 GPS SANS AUTOROUTE
+Des itinéraires pensés pour les 50 cc et les VSP : jamais d'autoroute ni de voie rapide, durées calculées pour environ 45 km/h, guidage vocal, carte IGN.
 
-SÉCURITÉ
-• Détection de chute avec compte à rebours, application ouverte
-• Bouton SOS : appel du 112 ou envoi de votre position par SMS depuis votre téléphone
+⚠️ DANGERS SIGNALÉS PAR LES PILOTES
+Nid-de-poule, travaux, obstacle, accident, météo… Signale un danger depuis la carte, confirme ou retire ceux des autres. Ils s'effacent seuls au bout de 24 heures.
 
-AU QUOTIDIEN
-• Vignette Crit'Air calculée et alerte à l'entrée d'une zone à faibles émissions
-• Vigilance météo et prix des carburants
-• Questions sur le Code de la route (ne remplace pas un conseil juridique)
+🆘 ANGES GARDIENS ET SOS
+Appli ouverte pendant ton trajet, la détection de chute te laisse 15 secondes pour répondre. Sans réponse, l'appli te propose d'appeler le 112 ou d'envoyer ta position par SMS depuis ton téléphone. En panne ? Lance un SOS communautaire : les pilotes à moins de 10 km le voient et peuvent venir t'aider. L'appli ne remplace pas les secours : en cas d'urgence, appelle le 112.
 
-COMMUNAUTÉ
-• Signalement des dangers, balades en cortège, points et classement
+🏍️ CORTÈGE
+Une balade en groupe ? Crée un cortège, partage le code à 4 caractères et retrouvez-vous sur la carte (20 pilotes au plus). Les positions ne sont gardées que pendant la balade.
 
-L'application est gratuite.
+🌿 CRIT'AIR ET ZFE
+Calcule ta vignette Crit'Air et reçois une alerte en entrant dans une zone à faibles émissions. La vignette se commande uniquement sur le site officiel de l'État : l'appli n'en vend pas.
 
-SOURCES OFFICIELLES
+🌦️ MÉTÉO
+La vigilance Météo-France du jour, avant de partir.
+
+🤖 NEXUS ATLAS
+L'assistant de sécurité routière répond tout de suite aux questions courantes sur l'appli, les points et l'entretien du scooter (conseils vérifiés par un garagiste). C'est une IA : elle peut se tromper. Pour la loi, elle renvoie aux textes officiels.
+
+🏆 POINTS ET CLASSEMENT
+Gagne des points à chaque trajet terminé et à chaque danger signalé, et grimpe au classement. Tes points ne se perdent jamais.
+
+⛽ PIT STOP ET PETIT STOP
+Déclare ton plein : l'appli te rappelle ton autonomie. Sur la carte, le « Petit Stop » raconte la panne d'essence qui nous a donné l'idée de tout ça.
+
+🔒 TES DONNÉES, TES RÈGLES
+Hébergées en France (OVHcloud). Aucune publicité, aucune revente de données. Tu peux exporter ou supprimer ton compte dans l'appli.
+
+📦 BOÎTE NOIRE (BIENTÔT)
+Un boîtier qui enregistre et signe chaque choc pour prouver ce qui s'est passé. Il est en préparation : inscris-toi à la liste d'attente.
+
+👥 QUI SOMMES-NOUS ?
+mon50ccetmoi est une petite entreprise française et indépendante, fondée par Xavier Le Chanu à Aurec-sur-Loire (Haute-Loire). Tout part d'un voyage de juillet 2025 : ramener son premier scooter de Bruges en 50 cc, sur des routes que les GPS ne savaient pas choisir. Depuis, l'appli grandit avec les remarques des pilotes. Une question, une idée, un bug ? Écris-nous : contact@mon50ccetmoi.com
+
+🔗 SOURCES OFFICIELLES
 • Code de la route : https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006074228/
 • Vignette Crit'Air : https://www.certificat-air.gouv.fr/
 • Zones à faibles émissions : https://transport.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions
