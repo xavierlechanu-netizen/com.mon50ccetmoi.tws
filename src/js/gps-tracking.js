@@ -138,6 +138,9 @@ banner.innerHTML = `
   };
 }
 
+// Le pilote a choisi « Continuer sans GPS » : l'écran de blocage ne revient plus jusqu'au rechargement
+let continuedWithoutGps = false;
+
 export function showGpsBanner(msg, code) {
   // Ne pas afficher si on a déjà une position valide (évite la bannière rouge permanente)
   if (currentPosition && code !== 1) {
@@ -149,6 +152,7 @@ export function showGpsBanner(msg, code) {
   }
 
   if (code === 1) {
+    if (continuedWithoutGps) return;
     let hardLock = document.getElementById("gps-hard-lock");
     if (!hardLock) {
       hardLock = document.createElement("div");
@@ -161,13 +165,16 @@ export function showGpsBanner(msg, code) {
     // eslint-disable-next-line no-restricted-syntax
 hardLock.innerHTML = `
             <i class="fa-solid fa-location-crosshairs" style="font-size:4rem; color:#ef4444; margin-bottom:20px;"></i>
-            <h2 style="margin-bottom:15px; color:#ffb703;">GPS OBLIGATOIRE</h2>
+            <h2 style="margin-bottom:15px; color:#ffb703;">GPS DÉSACTIVÉ</h2>
             <p style="font-size:0.9rem; line-height:1.5; margin-bottom:25px; text-align:left; background:rgba(0,0,0,0.5); padding:15px; border-radius:10px; border:1px solid #333;">
                 Cette application collecte des données de localisation pour activer la détection automatique de chute, la navigation GPS, le calcul de votre vitesse, et, si vous l'activez, le partage de votre position arrondie avec la communauté, <b>uniquement lorsque l'application est ouverte.</b><br><br>
-                Sans accès à votre position, l'application ne peut pas fonctionner.
+                Sans votre position, la navigation et la détection de chute ne fonctionnent pas.
             </p>
             <button data-action="window.repairGps()" style="width:100%; padding:15px; background:#ffb703; color:black; border:none; border-radius:30px; font-weight:bold; font-size:1.1rem; margin-bottom:15px; box-shadow:0 0 15px rgba(255, 183, 3, 0.5);">
                 AUTORISER LE GPS
+            </button>
+            <button data-action="window.continueWithoutGps()" style="width:100%; padding:13px; background:transparent; color:#fff; border:1px solid #666; border-radius:30px; font-size:0.95rem; margin-bottom:15px;">
+                Continuer sans GPS
             </button>
             <p style="font-size:0.8rem; color:#888;">
                 Veuillez accorder la permission dans les paramètres de votre appareil.
@@ -248,6 +255,11 @@ modal.innerHTML = `
   }
 };
 
+window.continueWithoutGps = function () {
+  continuedWithoutGps = true;
+  hideGpsBanner();
+};
+
 window.retryGps = function () {
   hideGpsBanner();
   // Reset complet pour repartir de zéro
@@ -296,14 +308,6 @@ export async function startGeolocation() {
     try {
       const perm = await navigator.permissions.query({ name: "geolocation" });
 
-      if (perm.state === "denied") {
-        speak(
-          "Le GPS est bloqué. Vérifiez les autorisations de localisation.",
-        );
-        showGpsBanner("Permission refusée. Appuyez sur 'Réparer'.", 1);
-        return; // Inutile de continuer si explicitement refusé
-      }
-
       perm.onchange = () => {
         if (perm.state === "granted") {
           hideGpsBanner();
@@ -312,6 +316,14 @@ export async function startGeolocation() {
           showGpsBanner("Permission GPS révoquée.", 1);
         }
       };
+
+      if (perm.state === "denied") {
+        speak(
+          "Le GPS est bloqué. Vérifiez les autorisations de localisation.",
+        );
+        showGpsBanner("Permission refusée. Appuyez sur 'Réparer'.", 1);
+        return; // Inutile de continuer si explicitement refusé
+      }
     } catch (e) {
       console.warn("mon50cc GPS : API Permissions indisponible.", e);
     }

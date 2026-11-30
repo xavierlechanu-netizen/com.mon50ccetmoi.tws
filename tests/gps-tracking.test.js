@@ -92,6 +92,28 @@ describe("gps-tracking", () => {
     expect(lock.querySelector('[data-action="window.repairGps()"]')).not.toBeNull();
   });
 
+  test("permission refusée : on peut continuer sans GPS, et l'écran ne revient pas", async () => {
+    localStorage.setItem("location_consent_accepted", "true");
+    await gps.startGeolocation();
+    watchers[0].err({ code: 1 });
+    expect(document.querySelector('#gps-hard-lock [data-action="window.continueWithoutGps()"]')).not.toBeNull();
+    window.continueWithoutGps();
+    expect(document.getElementById("gps-hard-lock").style.display).toBe("none");
+    watchers[0].err({ code: 1 });
+    expect(document.getElementById("gps-hard-lock").style.display).toBe("none");
+  });
+
+  test("permission déjà refusée puis accordée dans les réglages : le GPS repart tout seul", async () => {
+    localStorage.setItem("location_consent_accepted", "true");
+    const perm = { state: "denied" };
+    Object.defineProperty(navigator, "permissions", { value: { query: async () => perm }, configurable: true });
+    await gps.startGeolocation();
+    window.retryGps = jest.fn(); // le module a posé la vraie en se chargeant
+    perm.state = "granted";
+    perm.onchange();
+    expect(window.retryGps).toHaveBeenCalled();
+  });
+
   test("signal faible sans aucune position : bannière d'erreur et basse précision", async () => {
     localStorage.setItem("location_consent_accepted", "true");
     await gps.startGeolocation();
