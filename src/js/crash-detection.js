@@ -154,10 +154,9 @@ class CrashDetector {
         const overlayEl = document.getElementById('crash-sos-overlay');
         if (overlayEl) {
             const lockdownContent = `
-                <i class="fa-solid fa-lock" style="font-size: 4rem; margin-bottom: 20px;"></i>
-                <h2 style="font-size: 2rem;">BOÎTE NOIRE VERROUILLÉE</h2>
-                <p>Données cryptées en cours de transmission...</p>
-                <p>Les secours et vos contacts d'urgence ont été alertés.</p>
+                <h2 style="font-size: 2rem;">AUCUNE ALERTE ENVOYÉE</h2>
+                <p>Ni les secours ni vos proches ne sont prévenus. En cas de blessure, appelez le 112.</p>
+                <a href="tel:112" style="padding: 16px 32px; background: #fff; color: #b40000; border-radius: 50px; font-weight: 900; text-decoration: none;">APPELER LE 112</a>
             `;
             if (window.DOMSecurity && window.DOMSecurity.safeHTML) {
                 window.DOMSecurity.safeHTML(overlayEl, lockdownContent);
@@ -166,14 +165,6 @@ class CrashDetector {
                 overlayEl.innerHTML = lockdownContent;
             }
         }
-
-        console.warn("[CrashDetector] VERROUILLAGE EXÉCUTÉ !");
-        console.warn("1. Appel Bluetooth vers ESP32 : Commande FREEZE_BLACKBOX");
-        console.warn("2. Envoi du Hash d'accident sur Firebase Firestore");
-        console.warn("3. SMS d'urgence envoyé via l'API Twilio/Firebase");
-        
-        // TODO: Implémenter ici la vraie liaison Bluetooth (Web Bluetooth API) vers l'ESP32
-        // navigator.bluetooth.requestDevice(...)
     }
 }
 

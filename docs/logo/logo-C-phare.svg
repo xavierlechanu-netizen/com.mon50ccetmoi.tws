@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" fill="url(#nuit)"/><defs>
+<linearGradient id="nuit" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#0b2a3a"/><stop offset="1" stop-color="#020204"/></linearGradient>
+<linearGradient id="or" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#5ff7ff"/><stop offset="1" stop-color="#0a7cff"/></linearGradient>
+<radialGradient id="halo" cx="0.5" cy="0.4" r="0.55"><stop offset="0" stop-color="#00f0ff" stop-opacity="0.32"/><stop offset="1" stop-color="#00f0ff" stop-opacity="0"/></radialGradient>
+</defs>
+<g transform="translate(256 262) scale(0.85) translate(-256 -262)">
+<path d="M256 276L96 512H416Z" fill="url(#halo)"/><path d="M256 276L150 512H362Z" fill="#5ff7ff" opacity="0.13"/>
+<rect x="228" y="330" width="56" height="112" rx="28" fill="#05080f" stroke="#5d7096" stroke-width="8"/>
+<g fill="none" stroke="#e8eefb" stroke-linecap="round"><path d="M112 196C160 160 206 160 256 170C306 160 352 160 400 196" stroke-width="22"/><path d="M158 172L132 118M354 172L380 118" stroke-width="12"/></g>
+<g fill="url(#or)"><ellipse cx="124" cy="104" rx="36" ry="24" transform="rotate(-22 124 104)"/><ellipse cx="388" cy="104" rx="36" ry="24" transform="rotate(22 388 104)"/>
+<path d="M176 192Q256 152 336 192C352 252 332 316 292 352Q256 376 220 352C180 316 160 252 176 192Z"/></g>
+<circle cx="256" cy="262" r="56" fill="#04101a"/><circle cx="256" cy="262" r="38" fill="#e6feff"/><circle cx="242" cy="248" r="10" fill="#fff"/></g></svg>

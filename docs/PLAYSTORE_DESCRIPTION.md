@@ -1,320 +1,131 @@
-# Google Play Store — Fiche descriptive (v101.00.02) 📱
+# Fiche Google Play (30/11/2026)
 
----
+À coller dans Play Console > Présence sur le Play Store > Fiche principale. Trois langues seulement : **supprimer toutes
+les autres traductions** dans la Console, sinon leur ancien texte reste en ligne.
 
-## 🇫🇷 Français (French)
+Règle : n'annoncer que ce qui marche aujourd'hui. Pas de SMS automatique (compte à 0 crédit), pas de Boîte Noire (pas en
+vente), pas de « certifié ». Toute information publique doit avoir son lien officiel et l'avertissement « pas un organisme
+de l'État ».
 
-### 🏷️ Titre de l'application (30 caractères max)
-> mon 50cc et moi
+## fr-FR
 
-### 📝 Description courte (80 caractères max)
-> Le copilote GPS, sécurité et boîte noire pour 50cc et Voitures Sans Permis.
+Titre : mon 50cc et moi
 
-### 📖 Description longue (4000 caractères max)
+Description courte :
+> GPS sans autoroute pour 50cc et voitures sans permis. Appli indépendante.
+
+Description complète :
 ```text
-Découvrez "mon 50cc et moi", le premier copilote intelligent conçu exclusivement pour les scooters 50cc, cyclomoteurs, motos légères et voitures sans permis (VSP) !
+Application indépendante : mon50ccetmoi ne représente aucune entité gouvernementale et n'est affiliée à aucun organisme public.
 
-Fatigué d'être redirigé par des GPS classiques sur des voies rapides, voies express ou autoroutes interdites à votre véhicule ? 
+mon50ccetmoi est un GPS pensé pour les cyclomoteurs 50cc et les voitures sans permis, en France.
 
-"mon 50cc et moi" est l'application tout-en-un qu'il vous faut pour rouler sereinement, connecté et protégé.
+NAVIGATION
+• Itinéraires qui évitent les autoroutes, durées calculées pour environ 45 km/h
+• Guidage vocal
 
-=== 🗺️ GPS INTELLIGENT & SANS AUTOROUTE ===
-• Itinéraire adapté : Le GPS exclut automatiquement les autoroutes et les voies interdites aux 50cc.
-• Cartographie dynamique : Double moteur cartographique fluide avec mode hors-ligne.
-• Guidage vocal : Assistant interactif pour garder les yeux rivés sur la route.
-• Navigation AR : Flèche de direction holographique en réalité augmentée via la caméra.
+SÉCURITÉ
+• Détection de chute avec compte à rebours, application ouverte
+• Bouton SOS : appel du 112 ou envoi de votre position par SMS depuis votre téléphone
 
-=== 🛡️ ANGE GARDIEN (SÉCURITÉ & SOS) ===
-• Détection de chute : Analyse automatique des forces G via les capteurs de votre smartphone.
-• Alerte d'urgence : Envoi automatique d'un SOS avec votre position GPS précise à vos proches en cas d'accident.
-• Anti-vol : Surveillance active et géofencing en cas de déplacement suspect à l'arrêt.
+AU QUOTIDIEN
+• Vignette Crit'Air calculée et alerte à l'entrée d'une zone à faibles émissions
+• Vigilance météo et prix des carburants
+• Questions sur le Code de la route (ne remplace pas un conseil juridique)
 
-=== 📋 BOÎTE NOIRE CERTIFIÉE ===
-• Télémétrie : Suivi précis de la trajectoire, de l'angle et de l'accélération.
-• Preuve infalsifiable : Horodatage certifié des données et photos/vidéos intégrées en cas de litige.
-• Portail assureurs : Générez des rapports d'accident détaillés acceptés par les compagnies d'assurance pour prouver votre bonne foi.
+COMMUNAUTÉ
+• Signalement des dangers, balades en cortège, points et classement
 
-=== 🎛️ HUD OBD-II & DIAGNOSTIC ===
-• Tableau de bord : Visualisez en temps réel le régime moteur, la vitesse et la température.
-• Connexion Bluetooth : Appairez votre dongle ELM327 pour une télémétrie moteur avancée.
-• MecaWizard : Diagnostic IA prédictif de l'état mécanique de votre véhicule.
+L'application est gratuite.
 
-=== 💰 RIDE-TO-EARN & COMMUNAUTÉ ===
-• Signalements : Signalez en temps réel les dangers sur la route (police, travaux, météo).
-• Récompenses : Accumulez des points d'expérience et des tokens BVC à chaque kilomètre.
-• Mode Cortège : Roulez en groupe avec vos amis et suivez-vous en temps réel sur la carte.
-• Bourse d'Échange : Achetez et vendez des pièces d'occasion entre passionnés.
-
-Rejoignez la communauté de conducteurs de 50cc et VSP de France et roulez l'esprit libre.
-
-🏍️ Roulez en sécurité. Roulez connecté. Téléchargez l'application dès maintenant !
+SOURCES OFFICIELLES
+• Code de la route : https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006074228/
+• Vignette Crit'Air : https://www.certificat-air.gouv.fr/
+• Zones à faibles émissions : https://transport.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions
+• Vigilance météo : https://vigilance.meteofrance.fr/fr
+• Prix des carburants : https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/
+• Cartes IGN : https://geoservices.ign.fr/
+• Toutes les sources : https://mon50ccetmoi.com/sources.html
 ```
 
----
+## en-US
 
-## 🇬🇧 English (English)
+Titre : mon 50cc et moi
 
-### 🏷️ App Title (30 characters max)
-> mon 50cc et moi
+Description courte :
+> Motorway-free GPS for 50cc mopeds and microcars in France. Independent app.
 
-### 📝 Short Description (80 characters max)
-> Safe GPS routing, fall detection & certified blackbox for 50cc & microcars.
-
-### 📖 Long Description (4000 characters max)
+Description complète :
 ```text
-Discover "mon 50cc et moi", the ultimate smart co-pilot designed exclusively for riders of 50cc scooters, light motorcycles, and microcars (quadricycles)!
+Independent app: mon50ccetmoi does not represent any government entity and is not affiliated with any public body.
 
-Tired of traditional GPS apps routing you onto highways or restricted roads? 
+mon50ccetmoi is a GPS designed for 50cc mopeds and licence-free microcars in France. The app is mainly in French.
 
-"mon 50cc et moi" is the all-in-one app you need to ride with peace of mind.
+NAVIGATION
+• Routes that avoid motorways, travel times based on about 45 km/h
+• Voice guidance
 
-=== 🗺️ SMART ROUTING & DEVIATION ALERT ===
-• Specialized GPS: Routes automatically bypass highways and roads forbidden to 50cc.
-• Live Maps: Reliable mapping engine with offline capability.
-• Voice Navigation: Stay focused with clear context-based voice instructions.
-• AR Navigation: Holographic direction arrow overlaid on your camera in augmented reality.
+SAFETY
+• Fall detection with countdown, while the app is open
+• SOS button: call 112 or text your position from your own phone
 
-=== 🛡️ GUARDIAN ANGEL (SAFETY & SOS) ===
-• Fall Detection: Smart algorithm analyzing G-force sensor data.
-• Automatic SOS Alert: Instantly notifies your emergency contacts with your location in case of an accident.
-• Anti-Theft: Active motion detection and geofencing alert system.
+EVERYDAY
+• French Crit'Air sticker class and low emission zone alerts
+• Weather warnings and fuel prices
+• Questions about the French highway code (not legal advice)
 
-=== 📋 CERTIFIED BLACKBOX ===
-• Telemetry Recording: Secure logging of coordinates, speed, and tilt.
-• Certified Proof: Tamper-proof timestamping for accident reports.
-• Insurance Portal: Generate official claim reports to protect yourself and speed up claims.
+COMMUNITY
+• Hazard reports, group rides, points and leaderboard
 
-=== 🎛️ OBD-II HUD & DIAGNOSTICS ===
-• Dashboard: Real-time engine RPM, speed, and coolant temperature display.
-• Bluetooth Connect: Pair your ELM327 dongle for advanced engine telemetry.
-• MecaWizard: AI-powered predictive mechanical diagnostics.
+The app is free.
 
-=== 💰 RIDE-TO-EARN & COMMUNITY ===
-• Road Warnings: Report police checks, hazards, and weather in real-time.
-• Rewards: Earn points and rewards for every kilometer traveled.
-• Convoy Mode: Ride with friends and track each other live on the map.
-• Parts Exchange: Buy and sell used parts within the community marketplace.
-
-Join the largest 50cc and microcar community today!
-
-🏍️ Ride safe. Ride connected. Download now!
+OFFICIAL SOURCES
+• Highway code: https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006074228/
+• Crit'Air sticker: https://www.certificat-air.gouv.fr/
+• Low emission zones: https://transport.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions
+• Weather warnings: https://vigilance.meteofrance.fr/fr
+• Fuel prices: https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/
+• IGN maps: https://geoservices.ign.fr/
+• All sources: https://mon50ccetmoi.com/sources.html
 ```
 
----
+## zh-CN
 
-## 🇪🇸 Español (Spanish)
+Titre : mon 50cc et moi
 
-### 🏷️ Título de la aplicación (30 caracteres máx.)
-> mon 50cc et moi
+Description courte :
+> 面向法国 50cc 轻便摩托车和免驾照微型车的避开高速公路导航。独立应用。
 
-### 📝 Descripción corta (80 caracteres máx.)
-> GPS seguro, detección de caídas y caja negra para 50cc y microcoches.
-
-### 📖 Descripción larga (4000 caracteres máx.)
+Description complète :
 ```text
-Descubre "mon 50cc et moi", el primer copiloto inteligente diseñado exclusivamente para conductores de scooters 50cc, ciclomotores, motos ligeras y microcoches.
+独立应用：mon50ccetmoi 不代表任何政府机构，与任何公共机关均无隶属关系。
 
-¿Cansado de que las apps GPS te manden por autopistas o vías prohibidas para tu vehículo?
+mon50ccetmoi 是面向法国 50cc 轻便摩托车和免驾照微型车的导航应用。应用界面主要为法语。
 
-"mon 50cc et moi" es la app todo-en-uno que necesitas para circular con tranquilidad, conectado y protegido.
+导航
+• 避开高速公路的路线，按约 45 公里/小时计算时间
+• 语音导航
 
-=== 🗺️ GPS INTELIGENTE SIN AUTOPISTAS ===
-• Rutas adaptadas: Excluye automáticamente las autopistas y vías prohibidas para 50cc.
-• Mapas dinámicos: Doble motor cartográfico con modo sin conexión.
-• Navegación por voz: Asistente interactivo para mantener la vista en la carretera.
-• Navegación AR: Flecha de dirección holográfica en realidad aumentada.
+安全
+• 应用打开时进行摔车检测并倒计时
+• SOS 按钮：拨打 112，或用自己的手机发送位置短信
 
-=== 🛡️ ÁNGEL GUARDIÁN (SEGURIDAD Y SOS) ===
-• Detección de caídas: Análisis automático de fuerzas G mediante los sensores del smartphone.
-• Alerta de emergencia: Envío automático de SOS con tu posición GPS exacta a tus contactos de confianza.
-• Antirrobo: Vigilancia activa y geovallado ante movimiento sospechoso.
+日常功能
+• 法国 Crit'Air 环保标签等级和低排放区提醒
+• 天气预警和油价
+• 法国交通法规问答（不构成法律意见）
 
-=== 📋 CAJA NEGRA CERTIFICADA ===
-• Telemetría: Registro preciso de trayectoria, ángulo e inclinación.
-• Prueba infalsificable: Sellado temporal certificado con fotos y vídeos integrados.
-• Portal de seguros: Genera informes de accidente detallados aceptados por aseguradoras.
+社区
+• 上报道路危险、结队骑行、积分和排行榜
 
-=== 💰 RIDE-TO-EARN Y COMUNIDAD ===
-• Avisos en carretera: Reporta controles, peligros y meteorología en tiempo real.
-• Recompensas: Acumula puntos de experiencia y tokens BVC por cada kilómetro.
-• Modo Convoy: Circula en grupo y sigue a tus amigos en tiempo real.
+本应用免费。
 
-¡Únete a la mayor comunidad de 50cc y microcoches!
-
-🏍️ Circula seguro. Circula conectado. ¡Descárgala ya!
-```
-
----
-
-## 🇩🇪 Deutsch (German)
-
-### 🏷️ App-Titel (30 Zeichen max.)
-> mon 50cc et moi
-
-### 📝 Kurzbeschreibung (80 Zeichen max.)
-> Sicheres GPS, Sturzalarm & zertifizierte Blackbox für 50cc & Leichtfahrzeuge.
-
-### 📖 Ausführliche Beschreibung (4000 Zeichen max.)
-```text
-Entdecke "mon 50cc et moi", den ersten intelligenten Kopiloten für 50cc-Roller, Mopeds, Leichtmotorräder und Leichtfahrzeuge ohne Führerschein!
-
-Keine Lust mehr, von Standard-GPS-Apps auf Autobahnen und verbotene Schnellstraßen geleitet zu werden?
-
-"mon 50cc et moi" ist die All-in-One-App für sicheres, vernetztes und geschütztes Fahren.
-
-=== 🗺️ INTELLIGENTE NAVIGATION OHNE AUTOBAHNEN ===
-• Angepasste Routen: Autobahnen und für 50cc verbotene Straßen werden automatisch ausgeschlossen.
-• Dynamische Karten: Doppelte Kartenengine mit Offline-Modus.
-• Sprachnavigation: Interaktiver Assistent für freie Sicht auf die Straße.
-• AR-Navigation: Holografischer Richtungspfeil in Augmented Reality.
-
-=== 🛡️ SCHUTZENGEL (SICHERHEIT & SOS) ===
-• Sturzerkennung: Automatische Analyse der G-Kräfte über die Smartphone-Sensoren.
-• Notfallalarm: Automatischer SOS-Versand mit GPS-Position an deine Notfallkontakte.
-• Diebstahlschutz: Aktive Überwachung und Geofencing bei verdächtiger Bewegung.
-
-=== 📋 ZERTIFIZIERTE BLACKBOX ===
-• Telemetrie: Präzise Aufzeichnung von Fahrspur, Neigung und Beschleunigung.
-• Fälschungssicherer Beweis: Zertifizierter Zeitstempel mit integrierten Fotos und Videos.
-• Versicherungsportal: Erstelle detaillierte Unfallberichte für Versicherungen.
-
-=== 💰 RIDE-TO-EARN & COMMUNITY ===
-• Straßenwarnungen: Melde Kontrollen, Gefahren und Wetter in Echtzeit.
-• Belohnungen: Sammle Erfahrungspunkte und BVC-Token pro Kilometer.
-• Konvoi-Modus: Fahre mit Freunden und verfolgt euch live auf der Karte.
-
-Werde Teil der größten 50cc- und Leichtfahrzeug-Community!
-
-🏍️ Sicher fahren. Vernetzt fahren. Jetzt herunterladen!
-```
-
----
-
-## 🇮🇹 Italiano (Italian)
-
-### 🏷️ Titolo dell'app (30 caratteri max.)
-> mon 50cc et moi
-
-### 📝 Descrizione breve (80 caratteri max.)
-> GPS sicuro, rilevamento cadute e scatola nera per 50cc e microcar.
-
-### 📖 Descrizione lunga (4000 caratteri max.)
-```text
-Scopri "mon 50cc et moi", il primo copilota intelligente progettato esclusivamente per chi guida scooter 50cc, ciclomotori, moto leggere e microcar!
-
-Stanco delle app GPS che ti mandano in autostrada o su strade vietate al tuo veicolo?
-
-"mon 50cc et moi" è l'app tutto-in-uno per guidare in sicurezza, connesso e protetto.
-
-=== 🗺️ GPS INTELLIGENTE SENZA AUTOSTRADE ===
-• Percorsi adattati: Esclude automaticamente autostrade e strade vietate ai 50cc.
-• Mappe dinamiche: Doppio motore cartografico con modalità offline.
-• Navigazione vocale: Assistente interattivo per tenere gli occhi sulla strada.
-• Navigazione AR: Freccia direzionale olografica in realtà aumentata.
-
-=== 🛡️ ANGELO CUSTODE (SICUREZZA E SOS) ===
-• Rilevamento cadute: Analisi automatica delle forze G tramite i sensori dello smartphone.
-• Allarme di emergenza: Invio automatico di SOS con la tua posizione GPS ai contatti di fiducia.
-• Antifurto: Sorveglianza attiva e geofencing in caso di movimento sospetto.
-
-=== 📋 SCATOLA NERA CERTIFICATA ===
-• Telemetria: Registrazione precisa di traiettoria, inclinazione e accelerazione.
-• Prova infalsificabile: Marcatura temporale certificata con foto e video integrati.
-• Portale assicurazioni: Genera rapporti di incidente dettagliati accettati dalle compagnie.
-
-=== 💰 RIDE-TO-EARN E COMMUNITY ===
-• Segnalazioni stradali: Segnala controlli, pericoli e meteo in tempo reale.
-• Ricompense: Accumula punti esperienza e token BVC per ogni chilometro.
-• Modalità Corteo: Guida in gruppo con i tuoi amici e seguitevi in tempo reale.
-
-Unisciti alla più grande community di 50cc e microcar!
-
-🏍️ Guida sicuro. Guida connesso. Scarica ora!
-```
-
-
----
-
-## 🇫🇷 Français (French)
-
-### 🏷️ Titre de l'application (30 caractères max)
-> mon 50cc et moi
-
-### 📝 Description courte (80 caractères max)
-> Le copilote GPS, sécurité et boîte noire pour 50cc et Voitures Sans Permis.
-
-### 📖 Description longue (4000 caractères max — Actuellement ~2100 caractères)
-```text
-Découvrez "mon 50cc et moi", le premier copilote intelligent conçu exclusivement pour les scooters 50cc, cyclomoteurs, motos légères et voitures sans permis (VSP) !
-
-Fatigué d'être redirigé par des GPS classiques sur des voies rapides, voies express ou autoroutes interdites à votre véhicule ? 
-
-"mon 50cc et moi" est l'application tout-en-un qu'il vous faut pour rouler sereinement, connecté et protégé.
-
-=== 🗺️ GPS INTELLIGENT & SANS AUTOROUTE ===
-• Itinéraire adapté : Le GPS exclut automatiquement les autoroutes et les voies interdites aux 50cc.
-• Cartographie dynamique : Double moteur cartographique fluide avec mode hors-ligne.
-• Guidage vocal : Assistant interactif pour garder les yeux rivés sur la route.
-
-=== 🛡️ ANGE GARDIEN (SÉCURITÉ & SOS) ===
-• Détection de chute : Analyse automatique des forces G via les capteurs de votre smartphone.
-• Alerte d'urgence : Envoi automatique d'un SOS avec votre position GPS précise à vos proches en cas d'accident.
-• Anti-vol : Surveillance active et géofencing en cas de déplacement suspect à l'arrêt.
-
-=== 📋 BOÎTE NOIRE CERTIFIÉE ===
-• Télémétrie : Suivi précis de la trajectoire, de l'angle et de l'accélération.
-• Preuve infalsifiable : Horodatage certifié des données et photos/vidéos intégrées en cas de litige.
-• Portail assureurs : Générez des rapports d'accident détaillés acceptés par les compagnies d'assurance pour prouver votre bonne foi.
-
-=== 💰 RIDE-TO-EARN & COMMUNAUTÉ ===
-• Signalements : Signalez en temps réel les dangers sur la route (police, travaux, météo).
-• Récompenses : Accumulez des points d'expérience et des tokens BVC à chaque kilomètre.
-• Entretien : Suivi de maintenance de votre véhicule et blacklisting des stations de mauvaise qualité.
-
-Rejoignez la communauté de conducteurs de 50cc et VSP de France et roulez l'esprit libre.
-
-🏍️ Roulez en sécurité. Roulez connecté. Téléchargez l'application dès maintenant !
-```
-
----
-
-## 🇬🇧 English (English)
-
-### 🏷️ App Title (30 characters max)
-> mon 50cc et moi
-
-### 📝 Short Description (80 characters max)
-> Safe GPS routing, fall detection & certified blackbox for 50cc & microcars.
-
-### 📖 Long Description (4000 characters max — Actuellement ~2100 caractères)
-```text
-Discover "mon 50cc et moi", the ultimate smart co-pilot designed exclusively for riders of 50cc scooters, light motorcycles, and microcars (quadricycles)!
-
-Tired of traditional GPS apps routing you onto highways or restricted roads? 
-
-"mon 50cc et moi" is the all-in-one app you need to ride with peace of mind.
-
-=== 🗺️ SMART ROUTING & DEVIATION ALERT ===
-• Specialized GPS: Routes automatically bypass highways and roads forbidden to 50cc.
-• Live Maps: Reliable mapping engine with offline capability.
-• Voice Navigation: Stay focused with clear context-based voice instructions.
-
-=== 🛡️ GUARDIAN ANGEL (SAFETY & SOS) ===
-• Fall Detection: Smart algorithm analyzing G-force sensor data.
-• Automatic SOS Alert: Instantly notifies your emergency contacts with your location in case of an accident.
-• Anti-Theft: Active motion detection and geofencing alert system.
-
-=== 📋 CERTIFIED BLACKBOX ===
-• Telemetry Recording: Secure logging of coordinates, speed, and tilt.
-• Certified Proof: Tamper-proof timestamping for accident reports.
-• Insurance Portal: Generate official claim reports to protect yourself and speed up claims.
-
-=== 💰 RIDE-TO-EARN & COMMUNITY ===
-• Road Warnings: Report police checks, hazards, and weather in real-time.
-• Rewards: Earn points and rewards for every kilometer traveled.
-• Virtual Garage: Maintenance tracker, user reviews for stations, and mechanic tips.
-
-Join the largest 50cc and microcar community today!
-
-🏍️ Ride safe. Ride connected. Download now!
+官方来源
+• 交通法规：https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006074228/
+• Crit'Air 标签：https://www.certificat-air.gouv.fr/
+• 低排放区：https://transport.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions
+• 天气预警：https://vigilance.meteofrance.fr/fr
+• 油价：https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/
+• IGN 地图：https://geoservices.ign.fr/
+• 全部来源：https://mon50ccetmoi.com/sources.html
 ```
