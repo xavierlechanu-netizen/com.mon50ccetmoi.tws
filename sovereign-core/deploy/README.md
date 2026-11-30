@@ -207,6 +207,18 @@ dit honnêtement et propose d'appeler le 112.
    `OVH_SMS_SERVICE` = nom du compte SMS (`sms-xx12345-1`) ; `OVH_SMS_SENDER` seulement une fois
    l'expéditeur validé par OVHcloud.
 
+5. **Vérifiez que les clés marchent** (gratuit, aucun SMS envoyé) :
+
+   ```bash
+   cd /opt/mon50cc/sovereign-core && sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node scripts/verifier-cles-sms.js
+   ```
+
+   `CLES_BONNES` = en ordre. `CLES_REFUSEES` = les trois valeurs ne vont pas ensemble : refaites-les
+   toutes les trois d'un seul coup sur <https://eu.api.ovh.com/createToken/> (une Consumer Key ne
+   marche qu'avec l'Application Key et l'Application Secret créés en même temps qu'elle).
+   `check.sh` fait ce contrôle à chaque bilan : le 30/11/2026, les clés étaient refusées depuis le
+   début et aucune alerte SOS ne partait.
+
 Protections en place : pilote connecté obligatoire, 1 à 3 mobiles français (06/07) seulement,
 au plus 3 alertes par 10 minutes et 10 par 24 h et par pilote, et un budget de SMS par jour pour tout
 le serveur (`SOS_DAILY_SMS_BUDGET`, 300 par défaut). Un SMS n'est annoncé comme envoyé que si OVHcloud l'a accepté.

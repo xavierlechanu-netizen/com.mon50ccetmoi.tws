@@ -34,10 +34,16 @@ if [ -r "$ENV_FILE" ]; then
     for v in WORM_S3_ACCESS_KEY_ID WORM_S3_SECRET_ACCESS_KEY BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; do
         [ -n "$(env_get "$v")" ] || bad "$v vide dans .env (clés de l'Object Storage, deploy/README.md étape 1)"
     done
-    if [ -n "$(env_get OVH_SMS_APP_KEY)" ]; then
-        ok "SMS d'urgence configurés (alerte SOS)"
-    else
+    if [ -z "$(env_get OVH_SMS_APP_KEY)" ]; then
         warn "SMS d'urgence non configurés : l'alerte SOS ne peut pas prévenir les proches (deploy/README.md, étape 9)"
+    else
+        sms_check="$(compose exec -T sovereign-api node scripts/verifier-cles-sms.js 2>&1 | tail -n 1)"
+        case "$sms_check" in
+            CLES_BONNES*)   ok "SMS d'urgence : clés OVHcloud acceptées (alerte SOS)" ;;
+            CLES_REFUSEES*) bad "SMS d'urgence : OVHcloud REFUSE nos clés, aucune alerte SOS ne part → refaire les 3 clés sur eu.api.ovh.com (deploy/README.md, étape 9)" ;;
+            INJOIGNABLE*)   warn "SMS d'urgence : clés non vérifiables (OVHcloud injoignable depuis le serveur)" ;;
+            *)              warn "SMS d'urgence : vérification impossible ($sms_check)" ;;
+        esac
     fi
     meteo_key="$(env_get METEO_FRANCE_API_KEY)"
     [ -n "$meteo_key" ] || warn "vigilance Météo-France non configurée : pas de bandeau « vigilance rouge » dans l'appli (deploy/README.md, étape 9 bis)"
