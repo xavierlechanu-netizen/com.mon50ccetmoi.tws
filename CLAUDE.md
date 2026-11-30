@@ -84,7 +84,7 @@ git push repo2 origin/main:refs/heads/main   # Synchronise le dépôt miroir (co
 | `├── js/i18n.js` | Système multilingue (`window.t`, `window.updateI18N`, `window.updateUILabels`). |
 | `├── js/actionRegistry.js` | Registre d'actions ES Modules (`registerAction`, `getAction`) pour le délégateur d'événements sécurisé. |
 | `└── js/dom-security.js` | Bouclier anti-XSS Zero-Trust (surcharge `.innerHTML` via `DOMPurify` et délégation d'événements `data-action`). |
-| `functions/` | **Backend Cloud Functions transitoire (Node.js 22)** en cours de remplacement par `sovereign-core/`. |
+| `functions/` | **Plus de Cloud Functions** (retirées le 30/11/2026). Reste seulement le code partagé avec le serveur souverain : `api/` (catalogue des prix, factures, règles des points, signature Revolut, cœur Boîte Noire) et `scripts/export-points-firestore.js`. |
 | `tests/` | **Suites de tests unitaires Jest** (`sovereign-core.test.js`, `blackbox-core.test.js`, `dom-security.test.js`, etc.). |
 
 ---

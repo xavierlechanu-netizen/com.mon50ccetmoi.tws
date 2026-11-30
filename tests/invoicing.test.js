@@ -1,47 +1,10 @@
 /**
  * @jest-environment node
  *
- * Vérification des assureurs par SIREN, TVA et factures à émettre dans Kolecto.
+ * TVA des rapports assureurs et factures à émettre dans Kolecto.
  */
-const { isValidSiren, frVatNumber, verifyInsurer, VerificationError } = require("../functions/api/insurer-verification");
 const { computeAmounts, getCatalogItem } = require("../functions/api/payments-catalog");
 const { buildInvoice, invoicesToCsv } = require("../functions/api/invoicing");
-
-const directory = (company) => async () => ({ ok: true, json: async () => ({ results: company ? [company] : [] }) });
-const AXA = {
-  siren: "722057460", nom_complet: "AXA FRANCE IARD", activite_principale: "65.12Z", etat_administratif: "A",
-  siege: { adresse: "313 TERRASSE DE L'ARCHE 92000 NANTERRE", code_postal: "92000", libelle_commune: "NANTERRE" },
-};
-
-describe("Vérification des professionnels par SIREN", () => {
-  test("SIREN : 9 chiffres et clé de contrôle", () => {
-    expect(isValidSiren("722057460")).toBe(true);
-    expect(isValidSiren("722 057 460")).toBe(true);
-    expect(isValidSiren("722057461")).toBe(false);
-    expect(isValidSiren("12345")).toBe(false);
-  });
-
-  test("numéro de TVA calculé avec la formule officielle", () => {
-    expect(frVatNumber("722057460")).toBe("FR14722057460");
-  });
-
-  test("un assureur actif est accepté avec ses informations officielles", async () => {
-    const p = await verifyInsurer("722057460", directory(AXA));
-    expect(p.name).toBe("AXA FRANCE IARD");
-    expect(p.naf).toBe("65.12Z");
-    expect(p.vatNumber).toBe("FR14722057460");
-    expect(p.city).toBe("NANTERRE");
-  });
-
-  test("refus : entreprise hors assurance, fermée, inconnue ou annuaire en panne", async () => {
-    const code = async (fn) => { try { await fn(); } catch (e) { return e instanceof VerificationError ? e.code : e.message; } return "OK"; };
-    expect(await code(() => verifyInsurer("722057460", directory({ ...AXA, activite_principale: "35.11Z" })))).toBe("NOT_INSURANCE");
-    expect(await code(() => verifyInsurer("722057460", directory({ ...AXA, etat_administratif: "C" })))).toBe("INACTIVE");
-    expect(await code(() => verifyInsurer("722057460", directory(null)))).toBe("NOT_FOUND");
-    expect(await code(() => verifyInsurer("722057460", async () => ({ ok: false, status: 503 })))).toBe("DIRECTORY_DOWN");
-    expect(await code(() => verifyInsurer("123", directory(AXA)))).toBe("INVALID_SIREN");
-  });
-});
 
 describe("TVA des rapports assureurs", () => {
   test("prix affichés HT : l'assureur paie HT + 20 %", () => {

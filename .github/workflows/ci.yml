@@ -50,11 +50,6 @@ jobs:
       - name: Tests dans un vrai navigateur (pages, carte, barre d'outils)
         run: npm run test:e2e
 
-      - name: Install & Audit Cloud Functions
-        run: |
-          npm ci --prefix functions
-          npm audit --prefix functions --audit-level=high
-
       - name: Audit du serveur souverain
         run: npm audit --prefix sovereign-core --audit-level=high
 
