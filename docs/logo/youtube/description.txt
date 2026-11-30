@@ -1,0 +1,13 @@
+mon50ccetmoi : le GPS sans autoroute pour les 50cc et les voitures sans permis, en France. Application gratuite et indépendante.
+
+• Itinéraires qui évitent les autoroutes, durées calculées pour environ 45 km/h, guidage vocal
+• Détection de chute avec compte à rebours (application ouverte), appel du 112 ou envoi de votre position par SMS depuis votre téléphone
+• Dangers signalés par la communauté, balades en cortège
+• Vignette Crit'Air calculée, alerte à l'entrée d'une zone à faibles émissions, vigilance météo
+
+L'application ne remplace pas les secours : en cas d'urgence, appelez le 112.
+mon50ccetmoi ne représente aucune entité gouvernementale et n'est affiliée à aucun organisme public.
+
+Site : https://mon50ccetmoi.com
+Sources officielles : https://mon50ccetmoi.com/sources.html
+Contact : contact@mon50ccetmoi.com
