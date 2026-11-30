@@ -2,7 +2,7 @@
  * Tests Unitaires — Black Box Core (Logique Métier & Sécurité)
  * ─────────────────────────────────────────────────────────────────────────────
  * Validation OWASP ASVS v5.0.0-2.2.1 (validation allowlist)
- * & conformité aux spécifications Francelog S.A. (Linselles, 59) :
+ * & conformité aux spécifications de série :
  *  - Prototypes : P01 à P10 réservés (lettre P exclusive)
  *  - Série commerciale : débute à A01 (BB50V1-A01...A99, B01...B99)
  *  - Le 00 est STRICTEMENT EXCLU de la numérotation (A00, B00 interdits)
@@ -12,7 +12,7 @@
 
 const core = require('../functions/api/blackbox-core');
 
-describe('Format des Numéros de Série Black Box (BB50V1) & Spécifications Francelog', () => {
+describe('Format des Numéros de Série Black Box (BB50V1) & Spécifications', () => {
 
   test('Doit formater correctement les 10 prototypes de P01 à P10', () => {
     expect(core.formatSerial('V1', 'PROTOTYPE', 1)).toBe('BB50V1-P01');
@@ -246,8 +246,8 @@ describe('Sécurité & Normalisation des Données', () => {
     expect(core.isValidFirmwareVersion('bad_version')).toBe(false);
   });
 
-  test('Normalise les numéros de lots Francelog', () => {
-    expect(core.normalizeBatchNumber('lot-linselles-01')).toBe('LOT-LINSELLES-01');
+  test('Normalise les numéros de lots', () => {
+    expect(core.normalizeBatchNumber('lot-fabricant-01')).toBe('LOT-FABRICANT-01');
     expect(core.normalizeBatchNumber('BATCH_2026')).toBeNull(); // underscore interdit
     expect(core.normalizeBatchNumber('')).toBeNull();
   });

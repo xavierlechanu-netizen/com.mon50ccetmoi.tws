@@ -1,15 +1,14 @@
 /**
  * ADMIN BLACK BOX — CONTRÔLEUR JS (ESM)
  * ─────────────────────────────────────────────────────────────────────────────
- * Gestionnaire du registre des Black Boxes (Francelog S.A. Linselles).
+ * Gestionnaire du registre des Black Boxes.
  * 
  * Spécifications :
- *  - Partenaire industriel : Francelog S.A. à Linselles (59)
+ *  - Partenaire industriel : à définir
  *  - Série commerciale : débute à A01 (BB50V1-A01...A99, B01...B99)
  *  - Le 00 est STRICTEMENT EXCLU de la numérotation (A00, B00 interdits)
  *  - Prototypes : P01 à P10 réservés (lettre P exclusive)
  *  - Chaque boîtier possède un Code Bluetooth unique (Passkey BLE 6 chiffres)
- *  - Livraison garantie en moins de 24h (< 24h)
  *  - Intégration unitaire manuelle ou générateur par lot
  *
  * Sécurité :
@@ -438,7 +437,7 @@ function renderUnitsTable() {
     }
     tr.appendChild(tdOwner);
 
-    // 7. Garantie & Livraison
+    // 7. Garantie
     const tdWarranty = document.createElement("td");
     const wSpan = document.createElement("div");
     wSpan.style.fontSize = "0.75rem";
@@ -451,12 +450,6 @@ function renderUnitsTable() {
       wSpan.textContent = "2 ans légale";
     }
     tdWarranty.appendChild(wSpan);
-
-    const dlvSpan = document.createElement("div");
-    dlvSpan.style.fontSize = "0.68rem";
-    dlvSpan.style.color = "var(--bb-green)";
-    dlvSpan.textContent = "< 24h garantie";
-    tdWarranty.appendChild(dlvSpan);
 
     tr.appendChild(tdWarranty);
 
@@ -492,7 +485,7 @@ function renderUnitsTable() {
     if (unit.status === core.STATUSES.IN_STOCK) {
       const btnAssign = document.createElement("button");
       btnAssign.className = "bb-icon-btn";
-      btnAssign.title = "Attribuer à une commande client (< 24h)";
+      btnAssign.title = "Attribuer à une commande client";
       btnAssign.style.color = "var(--bb-green)";
       const iconAssign = document.createElement("i");
       iconAssign.className = "fa-solid fa-handshake";
@@ -554,7 +547,7 @@ async function openDrawer(serial) {
     bleInput.value = unit.blePasskey || "";
   }
 
-  // Statut partenaire Francelog
+  // Statut du fabricant
   const partnerStatusEl = document.getElementById("bb-drawer-partner-status");
   if (partnerStatusEl) {
     partnerStatusEl.textContent = unit.partnerStatus ||
@@ -731,7 +724,7 @@ function openNewBatchModal() {
     if (freeCount === 0) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = "Tous les 10 prototypes Francelog sont attribués";
+      opt.textContent = "Tous les 10 prototypes sont attribués";
       protoSlotSelect.appendChild(opt);
     }
   }
@@ -772,9 +765,9 @@ function updateBatchFormPreview() {
   if (isProto) {
     const slot = document.getElementById("bb-batch-proto-slot")?.value;
     if (slot) {
-      previewEl.textContent = `Prototype : BB50V1-P${parseInt(slot) < 10 ? '0' + slot : slot} (Garantie à Vie Francelog · Livraison < 24h)`;
+      previewEl.textContent = `Prototype : BB50V1-P${parseInt(slot) < 10 ? '0' + slot : slot}`;
     } else {
-      previewEl.textContent = "Tous les 10 prototypes Francelog sont déjà enregistrés.";
+      previewEl.textContent = "Tous les 10 prototypes sont déjà enregistrés.";
     }
   } else if (isSingle) {
     const rawCode = document.getElementById("bb-single-code-input")?.value.trim().toUpperCase() || "A01";
@@ -782,7 +775,7 @@ function updateBatchFormPreview() {
     if (num === null) {
       previewEl.textContent = `❌ Code '${rawCode}' invalide. La série commence à A01 et le 00 est exclu.`;
     } else {
-      previewEl.textContent = `Unité Série : BB50V1-${rawCode} (Code Bluetooth unique · Livraison < 24h)`;
+      previewEl.textContent = `Unité Série : BB50V1-${rawCode} (Code Bluetooth unique)`;
     }
   } else {
     const count = parseInt(document.getElementById("bb-batch-count")?.value || "1", 10);
@@ -919,7 +912,7 @@ async function handleStatusSubmit(e) {
 function openAssignModal(serial) {
   const modal = document.getElementById("bb-modal-assign");
   document.getElementById("bb-assign-serial").value = serial;
-  document.getElementById("bb-assign-serial-display").textContent = `${serial} (Livraison express < 24h garantie)`;
+  document.getElementById("bb-assign-serial-display").textContent = `${serial}`;
 
   const selectOrder = document.getElementById("bb-assign-order-select");
   if (selectOrder) {
@@ -973,7 +966,7 @@ async function handleAssignSubmit(e) {
   try {
     const assignFn = firebase.app().functions("europe-west1").httpsCallable("adminAssignBlackbox");
     await assignFn(payload);
-    alert(`✅ Boîtier ${serial} attribué au client avec succès. Livraison sous 24h garantie.`);
+    alert(`✅ Boîtier ${serial} attribué au client avec succès.`);
     closeAssignModal();
     await loadRegistryData();
     await loadUnits();
@@ -1025,7 +1018,6 @@ function exportCSV() {
     "Fabricant",
     "Site_Fabrication",
     "Statut_Partenaire",
-    "Garantie_Livraison",
     "Numero_Lot",
     "Date_Fabrication",
     "Adresse_MAC_BLE",
@@ -1048,7 +1040,6 @@ function exportCSV() {
       core.escapeCSVCell(u.manufacturer || core.DEFAULT_MANUFACTURER),
       core.escapeCSVCell(u.manufacturingSite || core.DEFAULT_MANUFACTURING_SITE),
       core.escapeCSVCell(u.partnerStatus || core.PARTNER_SERIES_STATUS),
-      core.escapeCSVCell(u.deliveryGuarantee || core.DELIVERY_GUARANTEE),
       core.escapeCSVCell(u.batchNumber || ""),
       core.escapeCSVCell(u.manufacturedAt?.toDate ? u.manufacturedAt.toDate().toISOString().slice(0, 10) : ""),
       core.escapeCSVCell(u.bleMac || ""),
@@ -1065,7 +1056,7 @@ function exportCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `registre_blackbox_francelog_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `registre_blackbox_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -7,7 +7,7 @@
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Registre Black Box (Francelog S.A.) - Admin - mon50ccetmoi</title>
+    <title>Registre Black Box - Admin - mon50ccetmoi</title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/png" href="assets/icons/icon-192x192.png" />
     <link
@@ -33,7 +33,7 @@
           <h1><i class="fa-solid fa-microchip" style="color: var(--bb-gold);"></i> Registre des Black Boxes</h1>
           <p class="bb-subtitle">
             Traçabilité industrielle & numéros de série uniques 
-            <span class="bb-badge-francelog"><i class="fa-solid fa-industry"></i> Francelog S.A. · Linselles (59)</span>
+            <span class="bb-badge-fabricant"><i class="fa-solid fa-industry"></i> Fabricant à définir</span>
           </p>
         </div>
         <div class="bb-header-actions">
@@ -49,27 +49,20 @@
         </div>
       </header>
 
-      <!-- Bannière Statut Industriel Francelog S.A. & Livraison -->
-      <section class="bb-francelog-banner">
+      <!-- Bannière Statut Industriel -->
+      <section class="bb-fabricant-banner">
         <div class="bb-banner-item">
           <i class="fa-solid fa-industry" style="color: var(--bb-gold);"></i>
           <div>
             <strong>Partenaire Industriel :</strong>
-            <span>Francelog S.A. à Linselles (59)</span>
+            <span>Fabricant à définir</span>
           </div>
         </div>
         <div class="bb-banner-item">
           <i class="fa-solid fa-hourglass-half" style="color: var(--bb-cyan);"></i>
           <div>
             <strong>Statut Série :</strong>
-            <span>En attente validation Francelog pour production en série (Série débute à A01 · 00 exclu)</span>
-          </div>
-        </div>
-        <div class="bb-banner-item">
-          <i class="fa-solid fa-truck-fast" style="color: var(--bb-green);"></i>
-          <div>
-            <strong>Engagement Client :</strong>
-            <span>Livraison garantie en moins de 24h (&lt; 24h)</span>
+            <span>En attente d'un fabricant pour la production en série (Série débute à A01 · 00 exclu)</span>
           </div>
         </div>
       </section>
@@ -117,7 +110,7 @@
         </div>
       </section>
 
-      <!-- Barre dédiée aux 10 prototypes Francelog (P01 à P10) -->
+      <!-- Barre dédiée aux 10 prototypes (P01 à P10) -->
       <section class="bb-proto-bar-container">
         <div class="bb-proto-header">
           <h2><i class="fa-solid fa-award"></i> Les 10 Prototypes Officiels (Garantie à Vie)</h2>
@@ -219,15 +212,12 @@
 
       <div class="bb-form-group">
         <label>Fabricant & Traçabilité</label>
-        <div id="bb-drawer-mfg" style="font-size: 0.85rem; color: #cbd5e1;">Francelog S.A. (Linselles, 59)</div>
+        <div id="bb-drawer-mfg" style="font-size: 0.85rem; color: #cbd5e1;">Fabricant à définir</div>
       </div>
 
       <div class="bb-form-group">
-        <label>Partenariat Industriel & Livraison</label>
-        <div id="bb-drawer-partner-status" style="font-size: 0.82rem; color: var(--bb-gold);">En attente validation Francelog pour production en série</div>
-        <div style="font-size: 0.75rem; color: var(--bb-green); margin-top: 2px;">
-          <i class="fa-solid fa-truck-fast"></i> Livraison garantie en moins de 24h
-        </div>
+        <label>Partenariat Industriel</label>
+        <div id="bb-drawer-partner-status" style="font-size: 0.82rem; color: var(--bb-gold);">En attente d'un fabricant pour la production en série</div>
       </div>
 
       <div class="bb-form-group">
@@ -273,7 +263,7 @@
     <div id="bb-modal-new-batch" class="bb-modal-overlay">
       <div class="bb-modal">
         <div class="bb-modal-header">
-          <h2><i class="fa-solid fa-industry" style="color: var(--bb-gold);"></i> Intégration Black Box (Francelog S.A.)</h2>
+          <h2><i class="fa-solid fa-industry" style="color: var(--bb-gold);"></i> Intégration Black Box</h2>
           <button id="bb-btn-close-batch-modal" class="bb-icon-btn"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
@@ -294,7 +284,7 @@
             <label>Type de fabrication</label>
             <select id="bb-batch-type" class="bb-form-select">
               <option value="SERIES" selected>Production en Série (débute à A01 · 00 exclu)</option>
-              <option value="PROTOTYPE">Prototype Francelog (P01 à P10)</option>
+              <option value="PROTOTYPE">Prototype (P01 à P10)</option>
             </select>
           </div>
 
@@ -341,8 +331,8 @@
           </div>
 
           <div class="bb-form-group">
-            <label>Numéro de lot Francelog</label>
-            <input type="text" id="bb-batch-number" class="bb-form-input" placeholder="ex: LOT-LINSELLES-2026-A" required />
+            <label>Numéro de lot</label>
+            <input type="text" id="bb-batch-number" class="bb-form-input" placeholder="ex: LOT-FABRICANT-2026-A" required />
           </div>
 
           <div class="bb-form-group">
@@ -353,9 +343,9 @@
           <div class="bb-form-group">
             <label>Statut initial</label>
             <select id="bb-batch-status" class="bb-form-select">
-              <option value="MANUFACTURING">En fabrication (Linselles)</option>
+              <option value="MANUFACTURING">En fabrication</option>
               <option value="QA">Contrôle qualité</option>
-              <option value="IN_STOCK" selected>En stock (Prêt pour expédition &lt; 24h)</option>
+              <option value="IN_STOCK" selected>En stock (Prêt pour expédition)</option>
             </select>
           </div>
 
@@ -424,7 +414,7 @@
           <input type="hidden" id="bb-assign-serial" />
 
           <div class="bb-form-group">
-            <label>Boîtier à expédier (&lt; 24h)</label>
+            <label>Boîtier à expédier</label>
             <div id="bb-assign-serial-display" style="font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; color: #fff; font-weight: 700;"></div>
           </div>
 
@@ -450,7 +440,7 @@
 
           <div class="bb-form-group">
             <label>Notes d'expédition / Remarques</label>
-            <input type="text" id="bb-assign-notes" class="bb-form-input" placeholder="ex: Expédition Express < 24h, Colissimo..." />
+            <input type="text" id="bb-assign-notes" class="bb-form-input" placeholder="ex: Colissimo, remise en main propre..." />
           </div>
 
           <div class="bb-modal-footer">

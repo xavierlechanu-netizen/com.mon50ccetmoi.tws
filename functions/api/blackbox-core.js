@@ -10,7 +10,6 @@
  *  - la machine à états du cycle de vie d'un boîtier (fabrication, QA, stock, vente)
  *  - la validation positive (allowlist) des champs saisis par l'admin
  *  - la tarification de la boutique (calculée serveur, jamais client)
- *  - la garantie de livraison (< 24h) et le partenariat Francelog S.A. (Linselles)
  *  - la chaîne de confiance cryptographique (Réf. EXP-BB50-2026-REV3) :
  *      * Chaînage de hachage de Merkle SHA-256 anti-troncature (ISO/IEC 27037)
  *      * Vérification de signature asymétrique matérielle ECDSA P-256 (eIDAS / Art. 1366 C. Civ.)
@@ -48,11 +47,10 @@ const SHORT_CODE_REGEX = /^(?:P(0[1-9]|10)|([A-Z]{1,2}(?:0[1-9]|[1-9][0-9])))$/;
 const UNIT_TYPES = Object.freeze({ PROTOTYPE: "PROTOTYPE", SERIES: "SERIES" });
 
 // ─── Fabrication & Partenaire ────────────────────────────────────────────────
-const DEFAULT_MANUFACTURER = "Francelog S.A.";
-const DEFAULT_MANUFACTURING_SITE = "Linselles (59)";
-const PARTNER_SERIES_STATUS = "En attente validation Francelog pour production en série";
+const DEFAULT_MANUFACTURER = "Fabricant à définir";
+const DEFAULT_MANUFACTURING_SITE = "À définir";
+const PARTNER_SERIES_STATUS = "En attente d'un fabricant pour la production en série";
 const PARTNER_PROTOTYPE_STATUS = "Validé (10 prototypes V1)";
-const DELIVERY_GUARANTEE = "Moins de 24h garantie";
 
 // ─── Paramètres Forensiques & RGPD (EXP-BB50-2026-REV3) ──────────────────────
 const CRASH_WINDOW_SECONDS = 30; // RGPD Art. 5 : ±30 secondes autour de l'impact
@@ -343,7 +341,7 @@ function isValidFirmwareVersion(input) {
     return typeof input === "string" && /^\d{1,3}\.\d{1,3}\.\d{1,3}(-[A-Za-z0-9.]{1,20})?$/.test(input.trim());
 }
 
-/** N° de lot Francelog : majuscules, chiffres, tirets (2 à 32 caractères). */
+/** N° de lot : majuscules, chiffres, tirets (2 à 32 caractères). */
 function normalizeBatchNumber(input) {
     if (typeof input !== "string") return null;
     const v = input.trim().toUpperCase();
@@ -663,7 +661,7 @@ module.exports = {
     SERIES_MAX, SERIES_BATCH_MAX, SERIES_LETTERS, UNITS_PER_LETTER,
     SERIAL_REGEX, SHORT_CODE_REGEX,
     UNIT_TYPES, DEFAULT_MANUFACTURER, DEFAULT_MANUFACTURING_SITE,
-    PARTNER_SERIES_STATUS, PARTNER_PROTOTYPE_STATUS, DELIVERY_GUARANTEE,
+    PARTNER_SERIES_STATUS, PARTNER_PROTOTYPE_STATUS,
     CRASH_WINDOW_SECONDS,
     decodeRawFrame, normalizeTelemetryFrames, nextSerial,
     STATUSES, STATUS_LABELS, TRANSITIONS, ASSIGNMENT_ONLY_TRANSITIONS, REASON_REQUIRED_STATUSES, INITIAL_STATUSES,

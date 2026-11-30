@@ -10,7 +10,7 @@
  *      3. Flèche de manœuvre géante XXL et distance en chiffres géants (lisible à 1m)
  *  - Fallback intelligent pour iOS (Safari ne supportant pas navigator.vibrate) :
  *    compensation automatique par flash périphérique dynamique.
- *  - Compatible Black Box Francelog (ESP32 BLE) pour vibration déportée sur guidon.
+ *  - Compatible Black Box (ESP32 BLE) pour vibration déportée sur guidon.
  *  - Conforme OWASP ASVS v5.0.0 (zéro innerHTML dynamique non assaini).
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -112,7 +112,7 @@ class HapticNavigationEngine {
       }
     }
 
-    // 2. Déport vers la Black Box (Francelog ESP32) si connectée en BLE
+    // 2. Déport vers la Black Box (ESP32) si connectée en BLE
     if (typeof window !== "undefined") {
       const blackbox = window.blackboxCore || window.BlackBoxCore;
       if (blackbox && typeof blackbox.sendHapticPulse === "function") {

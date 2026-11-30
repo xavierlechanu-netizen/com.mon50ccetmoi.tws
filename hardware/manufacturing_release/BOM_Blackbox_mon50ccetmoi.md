@@ -1,6 +1,6 @@
 # Nomenclature (BOM) - Blackbox "mon50ccetmoi" Rev 2.0 (Homologation `EXP-BB50-2026-REV3`)
 
-Cette Bill of Materials (BOM) définit les composants certifiés nécessaires à la fabrication industrielle du circuit imprimé (**PCBA 4 couches, finition ENIG, assemblage Francelog S.A. — Linselles, 59**) de la **Blackbox Rev 2.0**, conforme aux normes **ISO 7637-2** (transitoires électriques automobiles), **ISO 16750-3 / DO-160G** (tenue vibratoire 20G), **IP67/IP69K** et **ISO/IEC 27037** (intégrité forensique).
+Cette Bill of Materials (BOM) définit les composants certifiés nécessaires à la fabrication industrielle du circuit imprimé (**PCBA 4 couches, finition ENIG**) de la **Blackbox Rev 2.0**, conforme aux normes **ISO 7637-2** (transitoires électriques automobiles), **ISO 16750-3 / DO-160G** (tenue vibratoire 20G), **IP67/IP69K** et **ISO/IEC 27037** (intégrité forensique).
 
 | N° | Réf. Schéma | Réf. Composant | Catégorie | Spécification Technique & Normative | Qté |
 | :---: | :---: | :--- | :--- | :--- | :---: |
@@ -18,7 +18,7 @@ Cette Bill of Materials (BOM) définit les composants certifiés nécessaires à
 | 12 | `U4` | **Winbond W25Q32JVSSIQ** | **Mémoire Flash NOR** | Puce mémoire Flash SPI NOR 32 M-bit (buffer circulaire binaire de trames chiffrées `AES-256-GCM` de 96 octets). | 1 |
 | 13 | `ENC1` | **Electrolube UR5041** | **Enrobage (Potting)** | Résine polyuréthane bi-composant **Shore 65A** (certification **IP67/IP69K**, suppression des résonances mécaniques 50–500 Hz et protection anti-arrachement). | 1 |
 
-## Remarques d'industrialisation (Francelog S.A. — Linselles)
+## Remarques d'industrialisation
 > [!IMPORTANT]
 > - **Suppression des connecteurs batterie enfichables** : Conformément au §1.2 du rapport `EXP-BB50-2026-REV3`, le connecteur `JST-PH 2.0` est banni en production de série au profit de **pattes de soudure en nickel par points** immobilisées dans la résine d'enrobage `UR5041` pour prévenir toute micro-coupure vibratoire.
 > - **Mise en service usine** : chaque boîtier fabrique sa clé `ECDSA P-256` et son `PIN BLE` à 6 chiffres **dans la puce** (mode usine) ; l'usine relève la clé publique avec `tools/mise_en_service.py`, le serveur lui attribue le numéro de série lié définitivement à cette clé. Aucune clé privée ne passe par le PC de l'usine (voir `hardware/firmware/README.md`).

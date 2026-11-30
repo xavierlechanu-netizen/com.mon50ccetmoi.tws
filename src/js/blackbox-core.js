@@ -31,11 +31,10 @@ export const UNIT_TYPES = Object.freeze({
     SERIES: "SERIES"
 });
 
-export const DEFAULT_MANUFACTURER = "Francelog S.A.";
-export const DEFAULT_MANUFACTURING_SITE = "Linselles (59)";
-export const PARTNER_SERIES_STATUS = "En attente validation Francelog pour production en série";
+export const DEFAULT_MANUFACTURER = "Fabricant à définir";
+export const DEFAULT_MANUFACTURING_SITE = "À définir";
+export const PARTNER_SERIES_STATUS = "En attente d'un fabricant pour la production en série";
 export const PARTNER_PROTOTYPE_STATUS = "Validé (10 prototypes V1)";
-export const DELIVERY_GUARANTEE = "Moins de 24h garantie";
 
 export const STATUSES = Object.freeze({
     MANUFACTURING: "MANUFACTURING",

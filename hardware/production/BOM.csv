@@ -15,5 +15,5 @@
 "R_DIV1, R_DIV2","100k / 22k","0402","C25741","2","Pont diviseur détection précoce de chute de tension 12V (GPIO Power-Fail Interrupt)"
 "C1, C2","10uF 50V X7R","0805","C19702","2","Condensateurs céramiques de découplage haute température X7R"
 "J1","CONN_TAMPER","PAD_2x1","N/A","1","Pastilles pour soudure de la boucle anti-effraction"
-"J2","USB_C_RECPT_IP67","USB-C-SMD-IP67","C2765186","1","Port USB-C étanche IP67 pour le provisioning usine Francelog"
+"J2","USB_C_RECPT_IP67","USB-C-SMD-IP67","C2765186","1","Port USB-C étanche IP67 pour le provisioning usine"
 "ENC1","UR5041 Potting 65A","ENCAPSULATION_RESIN","N/A","1","Résine d'enrobage polyuréthane bi-composant Shore 65A (Étanchéité IP67/IP69K + amortissement 20G)"

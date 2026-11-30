@@ -106,7 +106,7 @@ BEFORE UPDATE OR DELETE ON points_ledger
 FOR EACH ROW EXECUTE FUNCTION prevent_modification_or_deletion();
 
 -- ============================================================================
--- 5. REGISTRE MATÉRIEL BOÎTE NOIRE (Francelog S.A. — EXP-BB50-2026-REV3)
+-- 5. REGISTRE MATÉRIEL BOÎTE NOIRE (EXP-BB50-2026-REV3)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS blackbox_units (
     serial           VARCHAR(32) PRIMARY KEY,

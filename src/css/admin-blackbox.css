@@ -63,7 +63,7 @@
   gap: 8px;
 }
 
-.bb-badge-francelog {
+.bb-badge-fabricant {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -555,8 +555,8 @@
   margin-top: 4px;
 }
 
-/* Bannière Statut Industriel Francelog S.A. */
-.bb-francelog-banner {
+/* Bannière Statut Industriel */
+.bb-fabricant-banner {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;

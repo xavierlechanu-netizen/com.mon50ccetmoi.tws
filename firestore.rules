@@ -404,7 +404,7 @@ service cloud.firestore {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // BLACK BOX REGISTRY (Unités physiques & Traçabilité Francelog S.A.)
+    // BLACK BOX REGISTRY (Unités physiques & Traçabilité)
     // ─────────────────────────────────────────────────────────────
     match /blackbox_units/{serial} {
       // Lecture réservée aux administrateurs ou au propriétaire du boîtier
