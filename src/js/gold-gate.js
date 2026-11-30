@@ -8,10 +8,8 @@
  * « / » avec la provenance android-app:// ; on s'en souvient pour tout l'onglet.
  */
 import { registerAction } from "./actionRegistry.js";
-import { authFetch } from "./api-client.js";
 
 const PLAY_KEY = "mon50cc_playstore";
-export const GOLD_PRODUCT = "GOLD_ANNUAL";
 
 /** Appli Play Store (Trusted Web Activity) : vrai dès que la première page venait d'android-app://. */
 export function isPlayStoreApp(referrer = typeof document !== "undefined" ? document.referrer : "") {
@@ -31,26 +29,15 @@ isPlayStoreApp(); // à charger sur la page d'accueil : c'est elle que l'appli A
 
 export const isGold = () => window.session?.isGold === true;
 
-/** Lance l'achat de GOLD (page de paiement Revolut, retour dans l'appli). */
-export async function buyGold() {
-  if (isPlayStoreApp()) return;
-  try {
-    const order = await authFetch("createRevolutOrder", { method: "POST", body: { report_type: GOLD_PRODUCT } });
-    if (order.checkout_url) window.location.href = order.checkout_url;
-    else alert("Une commande GOLD est déjà en cours : réessayez dans 30 minutes ou écrivez à contact@mon50ccetmoi.com.");
-  } catch (e) {
-    alert(e?.status === 401 ? "Connectez-vous d'abord à votre compte." : (e?.message || "Paiement impossible pour le moment."));
-  }
-}
-
-/** Option réservée à GOLD : explique, et propose l'achat seulement sur le site web. */
+/** Option réservée à GOLD : explique. Aucune vente aux particuliers tant qu'il n'y a pas de
+ *  médiateur de la consommation (décision du 30/11/2026). */
 export function openGoldOffer(feature = "Cette option") {
-  const base = `« ${feature} » fait partie du compte GOLD.\n\nGratuit pour tous : GPS sans autoroute, SOS, détection de chute, dangers signalés.`;
-  if (isPlayStoreApp()) {
-    alert(base);
-    return;
-  }
-  if (confirm(`${base}\n\nGOLD : 29 € pour 1 an, sans renouvellement automatique. Passer GOLD ?`)) buyGold();
+  const base = `« ${feature} » fait partie du compte GOLD.
+
+Gratuit pour tous : GPS sans autoroute, SOS, détection de chute, dangers signalés.`;
+  alert(isPlayStoreApp() ? base : `${base}
+
+GOLD n'est pas encore en vente.`);
 }
 
 /** Enveloppe une action : elle ne s'ouvre que pour un compte GOLD (vérifié au moment du clic). */
@@ -59,4 +46,3 @@ export function goldOnly(feature, action) {
 }
 
 registerAction("openGoldOffer", openGoldOffer);
-registerAction("buyGold", buyGold);
