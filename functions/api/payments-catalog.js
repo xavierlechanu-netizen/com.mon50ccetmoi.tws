@@ -72,9 +72,9 @@ const CATALOG = {
         label: "Abonnement Boîte Noire+ (Annuel)"
     },
 
-    // Compte GOLD (freemium, 25/11/2026) : toutes les options en plus du GPS et de la sécurité, Boîte
-    // Noire+ comprise (quand le boîtier existera). Vendu sur le site web seulement (pas dans l'appli
-    // Play Store : règles de facturation Google). Sans renouvellement automatique.
+    // Compte GOLD (freemium, 25/11/2026) : toutes les options en plus du GPS et de la sécurité, sans la
+    // Boîte Noire+ (retirée le 30/11/2026, vendue à part). Vendu sur le site web seulement (pas dans
+    // l'appli Play Store : règles de facturation Google). Sans renouvellement automatique.
     'GOLD_ANNUAL': {
         price_cents: 2900,
         category: CATEGORIES.GOLD,
