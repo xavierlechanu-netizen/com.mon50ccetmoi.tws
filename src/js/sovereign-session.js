@@ -183,10 +183,10 @@ export function createSovereignSession({ client, storage, now = () => Date.now()
     },
 
     /** Comptes sur "SOVEREIGN" : création du compte. Les erreurs (409 pseudo pris…) remontent. */
-    async register(email, username, password) {
+    async register(email, username, password, ref = null) {
       clear();
       watch();
-      const user = await client.register(email, username, password);
+      const user = await client.register(email, username, password, ref);
       persist();
       return user;
     },

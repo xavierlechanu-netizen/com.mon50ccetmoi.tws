@@ -38,6 +38,7 @@ const { revolutClientFromEnv } = require("./revolut-merchant");
 const { createPaymentsService, openProductsFromEnv, PaymentError } = require("./payments");
 const { createGaragesService, GarageError } = require("./garages");
 const { createShopService, ShopError } = require("./shop");
+const { createReferralService } = require("./referral");
 const { invoicesToCsv } = require("../../functions/api/invoicing");
 const { createNexusBrain, llmFromEnv } = require("./nexus-brain");
 const { createNexusVerifier } = require("./nexus-verifier");
@@ -256,6 +257,7 @@ function createSovereignApp(options = {}) {
     // Espace garage et carnet d'entretien (garages.js). Codes d'accord : 3 erreurs → 7 minutes de verrou (garages.js).
     const garages = createGaragesService({ store, wormVault });
     const shop = createShopService({ store });
+    const referral = createReferralService({ store, audit });
     const GARAGE_ROUTES = {
         "GET /api/v1/garages": (u) => garages.publicList(u),
         "GET /api/v1/garage/dashboard": (u) => garages.dashboard(u),
@@ -388,7 +390,7 @@ function createSovereignApp(options = {}) {
 
         // 2. INSCRIPTION UTILISATEUR SOUVERAINE (scrypt + JWT ES256)
         if (req.method === "POST" && pathname === "/api/v1/auth/register") {
-            const { email, username, password } = body;
+            const { email, username, password, ref } = body;
             if (isRateLimited(`register:${clientIp(req)}`)) {
                 rejectTooManyAttempts(res);
                 return;
@@ -433,8 +435,11 @@ function createSovereignApp(options = {}) {
             await audit({ action: AUDIT_ACTIONS.AUTH_REGISTER, actorUid: userRecord.uid, actorRole: userRecord.role,
                 targetType: "user", targetId: userRecord.uid });
 
+            // Parrainage : ne fait jamais échouer l'inscription (referral.js)
+            const parrainage = ref ? await referral.award(userRecord, ref) : null;
+
             res.statusCode = 201;
-            res.end(JSON.stringify(sessionResponse(userRecord)));
+            res.end(JSON.stringify({ ...sessionResponse(userRecord), parrainage }));
             return;
         }
 

@@ -159,7 +159,7 @@ export function createComptes({ mode, firebaseAuth, sovereign, pontFirebase = tr
      * Inscription. Le profil Firestore (pseudo réservé) reste créé par auth.js avec firebaseUser.
      * @param {{email: string, username: string, password: string}} infos
      */
-    async creerCompte({ email, username, password }) {
+    async creerCompte({ email, username, password, ref = null }) {
       if (!souverain) {
         const cred = await firebaseAuth.createUserWithEmailAndPassword(email, password);
         return { firebaseUser: (cred && cred.user) || null, compte: null };
@@ -168,7 +168,7 @@ export function createComptes({ mode, firebaseAuth, sovereign, pontFirebase = tr
         throw comptesError("comptes/mot-de-passe-court",
           `Mot de passe trop court : ${SOVEREIGN_PASSWORD_MIN} caractères au moins.`);
       }
-      const compte = await sovereign.register(email, username, password);
+      const compte = await sovereign.register(email, username, password, ref);
       const bridged = await bridgeCreate(email, password);
       const firebaseUser = bridged && sameEmail(bridged.email, compte.email) ? bridged : null;
       return { firebaseUser, compte };

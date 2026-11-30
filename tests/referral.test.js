@@ -20,8 +20,9 @@ test("le lien d'invitation utilise mon50ccetmoi.com", () => {
   expect(read("js/referral.js")).not.toMatch(/mon50ccetmoi\.app/);
 });
 
-test("le partage ne promet pas de points", () => {
-  expect(read("js/referral.js")).not.toMatch(/points mon50cc|gagne des points/);
+test("le code du parrain part avec l'inscription, et le serveur seul verse les points", () => {
+  expect(read("js/referral.js")).toMatch(/export function getReferralCode/);
+  expect(read("js/auth.js")).toContain("creerCompte({ email, username, password, ref: getReferralCode() })");
 });
 
 test("le bouton Parrainer est actif et gratuit", () => {

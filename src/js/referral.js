@@ -4,10 +4,11 @@ import { registerAction } from './actionRegistry.js';
  * Parrainage (30/11/2026) : le bouton « Parrainer un ami » partage un lien d'invitation.
  *
  * Le code du parrain voyage dans l'URL (?ref=…) et l'appli le garde sur l'appareil du filleul.
- * Aucun point n'est versé pour l'instant : le motif REFERRAL_BONUS est réservé au serveur
- * (functions/api/points-rules.js) et aucune route ne le verse encore. Le partage ne promet donc
- * pas de points. L'ancien versement écrivait dans la collection Firestore `referral_rewards`,
- * en pause depuis le 24/11/2026 : il échouait en silence, il est retiré.
+ * Les points sont versés par le serveur à l'inscription du filleul (sovereign-core/server/referral.js) :
+ * 50 au parrain, 20 au filleul. Le motif REFERRAL_BONUS est réservé au serveur
+ * (functions/api/points-rules.js), donc l'appli ne peut jamais se les attribuer elle-même.
+ * L'ancien versement écrivait dans la collection Firestore `referral_rewards`, en pause depuis
+ * le 24/11/2026 : il échouait en silence, il est retiré.
  */
 
 export const REFERRAL_ORIGIN = "https://mon50ccetmoi.com";
@@ -15,6 +16,15 @@ export const REFERRAL_ORIGIN = "https://mon50ccetmoi.com";
 /** Lien d'invitation pour ce code de parrain. */
 export function buildReferralUrl(code, origin = REFERRAL_ORIGIN) {
   return `${origin}/?ref=${encodeURIComponent(code)}`;
+}
+
+/** Code du parrain gardé sur cet appareil par un lien d'invitation, ou null. */
+export function getReferralCode() {
+  try {
+    return localStorage.getItem("referredBy") || null;
+  } catch {
+    return null;
+  }
 }
 
 window.ReferralManager = {
@@ -40,7 +50,7 @@ window.ReferralManager = {
     const myRefCode = window.session.username || window.session.uid;
     const shareUrl = buildReferralUrl(myRefCode);
     const shareText =
-      "Je roule avec mon50ccetmoi : GPS sans autoroute, alerte SOS et dangers signalés par les pilotes. C'est gratuit, essaie !";
+      "Je roule avec mon50ccetmoi : GPS sans autoroute, alerte SOS et dangers signalés par les pilotes. C'est gratuit, et avec mon lien on gagne tous les deux des points !";
 
     if (navigator.share) {
       try {

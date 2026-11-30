@@ -158,10 +158,10 @@ export class SovereignClient {
         return data;
     }
 
-    async register(email, username, password) {
+    async register(email, username, password, ref = null) {
         const res = await this.request("/auth/register", {
             method: "POST",
-            body: { email, username, password }
+            body: ref ? { email, username, password, ref } : { email, username, password }
         });
         return this._applySession(res);
     }

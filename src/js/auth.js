@@ -3,6 +3,7 @@ import { registerAction } from './actionRegistry.js';
 import { comptes, onAuthChange, comptesErrorMessage } from './comptes.js';
 import { sovereignProfile } from './sovereign.js';
 import { withSovereignProfile } from './sovereign-session.js';
+import { getReferralCode } from './referral.js';
 
 // Comptes : Firebase ou serveur souverain selon CONFIG.BACKEND_MODE.comptes (comptes-core.js).
 // En "SOVEREIGN", firebaseUser est le « pont » vers les données encore dans Firestore ; il peut
@@ -280,7 +281,7 @@ window.register = async function (username, password, brand, model, { ageConfirm
   let user = null;
   try {
     // Comptes sur "SOVEREIGN" : compte créé sur le serveur souverain, puis le pont Firebase
-    const created = await comptes.creerCompte({ email, username, password });
+    const created = await comptes.creerCompte({ email, username, password, ref: getReferralCode() });
     user = created.firebaseUser;
     await sovereignProfile({ brand, model }); // le véhicule, sur le serveur souverain aussi
 

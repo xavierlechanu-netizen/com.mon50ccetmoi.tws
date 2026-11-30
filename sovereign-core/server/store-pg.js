@@ -128,6 +128,13 @@ function createPgStore({ connectionString, pool } = {}) {
             return mapUser(rows[0]);
         },
 
+        async findUserByUsername(username) {
+            const { rows } = await db.query(
+                "SELECT * FROM users WHERE username = $1 AND deleted_at IS NULL", [username]
+            );
+            return mapUser(rows[0]);
+        },
+
         async findUserById(uid) {
             if (!UUID_RE.test(String(uid))) return null;
             const { rows } = await db.query(

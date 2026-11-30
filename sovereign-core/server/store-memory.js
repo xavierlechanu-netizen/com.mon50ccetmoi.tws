@@ -76,6 +76,11 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             return u ? { ...u } : null;
         },
 
+        async findUserByUsername(username) {
+            for (const u of usersById.values()) if (u.username === username && !u.deletedAt) return { ...u };
+            return null;
+        },
+
         async findUserById(uid) {
             const u = usersById.get(uid);
             return u && !u.deletedAt ? { ...u } : null;
