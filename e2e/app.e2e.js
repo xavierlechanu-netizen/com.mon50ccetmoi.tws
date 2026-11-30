@@ -85,12 +85,23 @@ test("les fonctions rares se chargent au premier clic, pas au démarrage", async
     ["PocketLawyer", "MecaWizard", "InsurerPortal", "arNavigationManager"].filter((n) => window[n]?.__lazy));
   expect(lazyAtStart).toEqual(["PocketLawyer", "MecaWizard", "InsurerPortal", "arNavigationManager"]);
 
-  // Bouton « Nexus Atlas Juridique » de la barre
-  await page.evaluate(() => {
+  // Bouton « Nexus Atlas Juridique » de la barre, réservé à GOLD depuis le freemium (gold-gate.js)
+  const clickLawyer = () => page.evaluate(() => {
     const btn = [...document.querySelectorAll("#apple-smart-dock button")]
       .find((b) => /Juridique/.test(b.getAttribute("aria-label") || b.title || b.textContent));
     btn.click();
   });
+
+  // Compte gratuit : le message GOLD s'affiche et rien n'est chargé
+  const goldDialog = page.waitForEvent("dialog", { timeout: 5_000 });
+  await page.evaluate(() => { window.session = { ...window.session, isGold: false }; });
+  await clickLawyer();
+  expect((await goldDialog).message()).toContain("GOLD");
+  expect(await page.evaluate(() => window.PocketLawyer?.__lazy)).toBe(true);
+
+  // Compte GOLD : la fonction se charge au clic
+  await page.evaluate(() => { window.session = { ...window.session, isGold: true }; });
+  await clickLawyer();
   await page.waitForFunction(() => window.PocketLawyer && !window.PocketLawyer.__lazy, null, { timeout: 15_000 });
   expect(pageErrors).toEqual([]);
 });
