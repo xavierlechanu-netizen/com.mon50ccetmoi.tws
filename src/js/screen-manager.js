@@ -97,6 +97,13 @@ closeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
       }
 
       this.revealRoot(container, screenId);
+
+      // Contacts Ange Gardien déjà enregistrés : sans cela les champs revenaient vides et un nouvel
+      // « Enregistrer » les effaçait.
+      [1, 2].forEach((n) => {
+        const input = container.querySelector(`#guardian-contact-${n}`);
+        if (input) input.value = localStorage.getItem(`guardian_contact_${n}`) || '';
+      });
     } catch (err) {
       console.error('[ScreenManager]', err);
       // eslint-disable-next-line no-restricted-syntax

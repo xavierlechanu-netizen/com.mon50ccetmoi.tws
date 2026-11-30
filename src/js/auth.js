@@ -591,8 +591,28 @@ window.checkAuth = function (requireAdmin = false) {
   });
 };
 
+// Comptes sur "SOVEREIGN" : à chaque page, le statut GOLD est relu sur le serveur. Sans cela, ni la
+// connexion ni l'appli ne le recevaient (seul checkAuth, appelé par la console Boîte Noire, le lisait).
+if (comptes.mode === "SOVEREIGN") {
+  onAuthChange(async (user) => {
+    if (!user) return;
+    const profile = await sovereignProfile();
+    const compte = comptes.compteSouverain();
+    if (!profile || !compte) return; // hors réseau : on garde la session telle quelle
+    let cached = window.session;
+    try {
+      cached = cached || JSON.parse(window.cacheGetItem("session"));
+    } catch {
+      /* cache illisible : on repart du compte */
+    }
+    const base = cached && (cached.sovereignUid || cached.uid) === compte.uid ? cached : sessionFromSovereign(compte);
+    window.session = withSovereignProfile(base, profile);
+    cacheSetItem("session", JSON.stringify(window.session));
+  });
+}
+
 // Écouteur de changement d'état (Sync Firebase -> Local). Sans pont Firebase (comptes sur
-// "SOVEREIGN"), il n'y a pas de profil Firestore à relire : la session vient de checkAuth / login.
+// "SOVEREIGN"), il n'y a pas de profil Firestore à relire (voir ci-dessus).
 if (typeof firebase !== "undefined" && firebase.auth()) {
   onAuthChange(async (user) => {
     if (user && !user.isSovereign) {

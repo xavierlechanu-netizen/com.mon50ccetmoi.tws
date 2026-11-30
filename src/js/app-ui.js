@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { getSosPosition, isFallImpact, sendSosAuto, smsHref, sosText } from './sos-alert.js';
+import { getSosPosition, invalidContacts, isFallImpact, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
 // --- SYSTEM STARTUP ---
@@ -268,13 +268,22 @@ window.saveGuardianContacts = function () {
   const c2 = document.getElementById("guardian-contact-2")
     ? document.getElementById("guardian-contact-2").value
     : "";
+  const refuses = invalidContacts([c1, c2]);
+  if (refuses.length) {
+    alert(`⚠️ Rien n'est enregistré. Numéro non valable : ${refuses.join(", ")}. Il faut un mobile français à 10 chiffres commençant par 06 ou 07.`);
+    return;
+  }
   localStorage.setItem("guardian_contact_1", c1);
   localStorage.setItem("guardian_contact_2", c2);
   // Dire la vérité sur ce que fera l'alerte (sovereign.js) : jamais de promesse d'envoi qui n'aura pas lieu
+  const saisis = [c1, c2].filter((c) => c.trim()).join(" et ");
+  const relire = saisis ? `⚠️ Relisez chaque chiffre : ${saisis}. Une erreur enverrait votre position à un inconnu.
+
+` : "";
   alert(
-    isSovereignSosReady()
+    relire + (isSovereignSosReady()
       ? "Contacts Ange Gardien sauvegardés ! En cas de chute ou SOS, ils recevront automatiquement un SMS avec votre position."
-      : "Contacts Ange Gardien sauvegardés. L'envoi automatique des SMS n'est pas encore activé sur ce téléphone : en cas de chute ou SOS, l'appli vous proposera d'appeler le 112 et de leur envoyer votre position par SMS.",
+      : "Contacts Ange Gardien sauvegardés. L'envoi automatique des SMS n'est pas encore activé sur ce téléphone : en cas de chute ou SOS, l'appli vous proposera d'appeler le 112 et de leur envoyer votre position par SMS."),
   );
 };
 
