@@ -16,7 +16,8 @@
  * (fichiers supprimés à l'étape 1), titre .route-title et DirectionsRenderer (absents de la page).
  */
 import { registerAction } from "./actionRegistry.js";
-import { readLatLng, formatDistance, formatDuration } from "./map-engine.js";
+import { readLatLng, formatDistance, formatDuration, distanceMeters } from "./map-engine.js";
+import { saveRouteOffline, loadSavedRoute, clearSavedRoute } from "./offline-route.js";
 import { speak } from "./voice-engine.js";
 import { routeColor } from "./season-theme.js";
 import { departureMessage, rerouteMessage, startGuidance, stopGuidance, isGuiding, announce } from "./route-guidance.js";
@@ -357,10 +358,25 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
   if (ticket !== routeTicket) return null; // annulé ou remplacé pendant le calcul
 
   // Pas de repli OSRM : le serveur public ne sait pas exclure les autoroutes, interdites aux 50 cc.
+  // Calcul impossible (pas de réseau, ou réseau sans données : navigator.onLine reste alors à true) :
+  // l'itinéraire gardé vers la même destination (offline-route.js). Jamais pour un recalcul.
+  const failed = !route;
+  if (failed && reroute && globalThis.navigator?.onLine === false) {
+    speak("Pas de réseau. Rejoignez le tracé affiché.");
+    return null;
+  }
+  if (failed && !reroute) {
+    const saved = loadSavedRoute();
+    if (saved && distanceMeters(saved.destination, destination) < 300) {
+      route = { path: saved.path, leg: saved.leg };
+      speak("Pas de réseau. J'utilise l'itinéraire enregistré.");
+    }
+  }
   if (!route) {
     speak("Impossible de calculer l'itinéraire pour le moment. Vérifiez votre connexion.");
     return null;
   }
+  if (!failed) saveRouteOffline(route, destination);
 
   try {
     clearRouteLayers(); // recalcul : l'ancien tracé restait affiché jusqu'ici
@@ -390,6 +406,7 @@ export function cancelRoute(options) {
   const silent = options?.silent === true;
   const wasActive = routeLayers.length > 0 || isGuiding();
   routeTicket++; // calcul en cours et annonces en attente abandonnés
+  clearSavedRoute();
   stopGuidance({ clear: !silent });
   clearRouteLayers();
   if (!silent && wasActive) speak("Itinéraire annulé.");
@@ -472,6 +489,23 @@ export function launchNativeGPS() {
   if (url.startsWith("http")) window.open(url, "_blank", "noopener");
   else window.location.href = url;
 }
+
+/**
+ * Application rouverte sans réseau (le téléphone a fermé l'onglet en route) : reprend l'itinéraire
+ * gardé depuis moins de 12 h. shortcut: attend 3 s que la carte soit prête ; passer à un événement
+ * « carte prête » si la carte met plus longtemps à s'afficher.
+ */
+function resumeOfflineRoute() {
+  if (globalThis.navigator?.onLine !== false || !window.google?.maps || !window.map) return;
+  const saved = loadSavedRoute();
+  if (!saved?.destination) return;
+  window.currentRouteDestination = saved.destination;
+  const ticket = ++routeTicket;
+  clearRouteLayers();
+  showRoute(ticket, { path: saved.path, leg: saved.leg }, saved.destination);
+  speak("Pas de réseau. Reprise de l'itinéraire enregistré.");
+}
+if (typeof window !== "undefined") setTimeout(resumeOfflineRoute, 3000);
 
 // Appelées par les boutons de la page (data-action) et par d'autres modules (assistant vocal,
 // roadbooks, mode rodage…) à travers window.

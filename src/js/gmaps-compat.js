@@ -23,12 +23,9 @@ import {
   reverseGeocode,
   completeAddress,
   findNearbyGarages,
+  IGN_TILES,
 } from "./map-engine.js";
 
-const IGN_TILES =
-  "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
-  "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png" +
-  "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
 const IGN_ATTRIBUTION =
   '&copy; <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> · ' +
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';

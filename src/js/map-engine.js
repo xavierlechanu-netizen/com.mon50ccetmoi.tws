@@ -10,6 +10,11 @@
  */
 
 export const IGN_BASE = "https://data.geopf.fr";
+// Plan IGN (fond de carte) ; aussi téléchargé le long de l'itinéraire pour rouler sans réseau (offline-route.js)
+export const IGN_TILES =
+  `${IGN_BASE}/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
+  "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png" +
+  "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
 export const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://lz4.overpass-api.de/api/interpreter",

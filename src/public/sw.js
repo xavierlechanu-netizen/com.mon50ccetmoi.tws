@@ -1,4 +1,6 @@
-const CACHE_NAME = 'mon50cc-cache-v1120112';
+const CACHE_NAME = 'mon50cc-cache-v1120113';
+// Tuiles du Plan IGN gardées le long de l'itinéraire en cours (js/offline-route.js) : à garder entre deux versions
+const TILE_CACHE = 'mon50cc-tuiles';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -31,7 +33,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(cacheNames => {
       return Promise.all(
-        cacheNames.filter(name => name !== CACHE_NAME)
+        cacheNames.filter(name => name !== CACHE_NAME && name !== TILE_CACHE)
                    .map(name => caches.delete(name))
       );
     })
@@ -42,6 +44,17 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   // Ignorer les requêtes non-GET et les requêtes cross-origin non prévues
   if (event.request.method !== 'GET') return;
+
+  // Carte IGN : la tuile gardée pour l'itinéraire en cours d'abord (marche sans réseau), sinon le réseau
+  if (event.request.url.startsWith('https://data.geopf.fr/wmts') && event.request.url.includes('REQUEST=GetTile')) {
+    event.respondWith(
+      caches.open(TILE_CACHE)
+        .then(cache => cache.match(event.request, { ignoreVary: true }))
+        .then(hit => hit || fetch(event.request))
+    );
+    return;
+  }
+
   if (!event.request.url.startsWith(self.location.origin)) return;
 
   const url = new URL(event.request.url);
@@ -60,7 +73,7 @@ self.addEventListener('fetch', event => {
         })
         .catch(() => {
           // Si le réseau échoue (hors ligne), on cherche dans le cache
-          return caches.match(event.request).then(cachedResponse => {
+          return caches.match(event.request, { ignoreVary: true }).then(cachedResponse => {
             if (cachedResponse) return cachedResponse;
             // Si pas dans le cache, on affiche la page hors ligne
             return caches.match('/offline.html');
@@ -75,7 +88,7 @@ self.addEventListener('fetch', event => {
   const isStaticAsset = url.pathname.match(/\.(css|js|png|jpg|jpeg|svg|woff2|webp|geojson)$/i);
   if (isStaticAsset) {
     event.respondWith(
-      caches.match(event.request).then(cachedResponse => {
+      caches.match(event.request, { ignoreVary: true }).then(cachedResponse => {
         if (cachedResponse) return cachedResponse;
 
         // Si absent du cache, on va le chercher sur le réseau et on le cache
@@ -98,7 +111,7 @@ self.addEventListener('fetch', event => {
 
   // Fallback global : Stale-While-Revalidate
   event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
+    caches.match(event.request, { ignoreVary: true }).then(cachedResponse => {
       const fetchPromise = fetch(event.request).then(networkResponse => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseToCache = networkResponse.clone();

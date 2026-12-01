@@ -23,13 +23,14 @@ function loadModule({ speak = jest.fn() } = {}) {
   window.__routeGuidanceTimer = true; // pas de minuterie réelle pendant les tests
   const engine = stripModule(read("map-engine.js"));
   const guidance = stripModule(read("route-guidance.js"));
+  const offline = stripModule(read("offline-route.js")); // itinéraire gardé pour rouler sans réseau
   const code = stripModule(read("route-planner.js"));
   const isVoiceBusy = () => !!window.speechSynthesis?.speaking; // voice-engine.js, simulé
   const HapticNav = { vibratePattern: jest.fn() }; // haptic-navigation.js, simulé
   const HAPTIC_PATTERNS = { LEFT: [1], RIGHT: [2], ROUNDABOUT: [3], UTURN: [4], STRAIGHT: [5], DESTINATION: [6] };
   const api = new Function(
     "speak", "registerAction", "isVoiceBusy", "routeColor", "HapticNav", "HAPTIC_PATTERNS",
-    `${engine}\n${guidance}\n${code}\nreturn { ${EXPORTS.join(", ")} };`,
+    `${engine}\n${guidance}\n${offline}\n${code}\nreturn { ${EXPORTS.join(", ")} };`,
   )(speak, () => {}, isVoiceBusy, (fallback) => fallback, HapticNav, HAPTIC_PATTERNS);
   return { ...api, speak, HapticNav };
 }
@@ -240,6 +241,36 @@ describe("Calcul et affichage de l'itinéraire", () => {
     delete window.isRodageActive;
     delete window.avoidCityCenters;
     delete window.currentPosition;
+  });
+
+  test("sans réseau : l'itinéraire enregistré vers la même destination est repris, pas de recalcul", async () => {
+    const online = jest.spyOn(window.navigator, "onLine", "get");
+    try {
+      const R = loadModule();
+      localStorage.clear();
+      await R.calculateRouteSansAutoroute(LILLE, ROUBAIX); // en ligne : itinéraire gardé
+      expect(localStorage.getItem("mon50cc_offline_route")).toContain("12345");
+
+      // Réseau sans données : le téléphone se dit en ligne, mais le calcul échoue
+      respond = () => [null, "ERROR"];
+      const weak = await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+      expect(weak.leg.distanceMeters).toBe(12345);
+      expect(R.speak).toHaveBeenCalledWith("Pas de réseau. J'utilise l'itinéraire enregistré.");
+
+      online.mockReturnValue(false);
+      const again = await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+      expect(again.leg.distanceMeters).toBe(12345);
+
+      expect(await R.calculateRouteSansAutoroute(LILLE, LILLE)).toBeNull(); // autre destination : rien
+      R.speak.mockClear();
+      expect(await R.calculateRouteSansAutoroute(LILLE, ROUBAIX, { reroute: true })).toBeNull();
+      expect(R.speak).toHaveBeenCalledWith("Pas de réseau. Rejoignez le tracé affiché.");
+
+      R.cancelRoute();
+      expect(localStorage.getItem("mon50cc_offline_route")).toBeNull();
+    } finally {
+      online.mockRestore();
+    }
   });
 
   test("itinéraire sans autoroute tracé, bandeau rempli et annoncé", async () => {
