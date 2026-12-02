@@ -269,7 +269,10 @@ export function isForbiddenFor50cc(step) {
  * évite routes rapides, fortes pentes et, la nuit, routes noires et forêts. Autoroutes et voies express
  * y sont interdites. Consignes tirées des virages de BRouter [index, code, sortie, distance, angle].
  */
-export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, timeoutMs = 10000 }, fetchFn = globalThis.fetch) {
+export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, timeoutMs }, fetchFn = globalThis.fetch) {
+  // Délai selon la distance : Aurec → Paris (400 km à vol d'oiseau) demande 10 à 19 s à BRouter ;
+  // avec 10 s pour tous, les longs trajets partaient sur l'IGN. Plafond sous le maxRunningTime (60 s) du serveur.
+  if (timeoutMs == null) timeoutMs = Math.min(45000, 10000 + 0.06 * distanceMeters(o, d));
   const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=mon50cc-securite&alternativeidx=0&format=geojson&timode=2` +
     `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}`;
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;

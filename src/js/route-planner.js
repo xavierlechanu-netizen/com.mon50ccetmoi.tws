@@ -157,7 +157,15 @@ export function ferrySteps(steps) {
 
 /** Heure d'arrivée « 14:35 ». */
 export function arrivalTimeText(durationSec, now = Date.now()) {
-  return new Date(now + (Number(durationSec) || 0) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return new Date(now + (Number(durationSec) || 0) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); // 24 h même sur un téléphone en anglais
+}
+
+/** « 14:35 J+1 » à l'écran, « 14:35 le lendemain » à la voix, si l'arrivée tombe après minuit. */
+export function arrivalLabel(durationSec, { voice = false } = {}, now = Date.now()) {
+  const day = (t) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const n = Math.round((day(now + (Number(durationSec) || 0) * 1000) - day(now)) / 86400000);
+  const suffix = !n ? "" : voice ? (n === 1 ? " le lendemain" : `, dans ${n} jours`) : ` J+${n}`;
+  return arrivalTimeText(durationSec, now) + suffix;
 }
 
 /**
@@ -238,7 +246,7 @@ function showWeatherDelay(ticket, durationSec, destination) {
     if (!timeEl || !etaEl) return;
     const slower = Math.round(durationSec * WEATHER_FACTOR);
     timeEl.textContent = `${formatDuration(slower)} (Météo)`;
-    etaEl.textContent = arrivalTimeText(slower);
+    etaEl.textContent = arrivalLabel(slower);
     timeEl.style.color = "#ff4d4d";
     etaEl.style.color = "#ff4d4d";
   });
@@ -258,13 +266,13 @@ function showRoute(ticket, route, destination, { reroute = false } = {}) {
 
   const durationSec = estimateDurationSec(leg.durationSec, leg.distanceMeters, { duo: isDuoRide(window.session) });
   const distText = formatDistance(leg.distanceMeters);
-  const etaText = arrivalTimeText(durationSec);
+  const etaText = arrivalLabel(durationSec, { voice: true });
 
   byId("nav-info-bar")?.style.setProperty("display", "flex", "important");
   byId("btn-stop-nav")?.classList.remove("hidden");
   setText("nav-dist", distText);
   setText("nav-time", formatDuration(durationSec));
-  setText("nav-eta", etaText);
+  setText("nav-eta", arrivalLabel(durationSec));
   ["nav-time", "nav-eta"].forEach((id) => {
     const el = byId(id);
     if (el) el.style.color = ""; // couleur d'une éventuelle alerte météo précédente

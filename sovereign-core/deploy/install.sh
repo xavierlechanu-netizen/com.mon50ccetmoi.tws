@@ -126,11 +126,18 @@ cat > /etc/cron.d/mon50cc-auto-update <<EOF
 EOF
 chmod 644 /etc/cron.d/mon50cc-auto-update
 
+# Cartes de l'itinéraire « 50 cc sécurité » (BRouter) : brouter.de les refait chaque semaine.
+cat > /etc/cron.d/mon50cc-brouter <<EOF
+# Cartes BRouter de la France, chaque lundi à 4 h (ne télécharge que les cartes plus récentes)
+0 4 * * 1 root $CORE_DIR/deploy/brouter-segments.sh >> /var/log/mon50cc-brouter.log 2>&1
+EOF
+chmod 644 /etc/cron.d/mon50cc-brouter
+
 # Journaux des tâches programmées : tournants, gardés 8 semaines au plus.
 # « su root root » : sous Ubuntu, /var/log est aussi accessible en écriture au groupe syslog, et
 # logrotate refuse alors de tourner les journaux si on ne lui dit pas sous quel compte le faire.
 cat > /etc/logrotate.d/mon50cc <<'EOF'
-/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log {
+/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log {
     weekly
     rotate 8
     compress

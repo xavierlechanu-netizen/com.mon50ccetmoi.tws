@@ -118,6 +118,12 @@ const IGN_ROUTE = {
 };
 
 test("itinéraire sans autoroute : tracé, bandeau de guidage, puis arrêt", async ({ page }) => {
+  // GPS sécurité (BRouter) demandé d'abord ; ici il est en panne, l'appli doit passer sur l'IGN
+  const brouterRequests = [];
+  await page.route("https://api.mon50ccetmoi.com/brouter**", (route) => {
+    brouterRequests.push(route.request().url());
+    route.fulfill({ status: 503, body: "" });
+  });
   const ignRequests = [];
   await page.route("https://data.geopf.fr/navigation/itineraire**", (route) => {
     ignRequests.push(new URL(route.request().url()));
@@ -132,6 +138,8 @@ test("itinéraire sans autoroute : tracé, bandeau de guidage, puis arrêt", asy
 
   await page.evaluate(() => window.calculateRouteSansAutoroute({ lat: 50.6292, lng: 3.0573 }, { lat: 50.6942, lng: 3.1746 }));
 
+  expect(brouterRequests).toHaveLength(1);
+  expect(brouterRequests[0]).toContain("profile=mon50cc-securite");
   // Autoroutes interdites dans la requête envoyée à l'IGN (Code de la route R421-2)
   expect(ignRequests).toHaveLength(1);
   expect(ignRequests[0].searchParams.get("constraints")).toContain("type_autoroutier");
@@ -182,6 +190,7 @@ test("en roulant avec un cap GPS : guidage, danger, ZFE et compteur fonctionnent
       { attributes: { nom_1_droite: "RUE B" }, geometry: { coordinates: [[4.8357, 45.768], [4.8417, 45.768]] }, distance: 435, duration: 40 },
     ] }],
   };
+  await page.route("https://api.mon50ccetmoi.com/brouter**", (r) => r.fulfill({ status: 503, body: "" })); // trajet simulé par l'IGN
   await page.route("https://data.geopf.fr/navigation/itineraire**", (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(route) }));
   await page.route("https://api.open-meteo.com/**", (r) =>

@@ -212,6 +212,25 @@ describe("Services IGN (réseau simulé)", () => {
     }
   });
 
+  test("long trajet (Aurec → Paris) : BRouter a plus de 10 s pour répondre, puis repli IGN", async () => {
+    jest.useFakeTimers();
+    try {
+      let signal;
+      const ign = { distance: 1000, geometry: { coordinates: [[4.2, 45.37], [2.37, 48.85]] }, portions: [] };
+      const f = (url, opts) => (url.includes("/brouter")
+        ? new Promise((_, reject) => { signal = opts.signal; signal.addEventListener("abort", () => reject(new Error("abort"))); })
+        : Promise.resolve({ ok: true, status: 200, json: async () => ign }));
+      const p = E.computeRoute({ lat: 45.37, lng: 4.2005 }, { lat: 48.8532, lng: 2.3692 }, { brouterUrl: "https://api.test/brouter" }, f);
+      jest.advanceTimersByTime(20000); // BRouter a mis 18,6 s pour ce trajet (02/12/2026)
+      expect(signal.aborted).toBe(false);
+      jest.advanceTimersByTime(15000);
+      expect(signal.aborted).toBe(true);
+      expect((await p).distanceMeters).toBe(1000);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test("géocodage : la commune passe devant une rue du même nom (Saint-Flour, Cantal, pas l'Ardèche)", async () => {
     const feat = (name, type, lng) => ({ geometry: { coordinates: [lng, 45] }, properties: { name, label: name, type } });
     const f = fakeFetch({ features: [feat("Saint Flour", "locality", 4.85), feat("Saint-Flour", "municipality", 3.07), feat("Saint-Flour-l'Étang", "municipality", 3.5)] });

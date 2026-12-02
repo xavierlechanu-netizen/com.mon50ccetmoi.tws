@@ -954,6 +954,7 @@
         display: none;
         justify-content: space-around;
         align-items: center;
+        gap: 8px; /* long trajet sur 375 px : « 02:31 164,6 km 5 h 40 » sans valeurs collées */
         width: 90%;
         max-width: 400px;
         background: rgba(0, 0, 0, 0.9);
@@ -962,13 +963,13 @@
         border: 1px solid rgba(255, 255, 255, 0.2);
       ">
     <div class="info-group" style="text-align: center; color: white">
-      <div style="font-size: 0.8rem; color: #aaa">ETA</div>
+      <div style="font-size: 0.8rem; color: #aaa">Arrivée</div>
       <div id="nav-eta" style="font-weight: bold; font-size: 1.2rem; color: #00d2ff">
         --:--
       </div>
     </div>
     <div class="info-group" style="text-align: center; color: white">
-      <div style="font-size: 0.8rem; color: #aaa">Dist</div>
+      <div style="font-size: 0.8rem; color: #aaa">Distance</div>
       <div id="nav-dist" style="font-weight: bold; font-size: 1.2rem">
         -- km
       </div>
@@ -983,7 +984,7 @@
           background: #00d2ff;
           color: #000;
           border: none;
-          padding: 10px 20px;
+          padding: 10px 12px;
           border-radius: 15px;
           font-weight: bold;
           font-size: 1.2rem;

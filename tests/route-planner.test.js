@@ -12,7 +12,7 @@ const stripModule = (code) =>
 
 const EXPORTS = [
   "AVG_SPEED_MS", "DUO_FACTOR", "isDuoRide", "travelModeFor", "pickRouteIndex", "routeFromDirections", "estimateDurationSec",
-  "instructionText", "maneuverKind", "maneuverIcon", "ferrySteps", "nativeGpsUrl",
+  "instructionText", "maneuverKind", "maneuverIcon", "ferrySteps", "nativeGpsUrl", "arrivalLabel",
   "calculateRouteSansAutoroute", "cancelRoute", "searchDestination", "launchNativeGPS", "onGpsFix", "isGuiding",
 ];
 
@@ -162,6 +162,16 @@ describe("Fonctions pures", () => {
   ])("icône de manœuvre : %s", (_name, step, kind) => {
     expect(R.maneuverKind(step)).toBe(kind);
     expect(R.maneuverIcon(step).className).toMatch(/^fa-solid fa-/);
+  });
+
+  test("heure d'arrivée après minuit : J+1 à l'écran, « le lendemain » à la voix", () => {
+    const soir = new Date(2026, 11, 2, 21, 7).getTime();
+    const eta = (h, o) => R.arrivalLabel(h * 3600, o, soir).replace(/^\d\d:\d\d/, "HH:MM");
+    expect(eta(2)).toBe("HH:MM"); // 23:07, même jour
+    expect(eta(17)).toBe("HH:MM J+1"); // Aurec → Paris
+    expect(eta(17, { voice: true })).toBe("HH:MM le lendemain");
+    expect(eta(30)).toBe("HH:MM J+2");
+    expect(eta(30, { voice: true })).toBe("HH:MM, dans 2 jours");
   });
 
   test("étapes en ferry", () => {

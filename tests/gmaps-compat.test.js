@@ -152,6 +152,27 @@ describe("google.maps souverain (Leaflet + IGN)", () => {
     expect(renderer._layers.length).toBe(0);
   });
 
+  test("DirectionsService : GPS sécurité BRouter si CONFIG.SOVEREIGN.BROUTER_URL, réglages à deux et nuit", async () => {
+    const route = (req) => new Promise((resolve) => new gm.DirectionsService().route(req, (r, s) => resolve({ r, s })));
+    const req = { origin: { lat: 45.37, lng: 4.2 }, destination: { lat: 45.371, lng: 4.203 }, travelMode: gm.TravelMode.DRIVING };
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ features: [{ geometry: { coordinates: [[4.2, 45.37], [4.203, 45.371]] },
+      properties: { "track-length": "250", voicehints: [] } }] }) }));
+    window.CONFIG = { SOVEREIGN: { BROUTER_URL: "https://api.test/brouter" } };
+    jest.useFakeTimers({ now: new Date(2026, 11, 2, 21, 0), doNotFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { r, s } = await route({ ...req, duo: true });
+      expect(s).toBe(gm.DirectionsStatus.OK);
+      expect(r.routes[0].legs[0].distance.text).toBe("250 m");
+      expect(global.fetch.mock.calls[0][0]).toMatch(/^https:\/\/api\.test\/brouter\?.*profile:nuit=1&profile:a_deux=1$/);
+      jest.setSystemTime(new Date(2026, 11, 2, 14, 0));
+      await route(req);
+      expect(global.fetch.mock.calls[1][0]).toMatch(/profile:nuit=0&profile:a_deux=0$/);
+    } finally {
+      jest.useRealTimers();
+      delete window.CONFIG;
+    }
+  });
+
   test("Geocoder : erreur réseau → liste vide, jamais d'exception", async () => {
     global.fetch = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }));
     const res = await new gm.Geocoder().geocode({ address: "10 rue de Rivoli Paris" });
