@@ -26,6 +26,9 @@ export const CONFIG = {
     ACTIF: true,
     // Développement : VITE_SOVEREIGN_API_URL=/api/v1 (serveur souverain local, voir vite.config.js)
     API_URL: import.meta.env?.VITE_SOVEREIGN_API_URL || "https://api.mon50ccetmoi.com/api/v1",
+    // Itinéraire « 50 cc sécurité » (BRouter sur le VPS, sovereign-core/brouter/). null : itinéraire IGN seul.
+    // À mettre à "https://api.mon50ccetmoi.com/brouter" une fois BRouter installé et vérifié sur le VPS.
+    BROUTER_URL: import.meta.env?.VITE_BROUTER_URL || null,
   },
 
   // Interrupteur du déménagement (phase A, 18/11/2026 ; mode d'emploi : backend-mode.js).

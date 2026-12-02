@@ -16,6 +16,15 @@
 		max_size 5MB
 	}
 
+	# Itinéraires 50 cc (BRouter) : lecture seule, l'envoi de profils (/brouter/profile) reste fermé.
+	@itineraire {
+		path /brouter
+		method GET
+	}
+	handle @itineraire {
+		reverse_proxy brouter:17777
+	}
+
 	# Caddy remplace X-Forwarded-For par l'adresse réelle du client :
 	# l'API s'en sert pour limiter les tentatives de connexion.
 	reverse_proxy sovereign-api:8080

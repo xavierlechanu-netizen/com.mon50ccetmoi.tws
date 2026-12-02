@@ -1,0 +1,123 @@
+# mon50ccetmoi : itinéraire le plus SÛR pour un cyclomoteur 50 cc ou une voiture sans permis (45 km/h).
+# Le but n'est pas d'arriver vite. Critères validés par Xavier le 02/12/2026, du plus grave au moins grave :
+#   1. routes rapides avec des camions (écart de vitesse, dépassements serrés)
+#   2. fortes montées (à deux sur le scooter : 10 km/h dans les côtes)
+#   3. fortes descentes en lacets (freins, gravillons)
+#   4. routes abîmées ou non revêtues
+# La nuit, on ajoute : routes non éclairées et traversées de forêt (gibier).
+# Interdits (Code de la route R421-2) : autoroutes, voies express (motorroad=yes), pistes cyclables, chemins.
+# Profil BRouter (logiciel libre, MIT). Données © contributeurs OpenStreetMap (ODbL).
+
+---context:global
+
+assign a_deux = false  # %a_deux% | Deux sur le scooter (passager) | boolean
+assign nuit   = false  # %nuit% | Trajet de nuit | boolean
+
+# Pente : coût en mètres ajoutés par mètre de dénivelé au-delà du seuil (en %)
+assign uphillcutoff   = 2
+assign uphillcost     = if a_deux then 120 else 60
+assign downhillcutoff = 5
+assign downhillcost   = if a_deux then 60 else 30
+
+assign validForBikes = false
+assign validForCars  = true
+assign considerTurnRestrictions = true
+assign turnInstructionMode = 1
+assign pass1coefficient = 1.3
+
+---context:way
+
+assign turncost = if junction=roundabout then 0 else 90
+assign initialclassifier = if route=ferry then 1 else 0
+assign initialcost = switch route=ferry 20000 0
+
+assign isresidentialorliving = or highway=residential|living_street living_street=yes
+
+assign motoraccess
+  switch moped=
+    switch motor_vehicle=
+      switch vehicle=
+        switch access=
+          switch highway=trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|service 1
+          switch isresidentialorliving 1
+          switch route=ferry 1
+          0
+          access=yes|designated|destination|permissive
+        vehicle=yes|designated|destination|permissive
+      motor_vehicle=yes|designated|destination|permissive
+    moped=yes|designated
+
+# Voies express : interdites aux cyclomoteurs et voitures sans permis
+assign accesspenalty = if and motoraccess not motorroad=yes then 0 else 10000
+
+assign onewaypenalty
+  switch switch reversedirection=yes
+           switch oneway= junction=roundabout or oneway=yes or oneway=true oneway=1
+           oneway=-1
+    10000 0
+
+# Critère 1 : vitesse des autres véhicules (limite connue ou déduite du type de route)
+assign fast = or maxspeed=90|100|110 and maxspeed= highway=trunk|trunk_link|primary|primary_link
+assign speedpenalty = if fast then ( if highway=trunk|trunk_link then 3 else 1.5 ) else 0
+
+# Critère 4 : revêtement
+assign ispaved = or surface= surface=paved|asphalt|concrete|paving_stones|sett
+assign roughpenalty = if smoothness=bad|very_bad|horrible then 1.5 else if smoothness=intermediate then 0.3 else 0
+
+# Nuit : éclairage et forêt (estimation BRouter)
+assign nightpenalty =
+  if not nuit then 0
+  else add ( if lit=yes then 0 else 0.3 )
+           ( switch estimated_forest_class=4|5|6 0.6 switch estimated_forest_class=2|3 0.3 0 )
+
+assign basecost =
+  switch highway=trunk|trunk_link             2.5
+  switch highway=primary|primary_link         switch maxspeed=30|50 1.4 1.6
+  switch highway=secondary|secondary_link     1.15
+  switch highway=tertiary|tertiary_link       1.0
+  switch highway=unclassified                 1.2
+  switch isresidentialorliving                1.6
+  switch highway=service                      3
+  switch route=ferry                          5.67
+  10000
+
+assign costfactor
+  add max onewaypenalty accesspenalty
+  if not ispaved then 10000
+  else add basecost add speedpenalty add roughpenalty nightpenalty
+
+assign priorityclassifier =
+  if      highway=trunk          then 28
+  else if highway=trunk_link     then 27
+  else if highway=primary        then 26
+  else if highway=primary_link   then 25
+  else if highway=secondary      then 24
+  else if highway=secondary_link then 23
+  else if highway=tertiary       then 22
+  else if highway=tertiary_link  then 21
+  else if highway=unclassified   then 20
+  else if isresidentialorliving  then 6
+  else if highway=service        then 6
+  else 0
+
+assign isbadoneway = not equal onewaypenalty 0
+assign isgoodoneway = if reversedirection=yes then oneway=-1
+                      else if oneway= then junction=roundabout else oneway=yes|true|1
+assign isroundabout = junction=roundabout
+assign islinktype = highway=trunk_link|primary_link|secondary_link|tertiary_link
+assign isgoodforcars = greater priorityclassifier 5
+assign classifiermask add isbadoneway add multiply isgoodoneway 2 add multiply isroundabout 4 add multiply islinktype 8 multiply isgoodforcars 16
+
+---context:node
+
+assign motoraccess
+  switch motor_vehicle=
+      switch vehicle=
+        switch access=
+          switch barrier=gate|bollard|lift_gate|cycle_barrier|block 0
+          1
+          access=yes|designated|destination|permissive
+        vehicle=yes|designated|destination|permissive
+      motor_vehicle=yes|designated|destination|permissive
+
+assign initialcost = if motoraccess then 0 else 1000000

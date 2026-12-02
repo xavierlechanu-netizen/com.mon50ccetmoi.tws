@@ -1,0 +1,24 @@
+# BRouter (logiciel libre, MIT) : itinéraires « 50 cc sécurité » calculés sur notre VPS, sans service extérieur.
+# Les cartes (segments OpenStreetMap, © contributeurs OSM, ODbL) ne sont pas dans l'image :
+# deploy/brouter-segments.sh les télécharge dans /srv/mon50cc/brouter/segments4, monté en lecture seule.
+FROM eclipse-temurin:21-jre-alpine
+
+ARG BROUTER_VERSION=1.7.10
+ARG BROUTER_SHA256=023fec3ba997758e8cd7ab9e1bae52e962af3f00b57683e3de86b84ffad01532
+
+RUN wget -q -O /tmp/brouter.zip "https://github.com/abrensch/brouter/releases/download/v${BROUTER_VERSION}/brouter-${BROUTER_VERSION}.zip" \
+ && echo "${BROUTER_SHA256}  /tmp/brouter.zip" | sha256sum -c - \
+ && unzip -q /tmp/brouter.zip -d /tmp \
+ && mkdir -p /opt/brouter/profiles2 /opt/brouter/custom \
+ && mv "/tmp/brouter-${BROUTER_VERSION}/brouter-${BROUTER_VERSION}-all.jar" /opt/brouter/brouter.jar \
+ && mv "/tmp/brouter-${BROUTER_VERSION}/profiles2/lookups.dat" /opt/brouter/profiles2/ \
+ && rm -rf /tmp/brouter* \
+ && adduser -D -H brouter
+
+COPY sovereign-core/brouter/mon50cc-securite.brf /opt/brouter/profiles2/
+
+USER brouter
+EXPOSE 17777
+# 2 calculs à la fois au plus, 60 s maximum chacun ; 512 Mo suffisent (essai du 02/12/2026, 160 km).
+CMD ["java", "-Xmx512m", "-DmaxRunningTime=60", "-cp", "/opt/brouter/brouter.jar", "btools.server.RouteServer", \
+     "/segments4", "/opt/brouter/profiles2", "/opt/brouter/custom", "17777", "2", "0.0.0.0"]

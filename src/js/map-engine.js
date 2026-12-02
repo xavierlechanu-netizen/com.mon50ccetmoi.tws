@@ -265,8 +265,67 @@ export function isForbiddenFor50cc(step) {
 }
 
 /**
- * Itinéraire IGN. Hors piéton, autoroutes et voies rapides sont toujours interdites, sans option pour
- * les rouvrir ; un tronçon interdit dans la réponse fait refuser tout l'itinéraire.
+ * Itinéraire « 50 cc sécurité » de notre serveur BRouter (sovereign-core/brouter/mon50cc-securite.brf) :
+ * évite routes rapides, fortes pentes et, la nuit, routes noires et forêts. Autoroutes et voies express
+ * y sont interdites. Consignes tirées des virages de BRouter [index, code, sortie, distance, angle].
+ */
+export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, timeoutMs = 10000 }, fetchFn = globalThis.fetch) {
+  const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=mon50cc-securite&alternativeidx=0&format=geojson&timode=2` +
+    `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}`;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
+  let data;
+  try {
+    const resp = await fetchFn(`${brouterUrl}?${params}`, { signal: ctrl?.signal });
+    if (!resp.ok) throw new Error(`BRouter HTTP ${resp.status}`);
+    data = await resp.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const f = data && data.features && data.features[0];
+  const coords = f && f.geometry && f.geometry.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) throw new Error("Aucun itinéraire");
+  const path = coords.map((c) => ({ lat: c[1], lng: c[0] }));
+  const cap = SPEED_CAP_MS.DRIVING;
+  const hints = (f.properties.voicehints || []).filter((h) => h[0] > 0 && h[0] < path.length - 1);
+  const cuts = [0, ...hints.map((h) => h[0]), path.length - 1];
+  const steps = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const part = path.slice(cuts[i], cuts[i + 1] + 1);
+    let dist = 0;
+    for (let k = 1; k < part.length; k++) dist += distanceMeters(part[k - 1], part[k]);
+    const h = hints[i - 1];
+    let maneuver = "straight";
+    let instructions = i === 0 ? "Partez" : "Continuez tout droit";
+    if (h && h[2] > 0) {
+      maneuver = "roundabout-right";
+      instructions = `Au rond-point, prenez la ${h[2] === 1 ? "1re" : `${h[2]}e`} sortie`;
+    } else if (h) {
+      // Sens du virage mesuré sur le tracé, comme pour l'IGN (l'angle BRouter peut dépasser ±180°)
+      const inB = headingAtEnd(path.slice(cuts[i - 1], cuts[i] + 1));
+      const outB = headingAtStart(part);
+      if (inB !== null && outB !== null) maneuver = maneuverFromTurn(((outB - inB + 540) % 360) - 180);
+      instructions = MANEUVER_TEXT[maneuver] || "Continuez";
+    }
+    steps.push({
+      instructions,
+      maneuver,
+      road: "",
+      distanceMeters: Math.round(dist),
+      durationSec: Math.round(dist / cap),
+      start: part[0],
+      end: part[part.length - 1],
+      path: part,
+    });
+  }
+  const distance = Number(f.properties["track-length"]) || steps.reduce((s, x) => s + x.distanceMeters, 0);
+  return { distanceMeters: Math.round(distance), durationSec: Math.round(distance / cap), path, steps, engine: "brouter" };
+}
+
+/**
+ * Itinéraire. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl), sinon l'IGN.
+ * Hors piéton, autoroutes et voies rapides sont toujours interdites, sans option pour les rouvrir ;
+ * un tronçon interdit dans la réponse IGN fait refuser tout l'itinéraire.
  * @returns {Promise<{distanceMeters:number, durationSec:number, path:{lat,lng}[], steps:object[]}>}
  */
 export async function computeRoute(origin, destination, opts = {}, fetchFn = globalThis.fetch) {
@@ -274,6 +333,13 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   const d = readLatLng(destination);
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
+  if (mode === "DRIVING" && opts.brouterUrl) {
+    try {
+      return await computeSafeRoute(o, d, opts, fetchFn);
+    } catch (e) {
+      console.warn("[Carte] Itinéraire sécurité indisponible, repli sur l'IGN :", e.message);
+    }
+  }
   const params = new URLSearchParams({
     resource: "bdtopo-pgr",
     start: `${o.lng},${o.lat}`,
@@ -337,7 +403,10 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
     params.set("lon", String(near.lng));
   }
   const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/search?${params}`);
-  return (data.features || []).map(featureToPlace);
+  // « Saint-Flour » : l'IGN met d'abord une rue « Saint Flour » d'Ardèche ; la commune de ce nom passe devant
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
+  const isTown = (f) => f.properties?.type === "municipality" && norm(f.properties.name) === norm(q);
+  return (data.features || []).sort((a, b) => isTown(b) - isTown(a)).map(featureToPlace);
 }
 
 /** Adresse la plus proche d'un point. */

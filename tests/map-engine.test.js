@@ -182,6 +182,43 @@ describe("Services IGN (réseau simulé)", () => {
     expect(f.calls).toHaveLength(1);
   });
 
+  test("itinéraire 50 cc sécurité (BRouter) : virages et rond-point traduits en étapes, réglages dans l'adresse", async () => {
+    const coords = [[4.2, 45.37, 500], [4.201, 45.37, 500], [4.202, 45.37, 500], [4.202, 45.371, 500], [4.203, 45.371, 500]];
+    const f = fakeFetch({ features: [{ geometry: { coordinates: coords },
+      properties: { "track-length": "320", voicehints: [[2, 2, 0, 100, -87], [3, 13, 2, 80, 120]] } }] });
+    const r = await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 },
+      { brouterUrl: "https://api.test/brouter", nuit: true, aDeux: true }, f);
+    expect(f.calls).toHaveLength(1); // pas d'appel IGN
+    expect(f.calls[0].url).toMatch(/^https:\/\/api\.test\/brouter\?lonlats=4\.2,45\.37\|4\.203,45\.371&profile=mon50cc-securite/);
+    expect(f.calls[0].url).toContain("profile:nuit=1&profile:a_deux=1");
+    expect(r.distanceMeters).toBe(320);
+    expect(r.path).toHaveLength(5);
+    expect(r.steps.map((s) => s.instructions)).toEqual(["Partez", "Tournez à gauche", "Au rond-point, prenez la 2e sortie"]);
+    expect(r.steps[1].maneuver).toBe("turn-left");
+    expect(r.steps[2].maneuver).toBe("roundabout-right");
+    expect(r.durationSec).toBe(Math.round(320 / (45 / 3.6))); // 45 km/h
+  });
+
+  test("BRouter en panne ou sans trajet : repli sur l'itinéraire IGN (autoroutes toujours interdites)", async () => {
+    const ign = { distance: 1000, geometry: { coordinates: [[4.2, 45.37], [4.21, 45.37]] }, portions: [] };
+    for (const brouter of [{ ok: false, status: 500, json: async () => ({}) }, { ok: true, status: 200, json: async () => ({}) }]) {
+      const calls = [];
+      const f = async (url) => { calls.push(String(url)); return url.includes("/brouter") ? brouter : { ok: true, status: 200, json: async () => ign }; };
+      const r = await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.37, lng: 4.21 }, { brouterUrl: "https://api.test/brouter" }, f);
+      expect(r.engine).toBeUndefined();
+      expect(r.distanceMeters).toBe(1000);
+      expect(calls[1]).toContain("data.geopf.fr/navigation/itineraire");
+      expect(decodeURIComponent(calls[1])).toContain("autoroute");
+    }
+  });
+
+  test("géocodage : la commune passe devant une rue du même nom (Saint-Flour, Cantal, pas l'Ardèche)", async () => {
+    const feat = (name, type, lng) => ({ geometry: { coordinates: [lng, 45] }, properties: { name, label: name, type } });
+    const f = fakeFetch({ features: [feat("Saint Flour", "locality", 4.85), feat("Saint-Flour", "municipality", 3.07), feat("Saint-Flour-l'Étang", "municipality", 3.5)] });
+    const places = await E.geocodeAddress("saint flour", {}, f);
+    expect(places.map((p) => p.lng)).toEqual([3.07, 4.85, 3.5]);
+  });
+
   test("autocomplétion : x/y IGN convertis en lat/lng", async () => {
     const f = fakeFetch({ status: "OK", results: [{ fulltext: "Place Bellecour, 69002 Lyon", x: 4.831662, y: 45.757597 }] });
     const items = await E.completeAddress("place bellecour", {}, f);

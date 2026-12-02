@@ -17,6 +17,32 @@ window.setCrewMode = function (mode) {
   const btnDuo = document.getElementById("btn-duo");
   if (btnSolo) btnSolo.style.borderColor = mode === "solo" ? "#00d2ff" : "#444";
   if (btnDuo) btnDuo.style.borderColor = mode === "duo" ? "#00d2ff" : "#444";
+  renderCrewToggle();
+};
+
+/**
+ * Bouton GRATUIT à côté de « Où allez-vous ? » (« Mon Véhicule » est réservé au GOLD) : seul ou à deux
+ * sur le scooter. À deux, le GPS sécurité évite encore plus les côtes (route-planner.js, isDuoRide).
+ * Caché pour les véhicules où un passager ne change rien au trajet (VSP, vélo, trottinette).
+ */
+function renderCrewToggle() {
+  const btn = document.getElementById("btn-crew-toggle");
+  if (!btn) return;
+  const duo = window.session?.crewMode === "duo";
+  btn.hidden = !["2t", "4t", "moto"].includes(window.session?.motor || "2t");
+  btn.setAttribute("aria-pressed", String(duo));
+  btn.title = duo ? "À deux sur le scooter (toucher pour rouler seul)" : "Seul sur le scooter (toucher si vous êtes à deux)";
+  btn.setAttribute("aria-label", btn.title);
+  btn.querySelector("i").className = duo ? "fa-solid fa-user-group" : "fa-solid fa-user";
+  btn.style.color = duo ? "#ffd200" : "#00d2ff";
+}
+
+window.toggleCrewMode = function () {
+  window.setCrewMode(window.session?.crewMode === "duo" ? "solo" : "duo");
+  secureSetItem("session", window.session);
+  if (typeof speak === "function") {
+    speak(window.session.crewMode === "duo" ? "Vous êtes deux : le GPS évitera encore plus les côtes." : "Vous êtes seul.");
+  }
 };
 
 window.saveVehicleProfile = function () {
@@ -31,6 +57,7 @@ window.saveVehicleProfile = function () {
   if (critAirDate && (critAirDate.value || window.session.critAir)) computeCritAir();
 
   secureSetItem("session", window.session);
+  renderCrewToggle();
 
   const screen = document.getElementById("vehicle-config-screen");
   if (screen) screen.classList.add("hidden");
@@ -112,5 +139,11 @@ registerAction('computeCritAir', computeCritAir);
 
 registerAction('saveVehicleProfile', () => window.saveVehicleProfile());
 registerAction('setCrewMode', (mode) => window.setCrewMode(mode));
+registerAction('toggleCrewMode', () => window.toggleCrewMode());
+
+// État du bouton Solo/Duo au démarrage (window.session vient de app-core.js ou de la connexion)
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderCrewToggle);
+else renderCrewToggle();
+window.addEventListener("load", renderCrewToggle);
 
 

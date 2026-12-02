@@ -215,6 +215,7 @@ function requestDirections(origin, destination) {
     avoidHighways: true, // Code de la route R421-2 : autoroutes interdites aux 50 cc et VSP
     avoidTolls: true,
     provideRouteAlternatives: !!(window.isRodageActive || window.avoidCityCenters),
+    duo: isDuoRide(window.session), // à deux sur le scooter : le GPS sécurité évite encore plus les côtes
   };
   return new Promise((resolve, reject) => {
     new g.DirectionsService().route(request, (res, status) => {

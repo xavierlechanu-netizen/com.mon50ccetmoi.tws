@@ -317,6 +317,7 @@ describe("Calcul et affichage de l'itinéraire", () => {
     const R = loadModule();
     await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
     expect(document.getElementById("nav-time").textContent).toBe("25 min"); // 1 389 s + 10 %
+    expect(requests[0].duo).toBe(true); // GPS sécurité : réglage « à deux » (côtes encore plus évitées)
 
     window.session = { motor: "vsp", crewMode: "duo" };
     await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);

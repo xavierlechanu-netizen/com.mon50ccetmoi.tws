@@ -616,10 +616,16 @@ class DirectionsService {
   route(request = {}, callback) {
     const job = (async () => {
       const [o, d] = await Promise.all([resolvePoint(request.origin), resolvePoint(request.destination)]);
+      const hour = new Date().getHours();
       const route = await computeRoute(o, d, {
         mode: request.travelMode || TravelMode.DRIVING,
         // Les 50 cc n'ont jamais le droit à l'autoroute : interdite même si la demande l'oublie.
         avoidHighways: true,
+        // Trajet le plus sûr (BRouter) si le serveur l'a ; sinon IGN (map-engine.js)
+        brouterUrl: window.CONFIG?.SOVEREIGN?.BROUTER_URL || null,
+        // shortcut: nuit = avant 7 h ou après 19 h toute l'année (prudent l'été), à remplacer par le coucher du soleil
+        nuit: hour < 7 || hour >= 19,
+        aDeux: !!request.duo,
       });
       return toDirectionsResult(route, request);
     })();

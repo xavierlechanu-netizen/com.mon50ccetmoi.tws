@@ -70,6 +70,8 @@ export default defineConfig({
     // VITE_SOVEREIGN_API_URL=/api/v1, l'appli de développement lui parle sans souci de CORS ni de CSP.
     proxy: {
       '/api/v1': 'http://localhost:8080',
+      // BRouter local (sovereign-core/brouter/) : VITE_BROUTER_URL=/brouter
+      '/brouter': 'http://127.0.0.1:17777',
     },
   },
   base: '/',

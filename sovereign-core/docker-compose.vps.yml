@@ -137,6 +137,23 @@ services:
       - backend
       - frontend
 
+  # Itinéraires « 50 cc sécurité » (brouter/mon50cc-securite.brf) : pentes, routes rapides, nuit.
+  # Cartes téléchargées par deploy/brouter-segments.sh (environ 810 Mo pour la France).
+  # Aucun port publié : Caddy ne lui transmet que GET /brouter (pas d'envoi de profil depuis Internet).
+  brouter:
+    logging: *journaux
+    build:
+      context: ..
+      dockerfile: sovereign-core/brouter/Dockerfile
+    restart: unless-stopped
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1
+    volumes:
+      - ${BROUTER_SEGMENTS:-/srv/mon50cc/brouter/segments4}:/segments4:ro
+    networks:
+      - frontend
+
   caddy:
     logging: *journaux
     image: caddy:2.8-alpine
