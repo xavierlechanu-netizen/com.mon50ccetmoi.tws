@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mon50cc-cache-v1120114';
+const CACHE_NAME = 'mon50cc-cache-v1120115';
 // Tuiles du Plan IGN gardées le long de l'itinéraire en cours (js/offline-route.js) : à garder entre deux versions
 const TILE_CACHE = 'mon50cc-tuiles';
 const STATIC_ASSETS = [

@@ -3031,7 +3031,7 @@ body.shadow-mode {
     background: #000 !important;
 }
 body.shadow-mode .tactical-nav-bar,
-body.shadow-mode #search-container,
+body.shadow-mode #search-container > :not(#nav-instruction),
 body.shadow-mode .tactical-sentinel-badge,
 body.shadow-mode #menu-container {
     display: none !important;

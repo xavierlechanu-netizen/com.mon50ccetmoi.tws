@@ -22,6 +22,8 @@
 		method GET
 	}
 	handle @itineraire {
+		# RGPD : pas de journal pour les itinéraires (l'adresse demandée contient départ et arrivée)
+		log_skip
 		reverse_proxy brouter:17777
 	}
 

@@ -102,7 +102,7 @@
   <!-- Leaflet CSS & JS (Cartes Hors Ligne) -->
   <link id="leaflet-css" rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <script src="/vendor/leaflet/leaflet.js" charset="utf-8"></script>
-  <link rel="stylesheet" href="/css/style.min.css?v=1008000">
+  <link rel="stylesheet" href="/css/style.min.css?v=1008001">
   <link rel="icon" type="image/png" href="assets/icons/icon-192x192.png">
 
   <!-- Revolut Merchant SDK : chargé à  la demande via app-init.js -->
@@ -888,6 +888,7 @@
       </button>
       <input aria-label="Où allez-vous ?" type="text" id="route-search" placeholder="Où allez-vous ?" style="
             flex: 1;
+            min-width: 0;
             background: transparent;
             border: none;
             color: white;
@@ -917,30 +918,29 @@
         <i class="fa-solid fa-xmark" style="color: white"></i>
       </button>
     </div>
-  </div>
 
-  <!-- Navigation Prompt (Floating) -->
-  <div id="nav-instruction" class="glassmorphism hidden" style="
-        position: fixed;
-        top: 80px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 20000;
-        display: flex;
-        align-items: center;
-        background: rgba(0, 0, 0, 0.9);
-        padding: 10px 20px;
-        border-radius: 20px;
-        border: 2px solid #00ff00;
-      ">
-    <div class="nav-icon" style="font-size: 1.5rem; color: #00ff00; margin-right: 15px">
-      <i class="fa-solid fa-arrow-turn-up"></i>
-    </div>
-    <div class="nav-text" style="color: white">
-      <div id="next-step-name" style="font-weight: bold; font-size: 1.1rem">
-        Calibrage GPS...
+    <!-- Consigne de guidage : sous la barre de recherche, jamais par-dessus (la croix pour annuler reste visible) -->
+    <div id="nav-instruction" class="glassmorphism hidden" style="
+          position: static;
+          transform: none;
+          width: auto;
+          max-width: none;
+          display: flex;
+          align-items: center;
+          background: rgba(0, 0, 0, 0.9);
+          padding: 10px 20px;
+          border-radius: 20px;
+          border: 2px solid #00ff00;
+        ">
+      <div class="nav-icon" style="font-size: 1.5rem; color: #00ff00; margin-right: 15px">
+        <i class="fa-solid fa-arrow-turn-up"></i>
       </div>
-      <div id="next-step-dist" style="color: #aaa">--- m</div>
+      <div class="nav-text" style="color: white">
+        <div id="next-step-name" style="font-weight: bold; font-size: 1.1rem">
+          Calibrage GPS...
+        </div>
+        <div id="next-step-dist" style="color: #aaa">--- m</div>
+      </div>
     </div>
   </div>
 
