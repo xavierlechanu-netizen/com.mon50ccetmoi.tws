@@ -12,8 +12,8 @@ const stripModule = (code) =>
 
 const EXPORTS = [
   "AVG_SPEED_MS", "DUO_FACTOR", "isDuoRide", "travelModeFor", "pickRouteIndex", "routeFromDirections", "estimateDurationSec",
-  "instructionText", "maneuverKind", "maneuverIcon", "ferrySteps", "nativeGpsUrl", "arrivalLabel",
-  "calculateRouteSansAutoroute", "cancelRoute", "searchDestination", "launchNativeGPS", "onGpsFix", "isGuiding",
+  "instructionText", "maneuverKind", "maneuverIcon", "ferrySteps", "arrivalLabel",
+  "calculateRouteSansAutoroute", "cancelRoute", "searchDestination", "onGpsFix", "isGuiding",
 ];
 
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici, avec les vraies
@@ -184,16 +184,6 @@ describe("Fonctions pures", () => {
     expect(R.ferrySteps(undefined)).toEqual([]);
   });
 
-  test("lien vers l'application GPS du téléphone", () => {
-    expect(R.nativeGpsUrl(LILLE, "Mozilla/5.0 (Linux; Android 14)")).toBe("geo:50.6292,3.0573?q=50.6292,3.0573");
-    expect(R.nativeGpsUrl(LILLE, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)")).toBe("maps://?daddr=50.6292,3.0573&dirflg=d");
-    expect(R.nativeGpsUrl(LILLE, "Mozilla/5.0 (Windows NT 10.0)"))
-      .toBe("https://www.openstreetmap.org/directions?to=50.6292%2C3.0573#map=15/50.6292/3.0573");
-    // LatLng de gmaps-compat (lat() / lng())
-    expect(R.nativeGpsUrl({ lat: () => 50.6292, lng: () => 3.0573 }, "Android")).toBe("geo:50.6292,3.0573?q=50.6292,3.0573");
-    expect(R.nativeGpsUrl(null, "Android")).toBeNull();
-    expect(R.nativeGpsUrl({ lat: "nord", lng: 3 }, "Android")).toBeNull();
-  });
 });
 
 describe("Calcul et affichage de l'itinéraire", () => {
@@ -534,18 +524,6 @@ describe("Calcul et affichage de l'itinéraire", () => {
     });
   });
 
-  test("bouton GO : ouvre la destination hors de l'app (ordinateur : OpenStreetMap)", async () => {
-    const open = jest.spyOn(window, "open").mockImplementation(() => null);
-    const R = loadModule();
-    window.currentRouteDestination = ROUBAIX;
-    R.launchNativeGPS();
-    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/www\.openstreetmap\.org\/directions\?to=50\.6942%2C3\.1746/), "_blank", "noopener");
-    open.mockClear();
-    window.currentRouteDestination = null;
-    R.launchNativeGPS();
-    expect(open).not.toHaveBeenCalled();
-    open.mockRestore();
-  });
 });
 
 describe("Garde-fous", () => {

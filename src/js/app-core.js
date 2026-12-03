@@ -541,7 +541,8 @@ function updatePosition(position) {
       }
 
       // Smooth adjustment to prevent jitter
-      if (Math.abs(map.getZoom() - targetZoom) > 0.1) map.setZoom(targetZoom);
+      // Zoom automatique seulement quand l'allure change : sinon il annulait le zoom du pilote à chaque position
+      if (window.autoZoom !== targetZoom) map.setZoom((window.autoZoom = targetZoom));
       if (map.getTilt() !== targetTilt) map.setTilt(targetTilt);
     }
 

@@ -249,9 +249,6 @@ class OracleVoice {
                             input.value = dest;
                             if (typeof window.searchDestination === "function") {
                                 window.searchDestination();
-                                setTimeout(() => {
-                                    if (typeof window.launchNativeGPS === "function") window.launchNativeGPS();
-                                }, 2000);
                             }
                         }
                     }
@@ -360,13 +357,8 @@ class OracleVoice {
                     window.searchDestination();
                     
                     if (nativeMaps || nativeWaze) {
-                        reply([
-                            `Bien reçu. Calcul de la route vers ${dest} et basculement sur votre GPS natif.`,
-                            `C'est parti pour ${dest}. Ouverture du GPS externe en cours.`
-                        ]);
-                        setTimeout(() => {
-                            if (typeof window.launchNativeGPS === "function") window.launchNativeGPS();
-                        }, 2000);
+                        // Pas de GPS externe : il ne sait pas éviter les autoroutes (R421-2)
+                        reply([`Je garde mon itinéraire sans autoroute vers ${dest}.`]);
                     } else {
                         if (window.avoidCityCenters) {
                             reply([

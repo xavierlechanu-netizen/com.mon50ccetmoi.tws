@@ -168,20 +168,6 @@ export function arrivalLabel(durationSec, { voice = false } = {}, now = Date.now
   return arrivalTimeText(durationSec, now) + suffix;
 }
 
-/**
- * Lien vers l'application GPS du téléphone (Waze, Plans, OsmAnd… au choix de l'utilisateur, jamais
- * Google imposé), ou null sans coordonnées. Attention : l'itinéraire sans autoroute est celui calculé
- * dans l'application ; une application externe peut en proposer un autre.
- */
-export function nativeGpsUrl(dest, userAgent = "") {
-  const p = readLatLng(dest);
-  if (!p) return null;
-  const { lat, lng } = p;
-  if (/Android/i.test(userAgent)) return `geo:${lat},${lng}?q=${lat},${lng}`;
-  if (/iPhone|iPad|iPod/i.test(userAgent)) return `maps://?daddr=${lat},${lng}&dirflg=d`;
-  return `https://www.openstreetmap.org/directions?to=${lat}%2C${lng}#map=15/${lat}/${lng}`;
-}
-
 // ---------------------------------------------------------------------------
 // Carte et écran
 // ---------------------------------------------------------------------------
@@ -262,6 +248,7 @@ function showRoute(ticket, route, destination, { reroute = false } = {}) {
     const bounds = new g.LatLngBounds();
     path.forEach((p) => bounds.extend(p));
     map.fitBounds(bounds);
+    window.autoZoom = null; // la position suivante revient au zoom de conduite
   }
 
   const durationSec = estimateDurationSec(leg.durationSec, leg.distanceMeters, { duo: isDuoRide(window.session) });
@@ -350,7 +337,7 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
     return null;
   }
 
-  window.currentRouteDestination = end; // pour le bouton « GO » (application GPS du téléphone)
+  window.currentRouteDestination = end;
   const ticket = ++routeTicket;
   if (!reroute) {
     stopGuidance(); // nouvel itinéraire demandé : l'ancien guidage s'arrête
@@ -493,14 +480,6 @@ export async function searchDestination() {
   byId("btn-cancel-route")?.classList.remove("hidden");
 }
 
-/** Bouton « GO » : ouvre la destination dans l'application GPS du téléphone. */
-export function launchNativeGPS() {
-  const url = nativeGpsUrl(window.currentRouteDestination, navigator.userAgent);
-  if (!url) return;
-  if (url.startsWith("http")) window.open(url, "_blank", "noopener");
-  else window.location.href = url;
-}
-
 /**
  * Application rouverte sans réseau (le téléphone a fermé l'onglet en route) : reprend l'itinéraire
  * gardé depuis moins de 12 h. shortcut: attend 3 s que la carte soit prête ; passer à un événement
@@ -520,7 +499,7 @@ if (typeof window !== "undefined") setTimeout(resumeOfflineRoute, 3000);
 
 // Appelées par les boutons de la page (data-action) et par d'autres modules (assistant vocal,
 // roadbooks, mode rodage…) à travers window.
-const PUBLIC = { calculateRouteSansAutoroute, cancelRoute, toggleManualStart, searchDestination, launchNativeGPS };
+const PUBLIC = { calculateRouteSansAutoroute, cancelRoute, toggleManualStart, searchDestination };
 for (const [name, fn] of Object.entries(PUBLIC)) {
   registerAction(name, fn);
   window[name] = fn;
