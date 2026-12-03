@@ -126,7 +126,8 @@ const UNSAFE_USERNAME_RE = /[<>"'&`\u0000-\u001f\u007f]/;
 
 const HAZARD_TYPES = ["pothole", "accident", "police", "roadwork", "obstacle", "weather", "other"];
 const HAZARDS_PER_DAY = 30;
-const HAZARD_MAX_AGE_MS = 24 * 3600 * 1000; // au-delà, un danger n'est plus montré
+const HAZARD_MAX_AGE_MS = 24 * 3600 * 1000; // au-delà, un danger n'est plus montré…
+const CONFIRMED_HAZARD_MAX_AGE_MS = 7 * HAZARD_MAX_AGE_MS; // …sauf défaut de la route signalé par deux pilotes
 /** Type affiché par l'appli (« Route Dégradée », « animal »…) : texte court, sans balise. */
 const isAppType = (v) => typeof v === "string" && v.length <= 40 && /^[\p{L}\p{N} _'-]+$/u.test(v);
 const isLat = (v) => typeof v === "number" && Number.isFinite(v) && v >= -90 && v <= 90;
@@ -850,7 +851,8 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Position invalide (lat, lng)." }));
                 return;
             }
-            const hazards = await store.findHazardsNear({ lat, lng, radiusM: radiusKm * 1000, sinceMs: Date.now() - HAZARD_MAX_AGE_MS });
+            const hazards = await store.findHazardsNear({ lat, lng, radiusM: radiusKm * 1000, sinceMs: Date.now() - HAZARD_MAX_AGE_MS,
+                confirmedSinceMs: Date.now() - CONFIRMED_HAZARD_MAX_AGE_MS });
             res.statusCode = 200;
             res.end(JSON.stringify({ radiusKm, count: hazards.length, hazards }));
             return;

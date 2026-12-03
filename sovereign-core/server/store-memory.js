@@ -418,11 +418,15 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         async countHazardsSince(uid, sinceMs) {
             return hazards.filter((h) => h.uid === uid && Date.parse(h.createdAt) > sinceMs).length;
         },
-        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0 }) {
+        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0, confirmedSinceMs = sinceMs }) {
+            // Défaut de la route signalé au même endroit (~50 m) par un autre pilote : gardé plus longtemps
+            const confirmed = (h) => ["pothole", "roadwork", "obstacle"].includes(h.type) && Date.parse(h.createdAt) > confirmedSinceMs &&
+                hazards.some((o) => o.active && o.type === h.type && o.uid !== h.uid && Date.parse(o.createdAt) > confirmedSinceMs &&
+                    Math.abs(o.lat - h.lat) < 0.00045 && Math.abs(o.lng - h.lng) < 0.00065);
             const R = 6371000;
             const rad = (d) => (d * Math.PI) / 180;
             return hazards
-                .filter((h) => h.active && Date.parse(h.createdAt) > sinceMs)
+                .filter((h) => h.active && (Date.parse(h.createdAt) > sinceMs || confirmed(h)))
                 .map((h) => {
                     const a = Math.sin(rad(h.lat - lat) / 2) ** 2 +
                         Math.cos(rad(lat)) * Math.cos(rad(h.lat)) * Math.sin(rad(h.lng - lng) / 2) ** 2;

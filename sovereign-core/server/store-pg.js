@@ -659,7 +659,7 @@ function createPgStore({ connectionString, pool } = {}) {
         },
 
         /** Dangers actifs dans un rayon (mètres) : pré-filtre par rectangle, puis distance exacte (haversine). */
-        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0 }) {
+        async findHazardsNear({ lat, lng, radiusM, limit = 200, sinceMs = 0, confirmedSinceMs = sinceMs }) {
             const dLat = radiusM / 111320;
             const dLng = radiusM / (111320 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
             const { rows } = await db.query(
@@ -669,11 +669,16 @@ function createPgStore({ connectionString, pool } = {}) {
                                power(sin(radians(lat - $1) / 2), 2) +
                                cos(radians($1)) * cos(radians(lat)) * power(sin(radians(lng - $2) / 2), 2)
                            )) AS distance_m
-                      FROM hazards
-                     WHERE active AND created_at > to_timestamp($7 / 1000.0)
+                      FROM hazards z
+                     -- Défaut de la route signalé au même endroit (~50 m) par un autre pilote : gardé plus longtemps
+                     WHERE active AND (created_at > to_timestamp($7 / 1000.0) OR (
+                           type IN ('pothole', 'roadwork', 'obstacle') AND created_at > to_timestamp($8 / 1000.0) AND EXISTS (
+                               SELECT 1 FROM hazards o WHERE o.active AND o.type = z.type AND o.user_uid <> z.user_uid
+                                  AND o.created_at > to_timestamp($8 / 1000.0)
+                                  AND abs(o.lat - z.lat) < 0.00045 AND abs(o.lng - z.lng) < 0.00065)))
                        AND lat BETWEEN $1 - $4 AND $1 + $4 AND lng BETWEEN $2 - $5 AND $2 + $5
                  ) h WHERE distance_m <= $3 ORDER BY distance_m LIMIT $6`,
-                [lat, lng, radiusM, dLat, dLng, limit, sinceMs]
+                [lat, lng, radiusM, dLat, dLng, limit, sinceMs, confirmedSinceMs]
             );
             return rows.map((r) => ({
                 hazardId: r.hazard_id, type: r.type, appType: r.app_type || null, lat: r.lat, lng: r.lng, description: r.description,

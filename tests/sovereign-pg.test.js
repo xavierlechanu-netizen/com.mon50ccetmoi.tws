@@ -409,6 +409,14 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(here.body.hazards).toEqual([]);
     const pg = createPgStore({ pool });
     expect((await pg.findHazardsNear({ lat: 48.8566, lng: 2.3522, radiusM: 5000 }))[0].appType).toBeNull();
+    // Deux pilotes au même endroit : gardé après les 24 h ; un seul pilote ou la police : non
+    const old = { lat: 44.1, lng: 1.1, radiusM: 500, sinceMs: Date.now() + 60000, confirmedSinceMs: 0 };
+    await post({ type: "pothole", lat: 44.1, lng: 1.1 });
+    await post({ type: "police", lat: 44.1, lng: 1.1 });
+    await call(app, "POST", "/api/v1/hazards", { type: "police", lat: 44.1, lng: 1.1 }, authB);
+    expect(await pg.findHazardsNear(old)).toEqual([]);
+    await call(app, "POST", "/api/v1/hazards", { type: "pothole", lat: 44.1002, lng: 1.1 }, authB);
+    expect((await pg.findHazardsNear(old)).map((h) => h.type)).toEqual(["pothole", "pothole"]);
     await pg.anonymizeUser(b.uid);
     expect((await pool.query("SELECT count(*)::int AS n FROM hazard_votes WHERE user_uid = $1", [b.uid])).rows[0].n).toBe(0);
   });
