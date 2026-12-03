@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { getSosPosition, invalidContacts, isFallImpact, sendSosAuto, smsHref, sosText } from './sos-alert.js';
+import { getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
 // --- SYSTEM STARTUP ---
@@ -143,8 +143,9 @@ res.innerHTML = `<div style="background:rgba(255,183,3,0.1); padding:15px; borde
 };
 
 // --- DÉTECTEUR DE CHUTE ---
+let measuringImpact = false; // essai de choc en cours : aucune alerte, donc aucun SMS
 window.addEventListener("devicemotion", (e) => {
-  if (isFallImpact(e.accelerationIncludingGravity, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })) {
+  if (!measuringImpact && isFallImpact(e.accelerationIncludingGravity, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })) {
     triggerFallAlert();
   }
 });
@@ -186,6 +187,7 @@ function offerFallDetection() {
           testFallAlert();
         });
         setTimeout(() => btn.remove(), 20000);
+        offerImpactMeasure();
       },
       { once: true },
     );
@@ -193,6 +195,36 @@ function offerFallDetection() {
   document.body.appendChild(btn);
 }
 offerFallDetection();
+
+/** Essai de choc (iPhone) : 20 s de mesure à l'arrêt, puis la force et le verdict. Aucun SMS. */
+function offerImpactMeasure() {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.setAttribute("aria-live", "polite");
+  btn.textContent = "📏 Mesurer un choc (sans SMS)";
+  btn.style.cssText =
+    "position:fixed; left:12px; bottom:250px; z-index:9000; min-height:44px; max-width:260px; padding:10px 16px; border-radius:20px; border:2px solid #fff; background:#1d3557; color:#fff; font-weight:bold;";
+  const unused = setTimeout(() => btn.remove(), 20000);
+  btn.addEventListener("click", () => {
+    if (measuringImpact) return;
+    if (btn.dataset.done) return btn.remove();
+    clearTimeout(unused);
+    measuringImpact = true;
+    let peak = 0;
+    const read = (e) => {
+      peak = Math.max(peak, impactG(e.accelerationIncludingGravity));
+      btn.textContent = `Secoue maintenant… ${peak.toFixed(1)} G (alerte coupée 20 s)`;
+    };
+    window.addEventListener("devicemotion", read);
+    setTimeout(() => {
+      window.removeEventListener("devicemotion", read);
+      measuringImpact = false;
+      btn.dataset.done = "1";
+      btn.textContent = `${impactVerdict(peak, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })} Toucher pour fermer.`;
+    }, 20000);
+  });
+  document.body.appendChild(btn);
+}
 
 /** Essai de l'écran de chute : compte à rebours sans SMS, torche ni appel au serveur. */
 function testFallAlert() {

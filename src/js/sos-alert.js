@@ -21,10 +21,23 @@ const RIDING_RECENT_MS = 30 * 1000;
  * Vrai si ce choc doit lancer l'alerte de chute. Dans le doute (pas de GPS récent), on alerte :
  * seule une position récente montrant un arrêt depuis plus de 30 s écarte le choc (téléphone posé ou tombé).
  */
+/** Force d'une mesure du capteur, en G (1 = téléphone immobile). */
+export function impactG(acc) {
+  return acc ? Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2) / 9.81 : 0;
+}
+
+/** Résultat d'un essai de choc : force la plus haute mesurée et ce que la détection en aurait fait. */
+export function impactVerdict(peak, gps) {
+  const force = `Choc le plus fort : ${peak.toFixed(1)} G (il faut plus de ${FALL_G} G).`;
+  if (peak <= FALL_G) return `${force} Trop faible : pas d'alerte.`;
+  return isFallImpact({ x: peak * 9.81 }, gps)
+    ? `${force} Une alerte serait partie.`
+    : `${force} Ignoré : à l'arrêt depuis plus de 30 secondes.`;
+}
+
 export function isFallImpact(acc, { lastGpsFixAt = 0, lastRidingAt = 0, now = Date.now() } = {}) {
   if (!acc) return false;
-  const g = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2) / 9.81;
-  if (g <= FALL_G) return false;
+  if (impactG(acc) <= FALL_G) return false;
   return now - lastGpsFixAt > GPS_FRESH_MS || now - lastRidingAt <= RIDING_RECENT_MS;
 }
 
