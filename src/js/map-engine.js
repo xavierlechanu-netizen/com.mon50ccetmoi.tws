@@ -432,10 +432,38 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
   });
   const near = readLatLng(opts.near);
   if (near) params.set("lonlat", `${near.lng},${near.lat}`);
-  const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/completion?${params}`);
-  return (data.results || [])
+  const [data, towns] = await Promise.all([
+    getJson(fetchFn, `${IGN_BASE}/geocodage/completion?${params}`),
+    completeTowns(t, fetchFn),
+  ]);
+  const items = (data.results || [])
     .filter((r) => typeof r.x === "number" && typeof r.y === "number")
     .map((r) => ({ label: r.fulltext, lat: r.y, lng: r.x }));
+  const seen = new Set(towns.map((p) => p.label));
+  return [...towns, ...items.filter((p) => !seen.has(p.label))].slice(0, opts.limit || 6);
+}
+
+/**
+ * Les 3 plus grandes communes dont le nom commence par la saisie : la complétion IGN ne donne pas
+ * Clermont-Ferrand pour « Clermont ». Une panne ici laisse les suggestions ordinaires.
+ */
+async function completeTowns(text, fetchFn) {
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
+  const params = new URLSearchParams({ q: text, type: "municipality", autocomplete: "1", limit: "10" });
+  try {
+    const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/search?${params}`);
+    return (data.features || [])
+      .filter((f) => norm(f.properties?.name).startsWith(norm(text)))
+      .sort((a, b) => (b.properties.population || 0) - (a.properties.population || 0))
+      .slice(0, 3)
+      .map((f) => ({
+        label: `${f.properties.name}, ${f.properties.postcode}`,
+        lat: f.geometry.coordinates[1],
+        lng: f.geometry.coordinates[0],
+      }));
+  } catch {
+    return [];
+  }
 }
 
 /** Garages deux-roues autour d'un point (OpenStreetMap). */

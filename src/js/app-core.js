@@ -400,9 +400,9 @@ function updatePosition(position) {
     }
   }
 
-  // Suivi continu et fluide (auto-centrage Google Maps)
+  // Centrage sur chaque position, sans animation (aussi le premier centrage, au démarrage)
   if (map) {
-    map.panTo(currentPosition);
+    map.setCenter(currentPosition);
   }
 
   // Tracé GPS de la balade (cyberline cyan)
@@ -537,8 +537,7 @@ function updatePosition(position) {
         targetZoom = 16.5;
         targetTilt = 45;
       } else if (speedKmh < 3) {
-        targetZoom = 18.5; // Detailed parking view
-        targetTilt = 0; // Standard flat view
+        targetTilt = 0; // Standard flat view (même zoom : le bruit du GPS le faisait changer à l'arrêt)
       }
 
       // Smooth adjustment to prevent jitter
@@ -611,7 +610,7 @@ iconContent.innerHTML = `<div style="background-color: #1a1a1a; color: ${color};
       });
 
       map.setCenter(currentPosition);
-      map.panBy(0, -100);
+      map.panBy(0, -100, { animate: false });
     } else {
       const totalKm = window.session?.totalDistance || 0;
       const color = totalKm >= 10000 ? "#B9F2FF" : "#cca000";
@@ -638,9 +637,10 @@ iconContent.innerHTML = `<div style="background-color: #1a1a1a; color: ${color};
         accuracyCircle.setRadius(safeAccuracy / 2);
       }
 
-      // On recentre et on décale pour la visibilité
-      map.panTo(currentPosition);
-      map.panBy(0, -100);
+      // On recentre et on décale pour la visibilité. Sans animation : le décalage interrompait le
+      // glissement en cours et la carte dérivait de 100 px à chaque position, même à l'arrêt.
+      map.setCenter(currentPosition);
+      map.panBy(0, -100, { animate: false });
     }
   }
 

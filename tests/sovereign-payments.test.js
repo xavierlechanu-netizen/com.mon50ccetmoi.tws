@@ -321,14 +321,17 @@ describe("Paiement confirmé : livré une seule fois, et seulement si Revolut le
   test("compte GOLD : 29 € pour 1 an, prolongé à partir de la fin en cours ; profil GOLD ; Fondateurs gratuits", async () => {
     const NOUVEAU = "00000000-0000-4000-8000-0000000000aa";
     const FONDATEUR = "00000000-0000-4000-8000-0000000000bb";
+    const ADMIN = "00000000-0000-4000-8000-0000000000cc";
     const { app, api, store } = setup({ open: ["GOLD_ANNUAL"], extraUsers: [
       { uid: NOUVEAU, email: "nouveau@mon50cc.internal", username: "Nouveau", createdAt: "2027-01-10T10:00:00Z" },
       { uid: FONDATEUR, email: "fondateur@mon50cc.internal", username: "Fondateur", createdAt: "2026-11-20T10:00:00Z" },
+      { uid: ADMIN, email: "admin@mon50cc.internal", username: "Admin", role: "admin", createdAt: "2027-01-10T10:00:00Z" },
     ] });
     const profile = async (uid) => (await call(app, "GET", "/api/v1/profile", { auth: token(uid) })).body.profile;
 
     expect(await profile(NOUVEAU)).toMatchObject({ gold: false, founder: false, goldUntil: null });
     expect(await profile(FONDATEUR)).toMatchObject({ gold: true, founder: true });
+    expect(await profile(ADMIN)).toMatchObject({ gold: true, founder: false });
 
     const o = await order(app, "GOLD_ANNUAL", NOUVEAU);
     expect(o.body.amount).toBe(2900);

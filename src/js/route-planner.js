@@ -280,6 +280,7 @@ function showRoute(ticket, route, destination, { reroute = false } = {}) {
 
   // Bandeau de guidage : première consigne
   byId("nav-instruction")?.classList.remove("hidden");
+  document.body.classList.add("guidage"); // app.html masque les bandeaux qui cachaient la carte
   const first = leg.steps[0];
   if (first) {
     const text = instructionText(first);
@@ -422,6 +423,7 @@ export function cancelRoute(options) {
   window.routeFerries = [];
 
   byId("nav-instruction")?.classList.add("hidden");
+  document.body.classList.remove("guidage");
   const navBar = byId("nav-info-bar");
   if (navBar) navBar.style.setProperty("display", "none");
   ["btn-stop-nav", "btn-reroute", "btn-cancel-route"].forEach((id) => byId(id)?.classList.add("hidden"));

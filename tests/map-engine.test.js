@@ -244,6 +244,18 @@ describe("Services IGN (réseau simulé)", () => {
     expect(items).toEqual([{ label: "Place Bellecour, 69002 Lyon", lat: 45.757597, lng: 4.831662 }]);
   });
 
+  test("autocomplétion : les grandes communes d'abord, sans doublon (Clermont-Ferrand)", async () => {
+    const town = (name, postcode, population) => ({ geometry: { coordinates: [3, 45] }, properties: { name, postcode, population } });
+    const f = async (url) => ({
+      ok: true,
+      json: async () => url.includes("/search")
+        ? { features: [town("Clermont", "60600", 10564), town("Clermont-Ferrand", "63000", 146351), town("Montclar", "04140", 9e5)] }
+        : { results: [{ fulltext: "Clermont, 60600", x: 2.4, y: 49.4 }, { fulltext: "Clermont, 72140 Crissé", x: 0, y: 48 }] },
+    });
+    const items = await E.completeAddress("clermont", {}, f);
+    expect(items.map((i) => i.label)).toEqual(["Clermont-Ferrand, 63000", "Clermont, 60600", "Clermont, 72140 Crissé"]);
+  });
+
   test("garages OpenStreetMap : nom obligatoire, adresse composée", async () => {
     const f = fakeFetch({ elements: [
       { type: "node", id: 1, lat: 48.85, lon: 2.35, tags: { name: "Scoot Service", "addr:housenumber": "12", "addr:street": "Rue X", "addr:city": "Paris" } },

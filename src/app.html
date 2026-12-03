@@ -328,6 +328,11 @@
       transform: scale(0.9);
     }
 
+    /* Guidage en cours : seuls restent la consigne, la carte, les boutons utiles et la barre du bas */
+    body.guidage :is(#hud-side-buttons, .insurer-quick-link, #weather-hud, #weather-assistant-card) {
+      display: none !important;
+    }
+
     /* Téléphone : ces blocs ont leur position dans style="" et se chevauchaient sous la recherche */
     @media (max-width: 600px) {
       #speed-hud-modern {
@@ -353,6 +358,11 @@
         max-width: calc(100vw - 170px);
         padding: 6px 10px !important;
         font-size: 12px !important;
+      }
+
+      /* Carte météo : sous la vitesse, qui cachait le début du texte */
+      #weather-assistant-card {
+        top: 172px !important;
       }
 
       #hud-side-buttons {
