@@ -262,6 +262,10 @@ modal.innerHTML = `
         speak("Alerte de détresse envoyée à la communauté.");
     } catch (e) {
       console.error(e);
+      if (e.status === 403) {
+        if (confirm(e.message + " En cas d'urgence, appelez le 112." + "\n\nOuvrir la page maintenant ?")) location.href = "accord-parental.html";
+        return;
+      }
       alert(e.status === 401 || e.status === 429 ? e.message : "Alerte non envoyée : réseau ou serveur injoignable. En cas d'urgence, appelez le 112.");
     }
   },

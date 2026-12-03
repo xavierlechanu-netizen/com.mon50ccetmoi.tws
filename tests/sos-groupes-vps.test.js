@@ -25,7 +25,7 @@ const call = async (method, path, uid, body) => {
 
 beforeAll(async () => {
   clock = { t: Date.UTC(2026, 10, 24, 12) };
-  const store = createMemoryStore({ users: [{ uid: A }, { uid: B }, { uid: C }] });
+  const store = createMemoryStore({ users: [A, B, C].map((uid) => ({ uid, birthDate: "1990-01-01" })) });
   app = createSovereignApp({ store, smsClient: null, live: createLive({ now: () => clock.t }) });
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${app.server.address().port}/api/v1`;

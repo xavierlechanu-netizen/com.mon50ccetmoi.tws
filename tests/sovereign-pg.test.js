@@ -253,6 +253,18 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(spend.body.balance).toBe(20);
   });
 
+  test("accord parental : enregistré, retrouvé par son lien, effacé avec le compte", async () => {
+    const store = createPgStore({ pool });
+    const uid = crypto.randomUUID();
+    await store.createUser({ uid, email: "mineur@test.fr", username: "mineur", passwordHash: "!" });
+    await store.setParental(uid, { birthDate: "2011-05-04" });
+    await store.setParental(uid, { parental: { tokenHash: "abc", phone: "+33600000001" } });
+    expect(await store.findUserByParentalToken("abc")).toMatchObject({ uid, birthDate: "2011-05-04" });
+    expect((await store.exportUserData(uid)).account.parentalConsent.parentPhone).toBe("+33600000001");
+    await store.anonymizeUser(uid);
+    expect(await store.findUserByParentalToken("abc")).toBeNull();
+  });
+
   test("badge et trajet déclaré : sans doublon, dans l'export, effacés avec le compte", async () => {
     // Sans passer par l'inscription : une de plus ferait dépasser la limite anti force brute du test
     const { rows: [u] } = await pool.query("INSERT INTO users (email, username, password_hash) VALUES ('badge-pg@example.com', 'BadgePG', '!') RETURNING uid");

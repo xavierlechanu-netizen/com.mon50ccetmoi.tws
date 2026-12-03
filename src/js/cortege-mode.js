@@ -24,6 +24,10 @@ window.CortegeSystem = {
       if (this.sessionId) alert(`Cortège créé ! Le code secret pour rejoindre est : ${code}`);
     } catch (e) {
       console.error(e);
+      if (e.status === 403) {
+        if (confirm(e.message + "\n\nOuvrir la page maintenant ?")) location.href = "accord-parental.html";
+        return;
+      }
       alert(e.status === 401 ? e.message : "Erreur de création de cortège.");
     }
   },
@@ -40,6 +44,10 @@ window.CortegeSystem = {
     } catch (e) {
       this.sessionId = null;
       console.error(e);
+      if (e.status === 403) {
+        if (confirm(e.message + "\n\nOuvrir la page maintenant ?")) location.href = "accord-parental.html";
+        return;
+      }
       alert(e.status === 404 ? "Cortège introuvable ou expiré avec ce code." : e.message || "Impossible de rejoindre ce cortège.");
     }
   },
