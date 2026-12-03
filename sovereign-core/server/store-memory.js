@@ -86,16 +86,9 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             return u && !u.deletedAt ? { ...u } : null;
         },
 
-        async setParental(uid, { birthDate, parental }) {
+        async setBirthDate(uid, birthDate) {
             const u = usersById.get(uid);
-            if (!u || u.deletedAt) return;
-            if (birthDate) u.birthDate = birthDate;
-            if (parental) u.parental = parental;
-        },
-
-        async findUserByParentalToken(tokenHash) {
-            for (const u of usersById.values()) if (u.parental?.tokenHash === tokenHash && !u.deletedAt) return { ...u };
-            return null;
+            if (u && !u.deletedAt) u.birthDate = birthDate;
         },
 
         async updatePasswordHash(uid, passwordHash) {
@@ -140,7 +133,6 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 firebaseUid: null,
                 hideFromLeaderboard: false,
                 birthDate: null,
-                parental: null,
                 deletedAt: new Date().toISOString(),
             });
             // Texte libre des signalements (il peut identifier) : effacé ; le danger reste signalé
@@ -306,8 +298,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                     uid: u.uid, email: u.email, username: u.username, role: u.role, braveCoins: u.braveCoins || 0,
                     leaderboardVisible: !u.hideFromLeaderboard, createdAt: u.createdAt,
                     birthDate: u.birthDate || null,
-                    parentalConsent: u.parental ? { parentName: u.parental.parentName, parentPhone: u.parental.phone,
-                        consentedAt: u.parental.consentedAt, withdrawnAt: u.parental.withdrawnAt, textVersion: u.parental.textVersion } : null,
+
                 },
                 hazards: hazards.filter((h) => h.uid === uid).map(({ hazardId, type, lat, lng, description, active, createdAt }) =>
                     ({ hazardId, type, lat, lng, description, active, createdAt })),

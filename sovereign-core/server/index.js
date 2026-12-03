@@ -43,7 +43,7 @@ const { invoicesToCsv } = require("../../functions/api/invoicing");
 const { createNexusBrain, llmFromEnv } = require("./nexus-brain");
 const { createNexusVerifier } = require("./nexus-verifier");
 const { createLive } = require("./live");
-const { createParentalService, ParentalError } = require("./parental");
+const { ageOf, ageStatus } = require("./age");
 // Signaux rapides du cortège : texte envoyé par l'appli → icône (rien d'autre n'est accepté)
 const GROUP_SIGNALS = Object.freeze({
     "Besoin d'essence": "⛽", "Pause demandée": "📸", "Problème technique": "🔧", "Danger signalé": "👮",
@@ -240,7 +240,6 @@ function createSovereignApp(options = {}) {
     // SOS communautaire et groupes de balade : positions toutes les 5 s, plus quelques gestes
     const live = options.live || createLive();
     const liveLimit = { maxAttempts: 40, windowMs: 60 * 1000, hits: new Map() };
-    const parentalLimit = { maxAttempts: 30, windowMs: 10 * 60 * 1000, hits: new Map() };
     // Liste d'attente (route publique) : 5 inscriptions par adresse IP et par heure
     const waitlistLimit = { maxAttempts: 5, windowMs: 60 * 60 * 1000, hits: new Map() };
 
@@ -261,7 +260,6 @@ function createSovereignApp(options = {}) {
     const garages = createGaragesService({ store, wormVault });
     const shop = createShopService({ store });
     const referral = createReferralService({ store, audit });
-    const parental = createParentalService({ store, smsClient, audit, actions: AUDIT_ACTIONS });
     const GARAGE_ROUTES = {
         "GET /api/v1/garages": (u) => garages.publicList(u),
         "GET /api/v1/garage/dashboard": (u) => garages.dashboard(u),
@@ -882,37 +880,17 @@ function createSovereignApp(options = {}) {
             return;
         }
 
-        // 4b bis. ACCORD PARENTAL (parental.js) : le pilote est connecté, le parent n'a que le lien reçu par SMS.
-        const parentalMatch = pathname.match(/^\/api\/v1\/parental(?:\/(naissance|demande|lien|code|reponse))?$/);
-        if (parentalMatch) {
-            const step = parentalMatch[1];
-            if (req.method !== (step ? "POST" : "GET")) {
-                res.statusCode = 405;
-                res.end(JSON.stringify({ error: "Méthode non autorisée." }));
-                return;
-            }
-            if (isRateLimited(`parental:${clientIp(req)}`, parentalLimit)) return rejectTooManyAttempts(res, parentalLimit);
-            try {
-                let result;
-                if (step === "lien") result = await parental.describe(body.token);
-                else if (step === "code") result = await parental.sendCode(body.token);
-                else if (step === "reponse") result = await parental.answer(body.token, body);
-                else {
-                    const authUser = extractBearerUser(req);
-                    const user = authUser ? await store.findUserById(authUser.uid) : null;
-                    if (!user) throw new ParentalError(401, "Authentification requise.");
-                    if (step === "naissance") result = await parental.setBirthDate(user, body.birthDate);
-                    else if (step === "demande") result = await parental.request(user, body);
-                    else result = parental.status(user);
-                }
-                res.statusCode = 200;
-                res.end(JSON.stringify(result));
-            } catch (e) {
-                if (!(e instanceof ParentalError)) console.error("[Accord parental]", e.message);
-                res.statusCode = e instanceof ParentalError ? e.status : 502;
-                res.end(JSON.stringify({ error: e instanceof ParentalError ? e.message : "Erreur d'envoi. Réessayez plus tard." }));
-            }
-            return;
+        // 4b bis. DATE DE NAISSANCE (age.js) : enregistrée une seule fois, sinon un mineur la changerait.
+        if (pathname === "/api/v1/age" && (req.method === "GET" || req.method === "POST")) {
+            const send = (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)); };
+            const authUser = extractBearerUser(req);
+            const user = authUser ? await store.findUserById(authUser.uid) : null;
+            if (!user) return send(401, { error: "Authentification requise." });
+            if (req.method === "GET") return send(200, ageStatus(user));
+            if (user.birthDate) return send(409, { error: "Date de naissance déjà enregistrée. Erreur ? Écrivez à contact@mon50ccetmoi.com." });
+            if (ageOf(body.birthDate) === null) return send(400, { error: "Date de naissance invalide." });
+            await store.setBirthDate(user.uid, body.birthDate);
+            return send(200, ageStatus({ birthDate: body.birthDate }));
         }
 
         // 4b ter. SOS COMMUNAUTAIRE et GROUPES DE BALADE (cortège, convoi), en mémoire (live.js).
@@ -928,8 +906,8 @@ function createSovereignApp(options = {}) {
             const { uid } = authUser;
             const name = user.username || "Pilote";
             const closing = sosMatch && sosMatch[2] === "fin";
-            if (req.method === "POST" && !closing && !parental.status(user).canShare) {
-                return send(403, { error: "Pour partager avec d'autres pilotes : date de naissance, et accord d'un parent avant 18 ans." });
+            if (req.method === "POST" && !closing && !ageStatus(user).canShare) {
+                return send(403, { error: "Partage de position réservé aux 18 ans et plus (date de naissance demandée)." });
             }
 
             if (sosMatch && sosMatch[1]) {

@@ -40,7 +40,6 @@ const AUDIT_ACTIONS = Object.freeze({
     RGPD_ERASE: "rgpd.erase",
     EVIDENCE_SEALED: "evidence.sealed",
     SOS_SENT: "sos.sent",
-    PARENTAL_CONSENT: "parental.consent",
     ADMIN_BLACKBOX_PROVISION: "admin.blackbox_provision",
     FACTORY_UNIT_REGISTERED: "factory.unit_registered",
     ADMIN_AUDIT_READ: "admin.audit_read",

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Partage de position - mon50ccetmoi</title>
+    <link rel="icon" type="image/png" href="assets/icons/icon-192x192.png" />
+    <style>
+      [hidden] { display: none !important; }
+      body { font-family: "Segoe UI", Tahoma, sans-serif; background: #0a0a0a; color: #eee; max-width: 480px; margin: 0 auto; padding: 20px; line-height: 1.5; }
+      h1 { color: #ffb703; font-size: 1.4rem; }
+      label { display: block; margin: 12px 0 4px; }
+      input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; padding: 12px; font-size: 1rem; border-radius: 8px; border: 1px solid #555; background: #1a1a1a; color: #eee; }
+      button { width: 100%; margin-top: 14px; padding: 14px; font-size: 1rem; font-weight: bold; border: 0; border-radius: 8px; background: #ffb703; color: #000; }
+      button.second { background: #333; color: #eee; }
+      a { color: #ffb703; }
+      #message { color: #ffb703; font-weight: bold; }
+    </style>
+    <script type="module" src="/js/age.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Partage de position</h1>
+      <p>L'alerte SOS et la détection de chute marchent toujours, quel que soit ton âge.</p>
+      <p id="message" role="status"></p>
+
+      <form id="naissance" hidden>
+        <p>Pour partager ta position avec d'autres pilotes (18 ans et plus), indique ta date de naissance. Attention : elle ne se change plus.</p>
+        <label for="date">Date de naissance</label>
+        <input type="date" id="date" required />
+        <button type="submit">ENREGISTRER</button>
+      </form>
+
+      <p><a href="app.html">Retour à l'application</a></p>
+    </main>
+  </body>
+</html>

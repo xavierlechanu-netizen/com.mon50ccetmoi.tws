@@ -253,16 +253,16 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(spend.body.balance).toBe(20);
   });
 
-  test("accord parental : enregistré, retrouvé par son lien, effacé avec le compte", async () => {
+  // Une base déjà en service ne relit jamais schema.sql : la colonne doit venir d'une migration
+  test("date de naissance : ajoutée par migration, enregistrée, effacée avec le compte", async () => {
+    await pool.query("ALTER TABLE users DROP COLUMN birth_date");
     const store = createPgStore({ pool });
+    await store.migrate();
     const uid = crypto.randomUUID();
     await store.createUser({ uid, email: "mineur@test.fr", username: "mineur", passwordHash: "!" });
-    await store.setParental(uid, { birthDate: "2011-05-04" });
-    await store.setParental(uid, { parental: { tokenHash: "abc", phone: "+33600000001" } });
-    expect(await store.findUserByParentalToken("abc")).toMatchObject({ uid, birthDate: "2011-05-04" });
-    expect((await store.exportUserData(uid)).account.parentalConsent.parentPhone).toBe("+33600000001");
-    await store.anonymizeUser(uid);
-    expect(await store.findUserByParentalToken("abc")).toBeNull();
+    await store.setBirthDate(uid, "2011-05-04");
+    expect((await store.exportUserData(uid)).account.birthDate).toBe("2011-05-04");
+    expect(await store.anonymizeUser(uid)).toBe(true);
   });
 
   test("badge et trajet déclaré : sans doublon, dans l'export, effacés avec le compte", async () => {

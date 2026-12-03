@@ -33,7 +33,6 @@ function mapUser(r) {
         createdAt: iso(r.created_at),
         passwordChangedAt: iso(r.password_changed_at) || null,
         birthDate: r.birth_date || null,
-        parental: r.parental || null,
     };
 }
 
@@ -145,19 +144,8 @@ function createPgStore({ connectionString, pool } = {}) {
             return mapUser(rows[0]);
         },
 
-        async setParental(uid, { birthDate, parental }) {
-            await db.query(
-                `UPDATE users SET birth_date = COALESCE($2, birth_date), parental = COALESCE($3::jsonb, parental),
-                        updated_at = NOW() WHERE uid = $1 AND deleted_at IS NULL`,
-                [uid, birthDate || null, parental ? JSON.stringify(parental) : null]
-            );
-        },
-
-        async findUserByParentalToken(tokenHash) {
-            const { rows } = await db.query(
-                "SELECT * FROM users WHERE parental->>'tokenHash' = $1 AND deleted_at IS NULL", [tokenHash]
-            );
-            return mapUser(rows[0]);
+        async setBirthDate(uid, birthDate) {
+            await db.query("UPDATE users SET birth_date = $2, updated_at = NOW() WHERE uid = $1 AND deleted_at IS NULL", [uid, birthDate]);
         },
 
         async updatePasswordHash(uid, passwordHash) {
@@ -190,7 +178,7 @@ function createPgStore({ connectionString, pool } = {}) {
                 const { rowCount } = await client.query(
                     `UPDATE users SET email = $2, username = $3, password_hash = '!', brave_coins = 0, firebase_uid = NULL,
                             is_premium = FALSE, premium_plan = NULL, ban_reason = NULL, hide_from_leaderboard = FALSE,
-                            birth_date = NULL, parental = NULL,
+                            birth_date = NULL,
                             deleted_at = NOW(), updated_at = NOW()
                       WHERE uid = $1 AND deleted_at IS NULL`,
                     [uid, `${uid}@supprime.invalid`, `supprime-${uid}`]
@@ -458,8 +446,7 @@ function createPgStore({ connectionString, pool } = {}) {
                     uid: user.uid, email: user.email, username: user.username, role: user.role,
                     braveCoins: user.braveCoins, leaderboardVisible: !user.hideFromLeaderboard, createdAt: user.createdAt,
                     birthDate: user.birthDate,
-                    parentalConsent: user.parental && { parentName: user.parental.parentName, parentPhone: user.parental.phone,
-                        consentedAt: user.parental.consentedAt, withdrawnAt: user.parental.withdrawnAt, textVersion: user.parental.textVersion },
+
                 },
                 hazards: hz.rows.map((r) => ({ hazardId: r.hazard_id, type: r.type, lat: r.lat, lng: r.lng,
                     description: r.description, active: r.active, createdAt: iso(r.created_at) })),

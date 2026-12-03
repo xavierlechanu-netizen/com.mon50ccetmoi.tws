@@ -53,9 +53,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS firebase_uid VARCHAR(128);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_firebase_uid ON users(firebase_uid) WHERE firebase_uid IS NOT NULL;
 
--- Accord parental (03/12/2026, parental.js) : date AAAA-MM-JJ et preuve de l'accord
+-- Partage de position réservé aux 18 ans et plus (age.js, migration 013)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date VARCHAR(10);
-ALTER TABLE users ADD COLUMN IF NOT EXISTS parental JSONB;
 
 -- RGPD : un compte n'est jamais supprimé physiquement (les tables de preuves immuables qui le
 -- référencent bloqueraient la suppression en cascade). Il est ANONYMISÉ : email, pseudo, mot de

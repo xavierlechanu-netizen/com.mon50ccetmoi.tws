@@ -25,7 +25,7 @@ window.CortegeSystem = {
     } catch (e) {
       console.error(e);
       if (e.status === 403) {
-        if (confirm(e.message + "\n\nOuvrir la page maintenant ?")) location.href = "accord-parental.html";
+        if (confirm(e.message + "\n\nOuvrir la page maintenant ?")) location.href = "age.html";
         return;
       }
       alert(e.status === 401 ? e.message : "Erreur de création de cortège.");
@@ -45,7 +45,7 @@ window.CortegeSystem = {
       this.sessionId = null;
       console.error(e);
       if (e.status === 403) {
-        if (confirm(e.message + "\n\nOuvrir la page maintenant ?")) location.href = "accord-parental.html";
+        if (confirm(e.message + "\n\nOuvrir la page maintenant ?")) location.href = "age.html";
         return;
       }
       alert(e.status === 404 ? "Cortège introuvable ou expiré avec ce code." : e.message || "Impossible de rejoindre ce cortège.");
