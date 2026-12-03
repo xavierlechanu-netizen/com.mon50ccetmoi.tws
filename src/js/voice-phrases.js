@@ -102,7 +102,7 @@ export const PHRASES = {
   "Alerte de collision majeure détectée. Appel des secours dans 15 secondes.": { en: "Major collision detected. Calling emergency services in 15 seconds.", es: "Colisión grave detectada. Llamada a emergencias en 15 segundos." },
   "Alerte de collision annulée. Restez prudent.": { en: "Collision alert cancelled. Stay careful.", es: "Alerta de colisión cancelada. Tenga cuidado." },
   "ALERTE SOS LANÇÉE. Transfert des données aux secours.": { en: "SOS ALERT SENT. Sharing data with emergency services.", es: "ALERTA SOS ENVIADA. Transmitiendo los datos a emergencias." },
-  "SOS Manuel activé. Alerte de la meute et de l'Ange Gardien.": { en: "Manual SOS on. Alerting the pack and the Guardian Angel.", es: "SOS manual activado. Alertando a la manada y al Ángel Guardián." },
+  "SOS manuel activé. Annulez si vous allez bien.": { en: "Manual SOS on. Cancel if you are okay.", es: "SOS manual activado. Cancele si está bien." },
   "Chute détectée. Annulez si vous allez bien.": { en: "Fall detected. Cancel if you are OK.", es: "Caída detectada. Cancele si está bien." },
   "Alerte critique. Chute détectée. Vous avez 10 secondes pour annuler avant l'envoi des secours.": { en: "Critical alert. Fall detected. You have 10 seconds to cancel before help is sent.", es: "Alerta crítica. Caída detectada. Tiene 10 segundos para cancelar antes de avisar a emergencias." },
   "Délai expiré. Protocole SOS engagé. Alerte envoyée à la communauté.": { en: "Time is up. SOS protocol started. Alert sent to the community.", es: "Tiempo agotado. Protocolo SOS iniciado. Alerta enviada a la comunidad." },

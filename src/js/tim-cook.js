@@ -3,71 +3,7 @@ import { registerAction } from './actionRegistry.js';
 
 ﻿/* --- TIM COOK PROTOCOLS (SAFETY & ECO) --- */
 
-// 1. Crash Detection Logic
-window.initCrashDetection = function () {
-  let lastZ = 0;
-  const crashThreshold = 35; // Extreme G-force threshold for a crash
-  let isCrashed = false;
-
-  if (window.DeviceMotionEvent) {
-    window.addEventListener("devicemotion", function (event) {
-      if (!event.accelerationIncludingGravity) return;
-      const z = event.accelerationIncludingGravity.z;
-
-      if (z === null || isCrashed) return;
-
-      const deltaZ = Math.abs(z - lastZ);
-      lastZ = z;
-
-      if (deltaZ > crashThreshold) {
-        isCrashed = true;
-        window.triggerCrashUI();
-      }
-    });
-  }
-};
-
-window.triggerCrashUI = function () {
-  // Show SOS Screen
-  const sosScreen = document.getElementById("tim-cook-sos-screen");
-  if (sosScreen) sosScreen.classList.remove("hidden");
-
-  if (typeof speak === "function") {
-    speak(
-      "Alerte critique. Chute détectée. Vous avez 10 secondes pour annuler avant l'envoi des secours.",
-    );
-  }
-
-  let seconds = 10;
-  const timerEl = document.getElementById("sos-countdown");
-  if (timerEl) timerEl.innerText = seconds;
-
-  window.sosInterval = setInterval(() => {
-    seconds--;
-    if (timerEl) timerEl.innerText = seconds;
-
-    if (seconds <= 0) {
-      clearInterval(window.sosInterval);
-      if (typeof speak === "function")
-        speak(
-          "Délai expiré. Protocole SOS engagé. Alerte envoyée à la communauté.",
-        );
-      if (timerEl) timerEl.innerText = "SOS ENVOYÉ";
-    }
-  }, 1000);
-};
-
-window.cancelSOS = function () {
-  clearInterval(window.sosInterval);
-  const sosScreen = document.getElementById("tim-cook-sos-screen");
-  if (sosScreen) sosScreen.classList.add("hidden");
-  if (typeof speak === "function")
-    speak("Alerte annulée. Reprise de la navigation.");
-  // Resets crash state after a short delay
-  setTimeout(() => {
-    // Technically we should reset a local var but for simulation we just let it be.
-  }, 5000);
-};
+// La détection de chute est dans app-ui.js (un seul détecteur, qui n'annonce que ce qu'il envoie)
 
 // 2. Eco Report
 window.showEcoReport = function (distanceKm) {
@@ -104,7 +40,3 @@ if (typeof window.stopNavigation === "function") {
     window.showEcoReport(5.4);
   };
 }
-
-document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(window.initCrashDetection, 4000);
-});

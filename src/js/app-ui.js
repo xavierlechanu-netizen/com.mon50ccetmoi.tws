@@ -240,7 +240,7 @@ function triggerFallAlert(isManual = false) {
   if (typeof speak === "function") {
     speak(
       isManual
-        ? "SOS Manuel activé. Alerte de la meute et de l'Ange Gardien."
+        ? "SOS manuel activé. Annulez si vous allez bien."
         : "Chute détectée. Annulez si vous allez bien.",
     );
   }
