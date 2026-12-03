@@ -149,6 +149,46 @@ window.addEventListener("devicemotion", (e) => {
   }
 });
 
+// iPhone : les mouvements ne sont transmis au site qu'après une autorisation demandée sur un appui,
+// à refaire à chaque ouverture. Sans ce bouton, la détection de chute ne se déclenchait jamais.
+function offerFallDetection() {
+  if (typeof window.DeviceMotionEvent?.requestPermission !== "function") return; // autres téléphones : rien à demander
+  const btn = document.createElement("button");
+  btn.id = "btn-fall-permission";
+  btn.type = "button";
+  btn.setAttribute("aria-live", "polite");
+  btn.textContent = "⚠️ Activer la détection de chute";
+  btn.style.cssText =
+    "position:fixed; left:12px; bottom:190px; z-index:9000; min-height:44px; max-width:240px; padding:10px 16px; border-radius:50px; border:2px solid #fff; background:#c1121f; color:#fff; font-weight:bold;";
+  btn.addEventListener("click", async () => {
+    let state = "denied";
+    try {
+      state = await window.DeviceMotionEvent.requestPermission();
+    } catch (e) {
+      console.warn("[Chute] Autorisation impossible :", e.message);
+    }
+    if (state !== "granted") {
+      btn.textContent = "❌ Chute non détectée : mouvements refusés";
+      return;
+    }
+    btn.textContent = "⏳ Vérification des capteurs…";
+    // « Active » seulement si des mesures arrivent vraiment
+    const silent = setTimeout(() => (btn.textContent = "❌ Chute non détectée : capteurs muets"), 3000);
+    window.addEventListener(
+      "devicemotion",
+      () => {
+        clearTimeout(silent);
+        btn.textContent = "✅ Détection de chute active";
+        btn.style.background = "#14663a";
+        setTimeout(() => btn.remove(), 4000);
+      },
+      { once: true },
+    );
+  });
+  document.body.appendChild(btn);
+}
+offerFallDetection();
+
 function triggerFallAlert(isManual = false) {
   window.sosKind = isManual ? "manual" : "fall";
   if (typeof Hardware !== "undefined") {
