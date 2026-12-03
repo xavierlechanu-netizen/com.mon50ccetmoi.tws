@@ -161,6 +161,7 @@ function offerFallDetection() {
   btn.style.cssText =
     "position:fixed; left:12px; bottom:190px; z-index:9000; min-height:44px; max-width:240px; padding:10px 16px; border-radius:50px; border:2px solid #fff; background:#c1121f; color:#fff; font-weight:bold;";
   btn.addEventListener("click", async () => {
+    if (btn.textContent.startsWith("✅")) return; // le second appui lance l'essai
     let state = "denied";
     try {
       state = await window.DeviceMotionEvent.requestPermission();
@@ -178,9 +179,13 @@ function offerFallDetection() {
       "devicemotion",
       () => {
         clearTimeout(silent);
-        btn.textContent = "✅ Détection de chute active";
+        btn.textContent = "✅ Chute active · Tester l'écran";
         btn.style.background = "#14663a";
-        setTimeout(() => btn.remove(), 4000);
+        btn.addEventListener("click", () => {
+          btn.remove();
+          testFallAlert();
+        });
+        setTimeout(() => btn.remove(), 20000);
       },
       { once: true },
     );
@@ -189,7 +194,41 @@ function offerFallDetection() {
 }
 offerFallDetection();
 
+/** Essai de l'écran de chute : compte à rebours sans SMS, torche ni appel au serveur. */
+function testFallAlert() {
+  if (document.getElementById("fall-screen")) return;
+  const div = document.createElement("div");
+  div.id = "fall-screen";
+  div.dataset.essai = "1";
+  div.setAttribute("role", "alertdialog");
+  div.style.cssText =
+    "position:fixed; inset:0; background:rgba(180,0,0,0.95); z-index:2147483647; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; text-align:center; padding:20px;";
+  const title = document.createElement("h1");
+  title.textContent = "ESSAI · CHUTE DÉTECTÉE";
+  const text = document.createElement("p");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "ANNULER L'ESSAI";
+  close.style.cssText = "margin-top:20px; padding:15px 30px; background:transparent; color:#fff; border:1px solid #fff; border-radius:50px; font-weight:bold;";
+  close.addEventListener("click", () => window.cancelFallAlert());
+  div.append(title, text, close);
+  document.body.appendChild(div);
+  let left = 15;
+  const show = () => (text.textContent = `Essai : aucun SMS ne sera envoyé. ${left} s`);
+  show();
+  window.fallAlertInterval = setInterval(() => {
+    if (--left > 0) return show();
+    clearInterval(window.fallAlertInterval);
+    text.textContent = "Fin de l'essai. En vrai, l'alerte partirait maintenant. Aucun SMS envoyé.";
+  }, 1000);
+}
+
 function triggerFallAlert(isManual = false) {
+  // Une vraie alerte remplace toujours un essai resté ouvert
+  if (document.querySelector("#fall-screen[data-essai]")) {
+    clearInterval(window.fallAlertInterval);
+    document.getElementById("fall-screen").remove();
+  }
   window.sosKind = isManual ? "manual" : "fall";
   if (typeof Hardware !== "undefined") {
     Hardware.vibratePattern("sos");
@@ -209,7 +248,7 @@ function triggerFallAlert(isManual = false) {
   const div = document.createElement("div");
   div.id = "fall-screen";
   div.style =
-    "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(180,0,0,0.95); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; text-align:center; padding:20px;";
+    "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(180,0,0,0.95); z-index:2147483647; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; text-align:center; padding:20px;";
   // eslint-disable-next-line no-restricted-syntax
 div.innerHTML = `
         <i class="fa-solid fa-triangle-exclamation fa-beat" style="font-size:5rem; margin-bottom:20px;"></i>
