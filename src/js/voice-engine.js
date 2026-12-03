@@ -6,7 +6,7 @@
  * - speak(clé ou phrase) : dit la phrase dans la langue de l'utilisateur (voice-phrases.js) ;
  * - vibrate(ms) : vibration, seulement après une première interaction (règle des navigateurs).
  */
-import { voiceLanguage, translateForVoice, personalizeVoiceText } from './voice-phrases.js';
+import { translateForVoice, personalizeVoiceText } from './voice-phrases.js';
 import { createRecordedVoice } from './recorded-voice.js';
 
 // Phrases lues par de vraies personnes (src/public/voix/), servies par le site : voir recorded-voice.js
@@ -435,7 +435,8 @@ export async function speak(phraseKey, opts = {}) {
   }
 
   const region = window.OracleEngine.currentRegion;
-  const wantedLang = voiceLanguage(window.currentLang, navigator.language);
+  // Voix en français pour tous (03/12/2026) : un navigateur réglé en anglais la faisait parler anglais
+  const wantedLang = "fr";
 
   // Clés du lexique (« start_guardian »…) : version régionale en français, version
   // standard pour les autres langues (c'est elle qui est traduite).

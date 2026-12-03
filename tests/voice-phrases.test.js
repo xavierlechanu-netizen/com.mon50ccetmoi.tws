@@ -13,7 +13,7 @@ function loadModule() {
   const src = fs.readFileSync(path.join(JS, "voice-phrases.js"), "utf8")
     .replace(/^export (const|function) /gm, "$1 ");
   // eslint-disable-next-line no-new-func
-  return new Function(`${src}\nreturn { PHRASES, PATTERNS, PREFIXES, translateForVoice, voiceLanguage, personalizeVoiceText };`)();
+  return new Function(`${src}\nreturn { PHRASES, PATTERNS, PREFIXES, translateForVoice, personalizeVoiceText };`)();
 }
 const V = loadModule();
 
@@ -88,9 +88,6 @@ describe("Voix de Nexus Atlas : dictionnaire intégré", () => {
       .toBe("SOS alert: rider in distress 2.4 kilometres away.");
     expect(V.translateForVoice("Client trouvé : Bob", "es").text).toBe("Cliente encontrado: Bob");
     expect(V.translateForVoice("Phrase inconnue", "en")).toEqual({ text: "Phrase inconnue", lang: "fr", translated: false });
-    expect(V.voiceLanguage("en", "fr-FR")).toBe("en");
-    expect(V.voiceLanguage(null, "es-ES")).toBe("es");
-    expect(V.voiceLanguage("de", "de-DE")).toBe("fr");
   });
 });
 

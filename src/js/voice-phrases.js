@@ -342,12 +342,6 @@ export function personalizeVoiceText(text, lang, name, { greet = false } = {}) {
   return `${HELLO[lang] || HELLO.fr} ${pseudo}. ${said}`;
 }
 
-/** Langue de la voix : celle choisie dans l'app (i18n.js), sinon celle du téléphone. */
-export function voiceLanguage(appLang, browserLang) {
-  const lang = String(appLang || browserLang || "fr").split("-")[0].toLowerCase();
-  return VOICE_LANGUAGES.includes(lang) ? lang : "fr";
-}
-
 /**
  * Texte à prononcer dans la langue demandée.
  * @returns {{ text: string, lang: string, translated: boolean }} lang = langue réelle du texte
