@@ -219,7 +219,7 @@ dit honnêtement et propose d'appeler le 112.
    `check.sh` fait ce contrôle à chaque bilan : le 30/11/2026, les clés étaient refusées depuis le
    début et aucune alerte SOS ne partait.
 
-Protections en place : pilote connecté obligatoire, 1 à 3 mobiles français (06/07) seulement,
+Protections en place : pilote connecté obligatoire, 1 à 3 mobiles français (06/07) ou belges (+32 4…) seulement,
 au plus 3 alertes par 10 minutes et 10 par 24 h et par pilote, et un budget de SMS par jour pour tout
 le serveur (`SOS_DAILY_SMS_BUDGET`, 300 par défaut). Un SMS n'est annoncé comme envoyé que si OVHcloud l'a accepté.
 

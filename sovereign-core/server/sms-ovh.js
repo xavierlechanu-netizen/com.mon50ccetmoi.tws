@@ -16,14 +16,16 @@ const crypto = require("crypto");
 const OVH_API = "https://eu.api.ovh.com/1.0";
 
 /**
- * Numéro de mobile français (06 ou 07, y compris saisi en +33 ou 0033) au format international,
- * ou null. Seuls les mobiles français sont acceptés : pas de numéros surtaxés ni étrangers,
- * ce qui limite les abus possibles d'une route qui envoie des SMS à nos frais.
+ * Mobile français (06/07) ou belge (+32 4…) au format international, ou null. Un numéro belge doit
+ * être saisi avec +32 ou 0032 : « 04… » seul est un fixe en France. Rien d'autre : pas de numéros
+ * surtaxés ni d'autres pays, ce qui limite les abus d'une route qui envoie des SMS à nos frais.
  */
-function normalizeFrenchMobile(raw) {
+function normalizeMobile(raw) {
     const s = String(raw == null ? "" : raw).replace(/[\s.\-()]/g, "");
-    const m = /^(?:0|\+33|0033)([67]\d{8})$/.exec(s);
-    return m ? `+33${m[1]}` : null;
+    const fr = /^(?:0|\+33|0033)([67]\d{8})$/.exec(s);
+    if (fr) return `+33${fr[1]}`;
+    const be = /^(?:\+32|0032)0?(4[5-9]\d{7})$/.exec(s);
+    return be ? `+32${be[1]}` : null;
 }
 
 /** Texte sans accents ni caractères spéciaux : un SMS standard (160 caractères) au lieu d'un SMS « Unicode » (70). */
@@ -114,4 +116,4 @@ function smsClientFromEnv(env = process.env) {
     });
 }
 
-module.exports = { createOvhSmsClient, smsClientFromEnv, normalizeFrenchMobile, toSmsText, ovhSignature, OVH_API };
+module.exports = { createOvhSmsClient, smsClientFromEnv, normalizeMobile, toSmsText, ovhSignature, OVH_API };

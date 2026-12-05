@@ -8,7 +8,7 @@
 const crypto = require("crypto");
 const { createSovereignApp } = require("../sovereign-core/server/index");
 const { signSovereignJwt } = require("../sovereign-core/server/crypto-auth");
-const { createOvhSmsClient, normalizeFrenchMobile, toSmsText, ovhSignature, OVH_API } = require("../sovereign-core/server/sms-ovh");
+const { createOvhSmsClient, normalizeMobile, toSmsText, ovhSignature, OVH_API } = require("../sovereign-core/server/sms-ovh");
 
 function invoke(app, method, url, body, headers = {}) {
     return new Promise((resolve, reject) => {
@@ -43,13 +43,24 @@ function makeApp(smsClient) {
 }
 
 describe("Numéros et texte des SMS", () => {
-    test("seuls les mobiles français sont acceptés, au format international", () => {
-        expect(normalizeFrenchMobile("06 12 34 56 78")).toBe("+33612345678");
-        expect(normalizeFrenchMobile("07.12.34.56.78")).toBe("+33712345678");
-        expect(normalizeFrenchMobile("+33 6 12 34 56 78")).toBe("+33612345678");
-        expect(normalizeFrenchMobile("0033612345678")).toBe("+33612345678");
-        for (const n of ["0112345678", "0899123456", "+447700900123", "06123", "abc", "", null]) {
-            expect(normalizeFrenchMobile(n)).toBeNull();
+    test("seuls les mobiles français et belges sont acceptés, au format international", () => {
+        expect(normalizeMobile("06 12 34 56 78")).toBe("+33612345678");
+        expect(normalizeMobile("07.12.34.56.78")).toBe("+33712345678");
+        expect(normalizeMobile("+33 6 12 34 56 78")).toBe("+33612345678");
+        expect(normalizeMobile("0033612345678")).toBe("+33612345678");
+        for (const n of ["+32 470 12 34 56", "0032470123456", "+32 (0)470 12 34 56"]) {
+            expect(normalizeMobile(n)).toBe("+32470123456");
+        }
+        // Fixe belge, surtaxé belge, « 04… » sans indicatif (fixe en France), autre pays
+        const refuses = ["0112345678", "0899123456", "+3225123456", "+32903123456", "0470123456", "+447700900123", "06123", "abc"];
+        for (const n of [...refuses, "", null]) {
+            expect(normalizeMobile(n)).toBeNull();
+        }
+        // L'appli refuse les mêmes saisies que le serveur
+        const source = require("fs").readFileSync(require("path").join(__dirname, "../src/js/sos-alert.js"), "utf8");
+        const regle = new RegExp(source.match(/!\/(\^.+\$)\/\.test/)[1]);
+        for (const n of [...refuses, "0612345678", "+32470123456", "0032470123456"]) {
+            expect(regle.test(n)).toBe(normalizeMobile(n) !== null);
         }
     });
 

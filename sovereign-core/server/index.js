@@ -31,7 +31,7 @@ const { createMemoryStore } = require("./store-memory");
 const { createPgStore } = require("./store-pg");
 const { StoreError } = require("./store-errors");
 const { RESET_TOKEN_RE, hashResetToken, newPasswordError, issuedBeforePasswordChange } = require("./password-reset");
-const { smsClientFromEnv, normalizeFrenchMobile } = require("./sms-ovh");
+const { smsClientFromEnv, normalizeMobile } = require("./sms-ovh");
 const { vigilanceServiceFromEnv } = require("./meteo-vigilance");
 const { AUDIT_ACTIONS, verifyAuditChain } = require("./audit-log");
 const { revolutClientFromEnv } = require("./revolut-merchant");
@@ -996,13 +996,13 @@ function createSovereignApp(options = {}) {
             }
             const { lat, lng, accuracy, contacts, kind } = body;
             const numbers = Array.isArray(contacts)
-                ? [...new Set(contacts.map(normalizeFrenchMobile).filter(Boolean))]
+                ? [...new Set(contacts.map(normalizeMobile).filter(Boolean))]
                 : [];
             if (!isLat(lat) || !isLng(lng) || numbers.length === 0 || numbers.length > SOS_MAX_CONTACTS ||
                 (kind !== undefined && kind !== "fall" && kind !== "manual")) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({
-                    error: `Position GPS et 1 à ${SOS_MAX_CONTACTS} numéros de mobile français (06 ou 07) requis.`,
+                    error: `Position GPS et 1 à ${SOS_MAX_CONTACTS} numéros de mobile français (06 ou 07) ou belge (+32 4…) requis.`,
                     sent: 0,
                 }));
                 return;

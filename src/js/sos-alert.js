@@ -62,11 +62,11 @@ export function cleanNumbers(list) {
   return [...new Set((list || []).map((n) => String(n || "").replace(/[^\d+]/g, "")).filter((n) => n.length >= 6))];
 }
 
-/** Numéros saisis que le serveur refusera : seuls les mobiles français 06/07 reçoivent l'alerte (sms-ovh.js). */
+/** Numéros saisis que le serveur refusera : seuls les mobiles français 06/07 et belges +32 4… reçoivent l'alerte (sms-ovh.js). */
 export function invalidContacts(list) {
   return list
     .map((n) => String(n || "").trim())
-    .filter((n) => n && !/^(?:0|\+33|0033)[67]\d{8}$/.test(n.replace(/[\s.\-()]/g, "")));
+    .filter((n) => n && !/^(?:(?:0|\+33|0033)[67]\d{8}|(?:\+32|0032)0?4[5-9]\d{7})$/.test(n.replace(/[\s.\-()]/g, "")));
 }
 
 /** Lien qui ouvre l'application SMS pré-remplie (syntaxe iPhone ou Android). */

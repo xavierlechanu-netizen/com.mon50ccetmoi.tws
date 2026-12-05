@@ -382,7 +382,7 @@ window.saveGuardianContacts = function () {
     : "";
   const refuses = invalidContacts([c1, c2]);
   if (refuses.length) {
-    alert(`⚠️ Rien n'est enregistré. Numéro non valable : ${refuses.join(", ")}. Il faut un mobile français à 10 chiffres commençant par 06 ou 07.`);
+    alert(`⚠️ Rien n'est enregistré. Numéro non valable : ${refuses.join(", ")}. Il faut un mobile français (06 ou 07) ou un mobile belge écrit avec +32 (ex. +32 470 12 34 56).`);
     return;
   }
   localStorage.setItem("guardian_contact_1", c1);
