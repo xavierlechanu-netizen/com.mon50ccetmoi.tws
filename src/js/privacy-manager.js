@@ -40,7 +40,7 @@ banner.innerHTML = `
             <div style="max-width:600px; font-family:'Outfit', sans-serif;">
                 <h3 style="color:#00ffcc; margin-top:0;"><i class="fa-solid fa-shield-halved"></i> Vos données, Vos règles (RGPD)</h3>
                 <p style="font-size:0.9rem; margin-bottom:15px; line-height:1.4;">
-                    Pour vous afficher sur la carte sociale et vous permettre d'interagir avec la communauté (Cortège, S.O.S, Crews), "mon 50cc et moi" a besoin de collecter et partager vos données de localisation GPS en arrière-plan.<br>
+                    Pour vous afficher sur la carte sociale et vous permettre d'interagir avec la communauté (Cortège, S.O.S, Crews), "mon 50cc et moi" a besoin de collecter et partager vos données de localisation GPS, uniquement lorsque l'application est ouverte.<br>
                     <strong>Acceptez-vous le partage de votre position ?</strong> Vous pourrez passer en "Mode Fantôme" à tout moment.
                 </p>
                 <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">

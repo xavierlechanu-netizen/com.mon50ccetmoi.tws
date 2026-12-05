@@ -45,7 +45,7 @@ Nid-de-poule, travaux, obstacle, accident, météo… Signale un danger depuis l
 Appli ouverte pendant ton trajet, la détection de chute te laisse 15 secondes pour répondre. Sans réponse, l'appli te propose d'appeler le 112 ou d'envoyer ta position par SMS depuis ton téléphone. En panne ? Lance un SOS communautaire : les pilotes à moins de 10 km le voient et peuvent venir t'aider. L'appli ne remplace pas les secours : en cas d'urgence, appelle le 112.
 
 🏍️ CORTÈGE
-Une balade en groupe ? Crée un cortège, partage le code à 4 caractères et retrouvez-vous sur la carte (20 pilotes au plus). Les positions ne sont gardées que pendant la balade.
+Une balade en groupe ? Crée un cortège, partage le code à 6 caractères et retrouvez-vous sur la carte (20 pilotes au plus). Les positions ne sont gardées que pendant la balade.
 
 🌿 CRIT'AIR ET ZFE
 Calcule ta vignette Crit'Air et reçois une alerte en entrant dans une zone à faibles émissions. La vignette se commande uniquement sur le site officiel de l'État : l'appli n'en vend pas.

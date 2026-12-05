@@ -27,3 +27,9 @@ test("page d'accueil : plus de clé d'accès ni de migration en cours", () => {
   for (const faux of ["Squad Link", "clé d'accès", "en cours de migration"]) expect(index).not.toContain(faux);
   expect(index).toContain("hébergement en France chez OVHcloud");
 });
+
+test("partage de position : jamais annoncé « en arrière-plan » (l'appli ne le demande pas)", () => {
+  const banner = read("src/js/privacy-manager.js");
+  expect(banner).not.toContain("arrière-plan");
+  expect(banner).toContain("uniquement lorsque l'application est ouverte");
+});
