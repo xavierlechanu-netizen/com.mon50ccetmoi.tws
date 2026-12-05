@@ -29,10 +29,12 @@ const P = loadModule("src/js/points-core.js",
   ["createPointsSouverains", "typeDangerServeur", "messagePoints", "TYPES_DANGER_SERVEUR", "dangerPourAppli"]);
 
 const MDP = "MotDePasse-2026";
+// Comptes de plus de 7 jours (seuls à pouvoir dire qu'un danger a disparu), créés après l'offre Fondateurs
+const INSTALLE = "2026-11-27T00:00:00Z";
 const PILOTES = [
-  { uid: "00000000-0000-4000-8000-0000000000a1", email: "alice@mon50cc.internal", username: "Alice" },
-  { uid: "00000000-0000-4000-8000-0000000000a2", email: "bruno@mon50cc.internal", username: "Bruno" },
-  { uid: "00000000-0000-4000-8000-0000000000a3", email: "chloe@mon50cc.internal", username: "Chloe" },
+  { uid: "00000000-0000-4000-8000-0000000000a1", email: "alice@mon50cc.internal", username: "Alice", createdAt: INSTALLE },
+  { uid: "00000000-0000-4000-8000-0000000000a2", email: "bruno@mon50cc.internal", username: "Bruno", createdAt: INSTALLE },
+  { uid: "00000000-0000-4000-8000-0000000000a3", email: "chloe@mon50cc.internal", username: "Chloe", createdAt: INSTALLE },
 ];
 
 function memoryStorage() {
@@ -145,7 +147,8 @@ describe("Points par le serveur du VPS", () => {
     expect(await chloe.voterDanger(hazardId, "resolve")).toEqual({ votes: -1, active: true });
     expect(await alice.voterDanger(hazardId, "resolve")).toEqual({ votes: -3, active: false }); // change d'avis
     expect((await bruno.dangersAutour({ lat: 44.2, lng: 4.1, radiusKm: 1 })).map((h) => h.id)).not.toContain(hazardId);
-    expect(await bruno.voterDanger(hazardId, "confirm").catch((e) => e.status)).toBe(404);
+    // Une confirmation le fait revenir
+    expect(await bruno.voterDanger(hazardId, "confirm")).toEqual({ votes: -1, active: true });
     expect(await bruno.voterDanger(hazardId, "peut-être").catch((e) => e.status)).toBe(400);
   });
 

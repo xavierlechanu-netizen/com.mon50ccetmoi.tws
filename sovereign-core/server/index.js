@@ -72,8 +72,14 @@ const SOS_MAX_ALERTS_PER_DAY = 10;
 const SOS_DAY_MS = 24 * 3600 * 1000;
 const SOS_DEFAULT_DAILY_SMS_BUDGET = 300;
 // Comptes de moins de 24 h : 10 % du budget au plus, pour que des comptes créés en série ne privent
-// pas les vrais SOS. shortcut: des comptes préparés plus de 24 h à l'avance y échappent, ajouter une vérification du numéro si cela arrive.
+// pas les vrais SOS.
 const SOS_NEW_ACCOUNT_BUDGET_SHARE = 0.1;
+// Réserve : le dernier tiers ne sert qu'à la première alerte du jour d'un compte de plus de 7 jours,
+// le cas d'une vraie chute, même quand des comptes en série ont vidé le reste.
+// shortcut: des comptes préparés plus de 7 jours à l'avance y entrent encore, vérifier les numéros si cela arrive.
+const SOS_RESERVE_SHARE = 1 / 3;
+// Compte de plus de 7 jours : réserve SOS ci-dessus, et seul à pouvoir dire qu'un danger a disparu
+const TRUSTED_ACCOUNT_MS = 7 * 24 * 3600 * 1000;
 // Jeton SOS : n'ouvre QUE l'alerte SOS (jamais une session). Une chute peut arriver des jours après
 // la dernière saisie du mot de passe, alors que le jeton de session ne vit qu'une heure : l'appli
 // garde ce jeton et le renouvelle (POST /api/v1/auth/sos-token) tant qu'elle est utilisée.
@@ -863,7 +869,8 @@ function createSovereignApp(options = {}) {
         const voteMatch = req.method === "POST" && pathname.match(/^\/api\/v1\/hazards\/([0-9a-f-]{36})\/vote$/);
         if (voteMatch) {
             const authUser = extractBearerUser(req);
-            if (!authUser || !(await store.findUserById(authUser.uid))) {
+            const voter = authUser ? await store.findUserById(authUser.uid) : null;
+            if (!voter) {
                 res.statusCode = 401;
                 res.end(JSON.stringify({ error: "Authentification requise." }));
                 return;
@@ -874,9 +881,15 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Vote invalide (confirm ou resolve)." }));
                 return;
             }
+            // Un danger masqué ne se voit plus sur la carte : un compte tout neuf ne doit pas pouvoir l'effacer
+            if (vote === -1 && !(Date.now() - Date.parse(voter.createdAt) >= TRUSTED_ACCOUNT_MS)) {
+                res.statusCode = 403;
+                res.end(JSON.stringify({ error: "Compte de moins de 7 jours : vous pouvez confirmer un danger, pas le dire disparu." }));
+                return;
+            }
             const result = await store.voteHazard({ hazardId: voteMatch[1], uid: authUser.uid, vote });
             res.statusCode = result ? 200 : 404;
-            res.end(JSON.stringify(result || { error: "Danger introuvable ou déjà retiré." }));
+            res.end(JSON.stringify(result || { error: "Danger introuvable." }));
             return;
         }
 
@@ -895,7 +908,7 @@ function createSovereignApp(options = {}) {
 
         // 4b ter. SOS COMMUNAUTAIRE et GROUPES DE BALADE (cortège, convoi), en mémoire (live.js).
         const sosMatch = pathname.match(/^\/api\/v1\/sos-communaute(?:\/([0-9a-f-]{36})\/(aide|fin))?$/);
-        const groupMatch = pathname.match(/^\/api\/v1\/groupes(?:\/([A-Z0-9]{4}))?$/);
+        const groupMatch = pathname.match(/^\/api\/v1\/groupes(?:\/([A-Z0-9]{6}))?$/);
         if (sosMatch || groupMatch) {
             const send = (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)); };
             const authUser = extractBearerUser(req);
@@ -1020,11 +1033,22 @@ function createSovereignApp(options = {}) {
                 return;
             }
             sosSmsLog = sosSmsLog.filter((e) => now - e.t < SOS_DAY_MS);
+            // Un numéro ne reçoit pas plus de SMS SOS par jour qu'un seul pilote ne peut en envoyer, tous comptes
+            // confondus : sinon des comptes en série le harcèlent, et OVHcloud peut suspendre l'envoi des SMS.
+            const toSend = numbers.filter((n) => sosSmsLog.filter((e) => e.numbers.includes(n)).length < SOS_MAX_ALERTS_PER_DAY);
+            if (toSend.length === 0) {
+                res.statusCode = 429;
+                res.end(JSON.stringify({ error: "Trop d'alertes vers ces numéros aujourd'hui. Appelez le 112.", sent: 0 }));
+                return;
+            }
             const smsToday = sosSmsLog.reduce((sum, e) => sum + e.n, 0);
             const smsFromNewAccounts = sosSmsLog.reduce((sum, e) => sum + (e.isNew ? e.n : 0), 0);
-            const isNewAccount = Boolean(user.createdAt) && now - Date.parse(user.createdAt) < SOS_DAY_MS;
-            if (smsToday + numbers.length > sosDailySmsBudget ||
-                (isNewAccount && smsFromNewAccounts + numbers.length > Math.ceil(sosDailySmsBudget * SOS_NEW_ACCOUNT_BUDGET_SHARE))) {
+            const age = user.createdAt ? now - Date.parse(user.createdAt) : 0;
+            const isNewAccount = Boolean(user.createdAt) && age < SOS_DAY_MS;
+            const trusted = today.length === 0 && age >= TRUSTED_ACCOUNT_MS;
+            const cap = trusted ? sosDailySmsBudget : sosDailySmsBudget - Math.ceil(sosDailySmsBudget * SOS_RESERVE_SHARE);
+            if (smsToday + toSend.length > cap ||
+                (isNewAccount && smsFromNewAccounts + toSend.length > Math.ceil(sosDailySmsBudget * SOS_NEW_ACCOUNT_BUDGET_SHARE))) {
                 console.error(`[SOS] Budget SMS du jour atteint (${smsToday}/${sosDailySmsBudget}) : abus possible, vérifier les journaux.`);
                 res.statusCode = 429;
                 res.end(JSON.stringify({ error: "Envoi de SMS momentanément indisponible. Appelez le 112 et prévenez vos proches.", sent: 0 }));
@@ -1035,9 +1059,16 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Envoi de SMS non configuré sur ce serveur.", sent: 0 }));
                 return;
             }
+            // Compté AVANT l'envoi (deux alertes simultanées ne passent pas toutes les deux les plafonds), et
+            // décompté si rien n'est parti : sinon le nouvel essai du pilote perdrait la réserve de son premier SOS.
             today.push(now);
             sosHits.set(authUser.uid, today);
-            sosSmsLog.push({ t: now, n: numbers.length, isNew: isNewAccount });
+            const logEntry = { t: now, n: toSend.length, isNew: isNewAccount, numbers: toSend };
+            sosSmsLog.push(logEntry);
+            const uncount = () => {
+                sosHits.set(authUser.uid, (sosHits.get(authUser.uid) || []).filter((t) => t !== now));
+                sosSmsLog = sosSmsLog.filter((e) => e !== logEntry);
+            };
             numbers.forEach((n) => recentNumbers.set(n, now));
             sosNumbers.set(authUser.uid, recentNumbers);
 
@@ -1054,15 +1085,17 @@ function createSovereignApp(options = {}) {
                 "Appelez-le. Urgence : 112.",
             ].join("\n");
             try {
-                const result = await smsClient.send({ receivers: numbers, message });
+                const result = await smsClient.send({ receivers: toSend, message });
                 const sent = result.validReceivers.length;
+                if (sent === 0) uncount();
                 // Journal sans numéros de téléphone ni position (données personnelles)
-                console.log(`[SOS] ${authUser.uid} : ${sent}/${numbers.length} SMS acceptés par OVHcloud`);
+                console.log(`[SOS] ${authUser.uid} : ${sent}/${toSend.length} SMS acceptés par OVHcloud`);
                 await audit({ action: AUDIT_ACTIONS.SOS_SENT, outcome: sent > 0 ? "success" : "failure", actorUid: authUser.uid,
                     targetType: "user", targetId: authUser.uid, details: { sent, requested: numbers.length, kind: kind || "fall" } });
                 res.statusCode = sent > 0 ? 200 : 502;
                 res.end(JSON.stringify({ sent, requested: numbers.length, invalid: result.invalidReceivers.length }));
             } catch (e) {
+                uncount();
                 console.error("[SOS] Envoi impossible :", e.message);
                 res.statusCode = 502;
                 res.end(JSON.stringify({ error: "L'envoi des SMS a échoué. Appelez le 112 et prévenez vos proches.", sent: 0 }));
@@ -1098,7 +1131,8 @@ function createSovereignApp(options = {}) {
                     amount: plan.amount,
                     unverified: plan.unverified,
                     idempotencyKey: plan.forcedIdempotencyKey || (typeof body.idempotencyKey === "string" ? body.idempotencyKey.slice(0, 128) : null),
-                    metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : null,
+                    // Pas de body.metadata : jusqu'à 5 Mo par ligne dans un grand livre qu'on ne peut plus effacer.
+                    // Le danger ou le palier récompensé est déjà dans la clé (hazard:<id>, milestone:<km>).
                     hazardId: plan.needsHazardCheck ? body.metadata.hazardId : null,
                     checkCaps: (quota) => pointsRules.checkDailyCaps(plan, body.reason, quota),
                 });
@@ -1402,6 +1436,7 @@ function createSovereignApp(options = {}) {
                 const fields = [];
                 if (body.username !== undefined || body.email !== undefined) {
                     // Changer d'identifiant demande le mot de passe actuel (un jeton volé ne suffit pas)
+                    if (isRateLimited(`password-check:${user.uid}`)) return rejectTooManyAttempts(res);
                     const current = String(body.currentPassword || "");
                     if (!current || current.length > PASSWORD_MAX_LENGTH || !verifyPassword(current, user.passwordHash)) {
                         await audit({ action: AUDIT_ACTIONS.RGPD_RECTIFY, outcome: "denied", actorUid: user.uid, actorRole: user.role,

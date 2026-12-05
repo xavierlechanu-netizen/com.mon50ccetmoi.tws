@@ -348,13 +348,14 @@ window.executeAngeGardienProtocol = async function () {
     .map((c) => (c || "").trim())
     .filter(Boolean);
   const div = document.getElementById("fall-screen");
+  // Le 112 dès l'attente : sans réseau, la position et l'envoi peuvent prendre plus de 20 s
+  const appel = sosButton("📞 APPELER LE 112", "tel:112", "#ff0000");
   if (div) {
-    renderSosScreen(div, { title: "ALERTE EN COURS…", color: "#00d2ff", text: "Recherche de votre position GPS.", buttons: [] });
+    renderSosScreen(div, { title: "ALERTE EN COURS…", color: "#00d2ff", text: "Recherche de votre position GPS.", buttons: [appel] });
   }
 
   const position = await getSosPosition();
   const auto = await sendSosAuto({ position, contacts, kind });
-  const appel = sosButton("📞 APPELER LE 112", "tel:112", "#ff0000");
   const sms = contacts.length > 0
     ? sosButton("💬 ENVOYER MA POSITION PAR SMS", smsHref(contacts, sosText(position, kind), navigator.userAgent), "#ffb703", "#000")
     : null;

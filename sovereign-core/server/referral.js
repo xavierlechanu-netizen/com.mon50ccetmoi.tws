@@ -51,12 +51,13 @@ function createReferralService({ store, audit = async () => {} }) {
             // Le parrain d'abord : s'il a atteint son plafond, le filleul garde quand même son bonus.
             let pourLeParrain = 0;
             try {
-                await verser(parrain.uid, POINTS_PARRAIN, `Parrainage de ${filleul.username}`, `referral:${filleul.uid}`);
+                // Pas de pseudo dans le grand livre : il ne s'efface pas, et l'autre compte peut demander son effacement (RGPD)
+                await verser(parrain.uid, POINTS_PARRAIN, "Parrainage d'un nouveau pilote", `referral:${filleul.uid}`);
                 pourLeParrain = POINTS_PARRAIN;
             } catch (e) {
                 console.warn(`[Parrainage] Rien pour le parrain ${parrain.uid} : ${e.message}`);
             }
-            await verser(filleul.uid, POINTS_FILLEUL, `Bienvenue, parrainé par ${parrain.username}`, "referral-filleul");
+            await verser(filleul.uid, POINTS_FILLEUL, "Bienvenue, vous avez été parrainé", "referral-filleul");
 
             await audit({
                 action: "points.referral", actorUid: filleul.uid, actorRole: "user",

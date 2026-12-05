@@ -11,9 +11,15 @@
 {$API_DOMAIN} {
 	encode zstd gzip
 
-	# Limite la taille des requêtes (les trames Boîte Noire tiennent largement dedans).
-	request_body {
+	# Limite la taille des requêtes : 5 Mo pour les trames de la Boîte Noire, 64 Ko partout ailleurs.
+	# L'API lit tout le corps avant de vérifier le compte.
+	@trames path /api/v1/telemetry/upload
+	request_body @trames {
 		max_size 5MB
+	}
+	@autres not path /api/v1/telemetry/upload
+	request_body @autres {
+		max_size 64KB
 	}
 
 	# Itinéraires 50 cc (BRouter) : lecture seule, l'envoi de profils (/brouter/profile) reste fermé.

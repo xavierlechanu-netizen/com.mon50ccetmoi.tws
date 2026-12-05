@@ -84,6 +84,8 @@ function createOvhSmsClient(cfg) {
                     "X-Ovh-Signature": ovhSignature({ appSecret, consumerKey, method: "POST", url, body, timestamp }),
                 },
                 body,
+                // Avant les 15 s de l'appli : le pilote reçoit « échec, appelez le 112 » plutôt qu'un écran figé
+                signal: AbortSignal.timeout(10000),
             });
             const text = await res.text();
             let data = {};

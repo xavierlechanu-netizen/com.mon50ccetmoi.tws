@@ -127,3 +127,12 @@ test("l'appli ne peut pas se verser elle-même un bonus de parrainage", () => {
   const { REASON_RULES } = require("../functions/api/points-rules");
   expect(REASON_RULES.REFERRAL_BONUS.serverOnly).toBe(true);
 });
+
+test("RGPD : aucun pseudo dans le grand livre, qui ne s'efface pas (audit du 05/12/2026)", async () => {
+  const { app, store } = setup();
+  const res = await inscrire(app, "Filleul", "XavBike");
+  const textes = [...await store.listPointsHistory(PARRAIN), ...await store.listPointsHistory(res.body.uid)]
+    .map((l) => l.description).join(" | ");
+  expect(textes).toMatch(/Parrainage/);
+  expect(textes).not.toMatch(/Filleul|XavBike/);
+});

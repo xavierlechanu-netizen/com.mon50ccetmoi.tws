@@ -129,7 +129,7 @@ export class SovereignClient {
         }
     }
 
-    async request(endpoint, { method = "GET", body = null, headers = {} } = {}) {
+    async request(endpoint, { method = "GET", body = null, headers = {}, signal } = {}) {
         const reqHeaders = {
             "Content-Type": "application/json",
             ...headers
@@ -146,7 +146,8 @@ export class SovereignClient {
         const response = await fetch(`${this.apiBaseUrl}${endpoint}`, {
             method,
             headers: reqHeaders,
-            body: body ? JSON.stringify(body) : undefined
+            body: body ? JSON.stringify(body) : undefined,
+            signal
         });
 
         const data = await response.json().catch(() => ({}));
@@ -195,7 +196,9 @@ export class SovereignClient {
      * @param {{lat: number, lng: number, accuracy?: number, contacts: string[], kind?: "fall"|"manual"}} alerte
      */
     async sendSos(alerte) {
-        return await this.request("/sos", { method: "POST", body: alerte, headers: this._sosAuth() });
+        // Réseau mort après une chute : au bout de 15 s, l'appli propose le 112 et le SMS manuel
+        return await this.request("/sos", { method: "POST", body: alerte, headers: this._sosAuth(), signal: AbortSignal.timeout(15000) })
+            .catch((e) => { throw e && e.name === "TimeoutError" ? new Error("Le serveur ne répond pas.") : e; });
     }
 
     /** Nouveau jeton SOS (30 jours) à partir du jeton SOS ou de session encore valide. */

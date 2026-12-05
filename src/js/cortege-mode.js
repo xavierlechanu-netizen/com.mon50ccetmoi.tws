@@ -160,7 +160,7 @@ window.CortegeSystem = {
     }
 
     const code = prompt(
-      "CORTÈGE : Entrez le code secret à 4 caractères d'un ami pour le rejoindre, ou laissez le champ vide et cliquez sur OK pour CRÉER votre propre cortège :",
+      "CORTÈGE : Entrez le code secret à 6 caractères d'un ami pour le rejoindre, ou laissez le champ vide et cliquez sur OK pour CRÉER votre propre cortège :",
     );
     if (code === null) return;
 

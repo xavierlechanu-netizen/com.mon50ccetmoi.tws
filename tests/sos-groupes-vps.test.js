@@ -65,7 +65,7 @@ test("SOS : s'éteint seul au bout d'une heure", async () => {
 test("groupe : créé, rejoint en envoyant sa position, signaux de la liste seulement, quitté", async () => {
   const g = await call("POST", "/groupes", A);
   expect(g.status).toBe(201);
-  expect(g.body.code).toMatch(/^[A-Z2-9]{4}$/);
+  expect(g.body.code).toMatch(/^[A-Z2-9]{6}$/);
   const url = `/groupes/${g.body.code}`;
 
   expect((await call("POST", "/groupes/ZZZZ", A, PUY)).status).toBe(404);

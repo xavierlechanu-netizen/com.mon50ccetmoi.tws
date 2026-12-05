@@ -228,6 +228,59 @@ describe("Route POST /api/v1/sos", () => {
             expect(r.body.error).toMatch(/112/);
             expect(sms.calls).toHaveLength(2);
         });
+
+        // Attaque simulée du 05/12/2026 : des comptes de plus de 24 h vidaient tout le budget
+        test("le dernier tiers du budget reste à la première alerte du jour des comptes de plus de 7 jours", async () => {
+            const sms = fakeSms();
+            const troisJours = new Date(now - 3 * 24 * 3600 * 1000).toISOString();
+            const app = createSovereignApp({
+                users: [...["bot1", "bot2", "bot3"].map((uid) => ({ uid, createdAt: troisJours })),
+                    { uid: "ancien", createdAt: "2026-01-01T00:00:00Z" }],
+                smsClient: sms, sosDailySmsBudget: 6,
+            });
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("bot1"))).status).toBe(200); // 2 SMS
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("bot2"))).status).toBe(200); // 4 SMS
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("bot3"))).status).toBe(429); // réserve
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("ancien"))).status).toBe(200); // 6 SMS
+            expect(sms.calls).toHaveLength(3);
+        });
+
+        test("un envoi raté chez OVHcloud ne compte pas : le nouvel essai garde la réserve", async () => {
+            let panne = true;
+            const sms = {
+                async send(job) {
+                    if (panne) throw new Error("OVHcloud injoignable");
+                    return { validReceivers: job.receivers, invalidReceivers: [] };
+                },
+            };
+            const troisJours = new Date(now - 3 * 24 * 3600 * 1000).toISOString();
+            const app = createSovereignApp({
+                users: [{ uid: "bot1", createdAt: troisJours }, { uid: "bot2", createdAt: troisJours },
+                    { uid: "ancien", createdAt: "2026-01-01T00:00:00Z" }],
+                smsClient: sms, sosDailySmsBudget: 6,
+            });
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("ancien"))).status).toBe(502);
+            panne = false;
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("bot1"))).status).toBe(200); // 2 SMS
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("bot2"))).status).toBe(200); // 4 SMS : hors réserve plein
+            expect((await invoke(app, "POST", "/api/v1/sos", body, auth("ancien"))).status).toBe(200); // toujours sa première alerte
+        });
+
+        test("un même numéro ne reçoit pas plus de 10 SMS SOS par jour, tous comptes confondus", async () => {
+            const sms = fakeSms();
+            const app = createSovereignApp({
+                users: Array.from({ length: 12 }, (_, i) => ({ uid: `p${i}`, createdAt: "2026-01-01T00:00:00Z" })),
+                smsClient: sms,
+            });
+            const send = (uid, contacts) => invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts }, auth(uid));
+            for (let i = 0; i < 10; i++) expect((await send(`p${i}`, ["0699999999"])).status).toBe(200);
+            const r = await send("p10", ["0699999999"]);
+            expect(r.status).toBe(429);
+            expect(r.body.error).toMatch(/112/);
+            // Les autres proches sont toujours prévenus
+            expect((await send("p11", ["0699999999", "0611111111"])).body).toMatchObject({ sent: 1, requested: 2 });
+            expect(sms.calls[10].receivers).toEqual(["+33611111111"]);
+        });
     });
 
     test("un pseudo ne peut pas glisser une adresse web dans le SMS", async () => {

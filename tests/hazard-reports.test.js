@@ -232,4 +232,7 @@ describe("app-map.js délègue les dangers à hazard-reports.js", () => {
     expect(appMap).toMatch(/import '\.\/hazard-reports\.js'/);
     expect(appMap).not.toMatch(/saveHazard\s*=|function loadHazards|toggleHazardMenu\s*=/);
   });
+  test("la relecture de chaque minute (database.js) redessine la carte : loadHazards importé, pas cherché sur window", () => {
+    expect(read("database.js")).toMatch(/import \{ loadHazards \} from '\.\/hazard-reports\.js'/);
+  });
 });

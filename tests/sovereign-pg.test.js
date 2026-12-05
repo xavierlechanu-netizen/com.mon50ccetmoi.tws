@@ -391,6 +391,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   test("dangers : signalement, recherche autour d'un point (triée par distance), données invalides refusées", async () => {
     const a = await call(app, "POST", "/api/v1/auth/register", { email: "danger@example.com", username: "DangerPG", password: "MotDePasse2026!" });
     const auth = { Authorization: `Bearer ${a.body.token}` };
+    // Plus de 7 jours : seul un compte installé peut dire qu'un danger a disparu
+    await pool.query("UPDATE users SET created_at = NOW() - INTERVAL '8 days' WHERE uid = $1", [a.body.uid]);
     const post = (h) => call(app, "POST", "/api/v1/hazards", h, auth);
     expect((await post({ type: "pothole", lat: 48.8566, lng: 2.3522, description: "Nid de poule" })).status).toBe(201);
     expect((await post({ type: "police", lat: 48.8656, lng: 2.3522 })).status).toBe(201); // ≈ 1 km au nord
@@ -410,13 +412,19 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect((await post({ type: "obstacle", appType: "<b>", lat: 47.1, lng: 2.1 })).status).toBe(400);
     // Second pilote créé en base (une inscription de plus dépasserait la limite par adresse du serveur)
     const { rows: [b] } = await pool.query("INSERT INTO users (email, username, password_hash) VALUES ('danger2@example.com', 'DangerPG2', '!') RETURNING uid");
+    await pool.query("UPDATE users SET created_at = NOW() - INTERVAL '8 days' WHERE uid = $1", [b.uid]);
+    const { rows: [neuf] } = await pool.query("INSERT INTO users (email, username, password_hash) VALUES ('danger3@example.com', 'DangerPG3', '!') RETURNING uid");
+    const authNeuf = { Authorization: `Bearer ${signSovereignJwt({ uid: neuf.uid, role: "user", username: "DangerPG3" })}` };
     const authB = { Authorization: `Bearer ${signSovereignJwt({ uid: b.uid, role: "user", username: "DangerPG2" })}` };
     const vote = (v, h) => call(app, "POST", `/api/v1/hazards/${animal.body.hazardId}/vote`, { vote: v }, h);
     expect((await vote("confirm", auth)).body).toEqual({ votes: 1, active: true });
+    expect((await vote("resolve", authNeuf)).status).toBe(403); // compte tout neuf
     expect((await vote("resolve", authB)).body).toEqual({ votes: 0, active: true });
     expect((await vote("resolve", authB)).body).toEqual({ votes: 0, active: true });
     expect((await vote("resolve", auth)).body).toEqual({ votes: -2, active: false });
-    expect((await vote("confirm", auth)).status).toBe(404);
+    // Une confirmation le fait revenir
+    expect((await vote("confirm", auth)).body).toEqual({ votes: 0, active: true });
+    expect((await vote("resolve", auth)).body).toEqual({ votes: -2, active: false });
     const here = await call(app, "GET", "/api/v1/hazards?lat=47.1&lng=2.1&radiusKm=1", null, auth);
     expect(here.body.hazards).toEqual([]);
     const pg = createPgStore({ pool });

@@ -410,7 +410,8 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             return { hazardId: h.hazardId, type, appType, lat, lng, description, createdAt: h.createdAt };
         },
         async voteHazard({ hazardId, uid, vote }) {
-            const h = hazards.find((x) => x.hazardId === hazardId && x.active);
+            // Danger masqué compris : une confirmation doit pouvoir le faire revenir
+            const h = hazards.find((x) => x.hazardId === hazardId);
             if (!h) return null;
             hazardVotes.set(`${hazardId}|${uid}`, vote);
             h.votes = [...hazardVotes].filter(([k]) => k.startsWith(`${hazardId}|`)).reduce((n, [, v]) => n + v, 0);

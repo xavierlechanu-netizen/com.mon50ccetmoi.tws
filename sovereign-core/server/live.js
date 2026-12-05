@@ -84,12 +84,12 @@ function createLive({ now = Date.now, randomInt = require("crypto").randomInt } 
             return true;
         },
 
-        /** Nouveau groupe : rend son code à 4 caractères. */
+        /** Nouveau groupe : rend son code à 6 caractères (4 se devinaient trop vite). */
         createGroup() {
             purge();
             let code;
             do {
-                code = Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+                code = Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
             } while (groups.has(code));
             groups.set(code, { createdAt: now(), members: new Map() });
             return code;

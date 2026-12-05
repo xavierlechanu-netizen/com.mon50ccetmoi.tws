@@ -203,7 +203,7 @@ window.DangerZones = {
         alert(voteType === "confirm" ? "Merci pour votre confirmation !" : "Merci, c'est noté.");
       } catch (e) {
         console.error("[DangerZones] Erreur de vote:", e);
-        alert("Vote non enregistré : reconnectez-vous et réessayez.");
+        alert(e && e.status === 403 ? e.message : "Vote non enregistré : reconnectez-vous et réessayez.");
       }
       return;
     }

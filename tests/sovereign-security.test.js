@@ -143,6 +143,14 @@ describe("Phase 1 — sécurité du serveur souverain", () => {
         expect((await tryLogin("4.4.4.4")).status).toBe(429);
     });
 
+    test("E4 : changer d'email avec un jeton volé → essais de mot de passe limités", async () => {
+        const app = makeApp({ authMaxAttempts: 3 });
+        const guess = () => invokeRequest(app, "PATCH", "/api/v1/rgpd/account",
+            { email: "voleur@example.com", currentPassword: "mauvais" }, { Authorization: `Bearer ${ownerJwt()}` });
+        for (let i = 0; i < 3; i++) expect((await guess()).status).toBe(403);
+        expect((await guess()).status).toBe(429);
+    });
+
     test("E3 : pas de clés JWT en production → refus de démarrer ; en dev → clés éphémères", () => {
         expect(() => loadJwtKeys({ NODE_ENV: "production" })).toThrow(/obligatoires en production/);
         const dev = loadJwtKeys({ NODE_ENV: "development" });
