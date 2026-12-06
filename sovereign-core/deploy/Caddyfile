@@ -33,6 +33,18 @@
 		reverse_proxy brouter:17777
 	}
 
+	# Itinéraires hors de France (Valhalla) : lecture seule, seul point d'entrée /valhalla/route.
+	@valhalla {
+		path /valhalla/route
+		method GET
+	}
+	handle @valhalla {
+		# RGPD : pas de journal (l'adresse demandée contient départ et arrivée)
+		log_skip
+		uri strip_prefix /valhalla
+		reverse_proxy valhalla:8002
+	}
+
 	# Caddy remplace X-Forwarded-For par l'adresse réelle du client :
 	# l'API s'en sert pour limiter les tentatives de connexion.
 	reverse_proxy sovereign-api:8080

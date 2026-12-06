@@ -29,6 +29,8 @@ export const CONFIG = {
     // Itinéraire « 50 cc sécurité » (BRouter sur le VPS, sovereign-core/brouter/), repli IGN s'il échoue.
     // Choisi contre Valhalla le 02/12/2026 (20 trajets : -24 % de montée contre -12 %). null : IGN seul.
     BROUTER_URL: import.meta.env?.VITE_BROUTER_URL || "https://api.mon50ccetmoi.com/brouter",
+    // Hors de France (Belgique, Luxembourg, Suisse) : Valhalla sur le VPS, autoroutes interdites, sans repli. null : IGN seul.
+    VALHALLA_URL: import.meta.env?.VITE_VALHALLA_URL || "https://api.mon50ccetmoi.com/valhalla/route",
   },
 
   // Interrupteur du déménagement (phase A, 18/11/2026 ; mode d'emploi : backend-mode.js).

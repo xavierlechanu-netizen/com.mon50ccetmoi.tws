@@ -623,6 +623,7 @@ class DirectionsService {
         avoidHighways: true,
         // Trajet le plus sûr (BRouter) si le serveur l'a ; sinon IGN (map-engine.js)
         brouterUrl: window.CONFIG?.SOVEREIGN?.BROUTER_URL || null,
+        valhallaUrl: window.CONFIG?.SOVEREIGN?.VALHALLA_URL || null,
         // shortcut: nuit = avant 7 h ou après 19 h toute l'année (prudent l'été), à remplacer par le coucher du soleil
         nuit: hour < 7 || hour >= 19,
         aDeux: !!request.duo,

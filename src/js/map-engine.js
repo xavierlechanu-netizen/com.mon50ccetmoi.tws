@@ -1,7 +1,7 @@
 /**
  * map-engine.js — Services cartographiques souverains (sans Google).
  *
- *   Itinéraires   : IGN Géoplateforme (moteur bdtopo-pgr), autoroutes interdites
+ *   Itinéraires   : IGN Géoplateforme (moteur bdtopo-pgr), autoroutes interdites ; hors de France, notre Valhalla
  *   Géocodage     : IGN Géoplateforme (adresses BAN + lieux)
  *   Autocomplétion: IGN Géoplateforme
  *   Lieux proches : OpenStreetMap via Overpass
@@ -325,8 +325,82 @@ export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux =
   return { distanceMeters: Math.round(distance), durationSec: Math.round(distance / cap), path, steps, engine: "brouter" };
 }
 
+// France métropolitaine (lng, lat), contour grossier : sert à choisir le moteur, pas à faire une frontière.
+// shortcut: erreur possible de quelques km à la frontière, à affiner si un trajet frontalier tombe du mauvais côté.
+const FRANCE_POLYGONS = [
+  [[-1.8, 43.35], [-1.3, 46.2], [-4.9, 48.4], [-1.9, 49.7], [1.6, 50.95], [2.55, 51.1], [3.2, 50.78], [3.6, 50.4], [4.2, 50.27],
+    [4.8, 50.15], [4.85, 49.95], [5.4, 49.55], [5.8, 49.5], [6.4, 49.45], [7.05, 49.15], [8.2, 48.97], [7.8, 48.0], [7.55, 47.55],
+    [7.0, 47.4], [6.9, 47.3], [6.1, 46.2], [6.8, 46.1], [7.1, 45.5], [7.0, 45.1], [7.2, 44.2], [7.6, 43.8], [6.0, 42.9],
+    [3.1, 42.4], [1.7, 42.45], [0.7, 42.8], [-0.7, 42.9]],
+  [[8.5, 41.35], [9.6, 41.9], [9.55, 43.05], [8.6, 42.4]], // Corse
+];
+
+/** Vrai si le point est en France métropolitaine (IGN et BRouter couvrent ce territoire). */
+export function enFrance(p) {
+  return FRANCE_POLYGONS.some((poly) => {
+    let dedans = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i];
+      const [xj, yj] = poly[j];
+      if (yi > p.lat !== yj > p.lat && p.lng < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) dedans = !dedans;
+    }
+    return dedans;
+  });
+}
+
+// Types de manœuvre Valhalla → format Google. Les autres (départ, arrivée, tout droit…) : « straight ».
+const VALHALLA_MANEUVER = {
+  9: "turn-slight-right", 10: "turn-right", 11: "turn-sharp-right", 12: "uturn-right",
+  13: "uturn-left", 14: "turn-sharp-left", 15: "turn-left", 16: "turn-slight-left",
+  26: "roundabout-right", 27: "roundabout-right",
+};
+
 /**
- * Itinéraire. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl), sinon l'IGN.
+ * Itinéraire hors de France : notre Valhalla (sovereign-core/, tuiles BE, LU, CH), costing « motor_scooter »
+ * qui exclut autoroutes et voies rapides, 45 km/h. Aucun repli : l'IGN ne couvre pas ces pays et
+ * aucun serveur public ne sait exclure les autoroutes.
+ */
+export async function computeValhallaRoute(o, d, { valhallaUrl, timeoutMs = 20000 }, fetchFn = globalThis.fetch) {
+  const json = {
+    locations: [{ lat: o.lat, lon: o.lng }, { lat: d.lat, lon: d.lng }],
+    costing: "motor_scooter",
+    costing_options: { motor_scooter: { top_speed: 45, use_primary: 0.3 } },
+    directions_options: { language: "fr-FR", units: "kilometers" },
+  };
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
+  let data;
+  try {
+    const resp = await fetchFn(`${valhallaUrl}?json=${encodeURIComponent(JSON.stringify(json))}`, { signal: ctrl?.signal });
+    if (!resp.ok) throw new Error(resp.status === 400 ? "Aucun itinéraire" : `Valhalla HTTP ${resp.status}`);
+    data = await resp.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const leg = data && data.trip && data.trip.legs && data.trip.legs[0];
+  if (!leg || !leg.shape) throw new Error("Aucun itinéraire");
+  const path = decodePolyline(leg.shape, 6);
+  const cap = SPEED_CAP_MS.DRIVING;
+  const steps = (leg.maneuvers || []).map((m) => {
+    const part = path.slice(m.begin_shape_index, m.end_shape_index + 1);
+    const dist = Math.round((m.length || 0) * 1000);
+    return {
+      instructions: m.instruction || "Continuez",
+      maneuver: VALHALLA_MANEUVER[m.type] || "straight",
+      road: (m.street_names && m.street_names[0]) || "",
+      distanceMeters: dist,
+      durationSec: Math.round(dist / cap),
+      start: part[0],
+      end: part[part.length - 1],
+      path: part,
+    };
+  });
+  const distance = Math.round(((data.trip.summary && data.trip.summary.length) || 0) * 1000);
+  return { distanceMeters: distance, durationSec: Math.round(distance / cap), path, steps, engine: "valhalla" };
+}
+
+/**
+ * Itinéraire. Hors de France (opts.valhallaUrl) : Valhalla seul. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl), sinon l'IGN.
  * Hors piéton, autoroutes et voies rapides sont toujours interdites, sans option pour les rouvrir ;
  * un tronçon interdit dans la réponse IGN fait refuser tout l'itinéraire.
  * @returns {Promise<{distanceMeters:number, durationSec:number, path:{lat,lng}[], steps:object[]}>}
@@ -336,6 +410,11 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   const d = readLatLng(destination);
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
+  if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {
+    // Hors de France : Valhalla seul. Un trajet qui passe la frontière n'est servi par aucun de nos moteurs.
+    if (enFrance(o) || enFrance(d)) throw new Error("Aucun itinéraire : trajet à cheval sur la frontière, pas encore possible");
+    return computeValhallaRoute(o, d, opts, fetchFn);
+  }
   if (mode === "DRIVING" && opts.brouterUrl) {
     try {
       return await computeSafeRoute(o, d, opts, fetchFn);

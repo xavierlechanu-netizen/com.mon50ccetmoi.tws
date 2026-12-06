@@ -133,11 +133,17 @@ cat > /etc/cron.d/mon50cc-brouter <<EOF
 EOF
 chmod 644 /etc/cron.d/mon50cc-brouter
 
+# Tuiles Valhalla (itinéraires hors de France) : cartes Geofabrik, chaque mardi à 4 h (3 Go de RAM le temps de la construction).
+cat > /etc/cron.d/mon50cc-valhalla <<EOF
+0 4 * * 2 root $CORE_DIR/deploy/valhalla-tuiles.sh >> /var/log/mon50cc-valhalla.log 2>&1
+EOF
+chmod 644 /etc/cron.d/mon50cc-valhalla
+
 # Journaux des tâches programmées : tournants, gardés 8 semaines au plus.
 # « su root root » : sous Ubuntu, /var/log est aussi accessible en écriture au groupe syslog, et
 # logrotate refuse alors de tourner les journaux si on ne lui dit pas sous quel compte le faire.
 cat > /etc/logrotate.d/mon50cc <<'EOF'
-/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log {
+/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log {
     weekly
     rotate 8
     compress

@@ -154,6 +154,22 @@ services:
     networks:
       - frontend
 
+  # Itinéraires hors de France (Valhalla, motor_scooter : autoroutes interdites). Tuiles faites par
+  # deploy/valhalla-tuiles.sh (Belgique, Luxembourg, Suisse). Aucun port publié : Caddy ne transmet que GET /valhalla/route.
+  # RGPD : la sortie standard (qui journalise les trajets) est jetée.
+  valhalla:
+    logging: *journaux
+    image: ghcr.io/valhalla/valhalla:3.6.0
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "exec valhalla_service /data/valhalla.json 2 > /dev/null"]
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1
+    volumes:
+      - ${VALHALLA_DIR:-/srv/mon50cc/valhalla}:/data:ro
+    networks:
+      - frontend
+
   caddy:
     logging: *journaux
     image: caddy:2.8-alpine

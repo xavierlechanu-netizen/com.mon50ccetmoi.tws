@@ -11,7 +11,7 @@ function loadEngine() {
   const src = fs.readFileSync(path.resolve(__dirname, "../src/js/map-engine.js"), "utf8")
     .replace(/^export (const|function|async function) /gm, "$1 ");
   const names = ["readLatLng", "distanceMeters", "bearingDeg", "decodePolyline", "isNearPath", "formatDistance",
-    "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "isForbiddenFor50cc", "geocodeAddress",
+    "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "enFrance", "isForbiddenFor50cc", "geocodeAddress",
     "reverseGeocode", "completeAddress", "findNearbyGarages", "SPEED_CAP_MS", "OVERPASS_ENDPOINTS"];
   // eslint-disable-next-line no-new-func
   return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
@@ -229,6 +229,60 @@ describe("Services IGN (réseau simulé)", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe("hors de France : Valhalla seul", () => {
+    const encode6 = (pts) => { // polyline précision 6 (format Valhalla)
+      let la = 0, lo = 0, out = "";
+      const enc = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+      for (const [lat, lng] of pts) { const a = Math.round(lat * 1e6), b = Math.round(lng * 1e6); out += enc(a - la) + enc(b - lo); la = a; lo = b; }
+      return out;
+    };
+    const bruxelles = { lat: 50.8467, lng: 4.3525 };
+    const anvers = { lat: 51.2194, lng: 4.4025 };
+    const valhalla = { trip: { summary: { length: 0.3 }, legs: [{
+      shape: encode6([[50.8467, 4.3525], [50.8467, 4.3535], [50.8477, 4.3535]]),
+      maneuvers: [
+        { type: 1, instruction: "Partez vers l'est.", length: 0.1, begin_shape_index: 0, end_shape_index: 1, street_names: ["Rue Neuve"] },
+        { type: 15, instruction: "Tournez à gauche.", length: 0.2, begin_shape_index: 1, end_shape_index: 2 },
+      ] }] } };
+
+    test("enFrance : Aurec, Paris, Ajaccio oui ; Bruxelles, Genève, Luxembourg non", () => {
+      for (const p of [{ lat: 45.37, lng: 4.2 }, { lat: 48.85, lng: 2.35 }, { lat: 41.92, lng: 8.74 }, { lat: 43.3, lng: 5.37 }, { lat: 48.58, lng: 7.75 }]) expect(E.enFrance(p)).toBe(true);
+      for (const p of [bruxelles, { lat: 46.2, lng: 6.15 }, { lat: 49.61, lng: 6.13 }, { lat: 46.95, lng: 7.45 }]) expect(E.enFrance(p)).toBe(false);
+    });
+
+    test("trajet belge : Valhalla en scooter 45 km/h, aucun appel IGN", async () => {
+      const f = fakeFetch(valhalla);
+      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test/valhalla/route", brouterUrl: "https://api.test/brouter" }, f);
+      expect(f.calls).toHaveLength(1);
+      const u = f.calls[0].url;
+      expect(u).toMatch(/^https:\/\/api\.test\/valhalla\/route\?json=/);
+      const req = JSON.parse(decodeURIComponent(u.split("json=")[1]));
+      expect(req.costing).toBe("motor_scooter"); // jamais « auto » : il roule sur autoroute
+      expect(req.costing_options.motor_scooter.top_speed).toBe(45);
+      expect(r.engine).toBe("valhalla");
+      expect(r.path).toHaveLength(3);
+      expect(r.steps.map((s) => s.maneuver)).toEqual(["straight", "turn-left"]);
+      expect(r.steps[0].road).toBe("Rue Neuve");
+      expect(r.distanceMeters).toBe(300);
+    });
+
+    test("Valhalla en panne : erreur, jamais de repli (l'IGN ne couvre pas, un serveur public ne sait pas exclure les autoroutes)", async () => {
+      const calls = [];
+      const f = async (url) => { calls.push(String(url)); return { ok: false, status: 503, json: async () => ({}) }; };
+      await expect(E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test/valhalla/route" }, f)).rejects.toThrow(/Valhalla HTTP 503/);
+      expect(calls).toHaveLength(1);
+    });
+
+    test("trajet à cheval sur la frontière : refusé sans appel réseau ; en France rien ne change", async () => {
+      const f = fakeFetch(valhalla);
+      await expect(E.computeRoute({ lat: 45.37, lng: 4.2 }, bruxelles, { valhallaUrl: "https://api.test/valhalla/route" }, f)).rejects.toThrow(/Aucun itinéraire/);
+      expect(f.calls).toHaveLength(0);
+      const g = fakeFetch({ features: [{ geometry: { coordinates: [[4.2, 45.37, 1], [4.203, 45.371, 1]] }, properties: { "track-length": "320", voicehints: [] } }] });
+      await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", valhallaUrl: "https://api.test/valhalla/route" }, g);
+      expect(g.calls[0].url).toContain("/brouter?");
+    });
   });
 
   test("géocodage : la commune passe devant une rue du même nom (Saint-Flour, Cantal, pas l'Ardèche)", async () => {
