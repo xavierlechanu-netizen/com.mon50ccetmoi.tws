@@ -128,22 +128,31 @@ chmod 644 /etc/cron.d/mon50cc-auto-update
 
 # Cartes de l'itinéraire « 50 cc sécurité » (BRouter) : brouter.de les refait chaque semaine.
 cat > /etc/cron.d/mon50cc-brouter <<EOF
-# Cartes BRouter de la France, chaque lundi à 4 h (ne télécharge que les cartes plus récentes)
-0 4 * * 1 root $CORE_DIR/deploy/brouter-segments.sh >> /var/log/mon50cc-brouter.log 2>&1
+# Cartes BRouter, chaque lundi à 1 h UTC, Mistral coupé (ne télécharge que les cartes plus récentes)
+0 1 * * 1 root $CORE_DIR/deploy/brouter-segments.sh >> /var/log/mon50cc-brouter.log 2>&1
 EOF
 chmod 644 /etc/cron.d/mon50cc-brouter
 
-# Tuiles Valhalla (itinéraires hors de France) : cartes Geofabrik, chaque lundi à 4 h, en même temps que BRouter, un pays après l'autre (3 Go de RAM le temps de la construction).
+# Tuiles Valhalla (itinéraires hors de France) : cartes Geofabrik, chaque lundi à 1 h UTC, en même temps que BRouter, Mistral coupé, un pays après l'autre (3 Go de RAM le temps de la construction).
 cat > /etc/cron.d/mon50cc-valhalla <<EOF
-0 4 * * 1 root for p in be lu ch; do $CORE_DIR/deploy/valhalla-tuiles.sh \$p; done >> /var/log/mon50cc-valhalla.log 2>&1
+0 1 * * 1 root for p in be lu ch; do $CORE_DIR/deploy/valhalla-tuiles.sh \$p; done >> /var/log/mon50cc-valhalla.log 2>&1
 EOF
 chmod 644 /etc/cron.d/mon50cc-valhalla
+
+# Mistral (5 Go de RAM une fois chargé) coupé chaque nuit de 0 h à 4 h UTC (1 h à 5 h en France l'hiver) :
+# la RAM sert aux sauvegardes et aux reconstructions de cartes. Nexus Atlas répond « Réessayez plus tard » ;
+# les urgences (SOS) ne passent jamais par Mistral.
+cat > /etc/cron.d/mon50cc-nuit <<EOF
+0 0 * * * root docker compose -f $CORE_DIR/docker-compose.vps.yml stop nexus-ia >> /var/log/mon50cc-nuit.log 2>&1
+0 4 * * * root docker compose -f $CORE_DIR/docker-compose.vps.yml start nexus-ia >> /var/log/mon50cc-nuit.log 2>&1
+EOF
+chmod 644 /etc/cron.d/mon50cc-nuit
 
 # Journaux des tâches programmées : tournants, gardés 8 semaines au plus.
 # « su root root » : sous Ubuntu, /var/log est aussi accessible en écriture au groupe syslog, et
 # logrotate refuse alors de tourner les journaux si on ne lui dit pas sous quel compte le faire.
 cat > /etc/logrotate.d/mon50cc <<'EOF'
-/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log {
+/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log /var/log/mon50cc-nuit.log {
     weekly
     rotate 8
     compress

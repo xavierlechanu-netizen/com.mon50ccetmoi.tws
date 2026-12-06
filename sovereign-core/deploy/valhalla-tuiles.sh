@@ -4,7 +4,7 @@
 # redémarre le Valhalla de ce pays. (Construits ensemble, Belgique + Luxembourg + Suisse plantent.)
 # La construction prend ~3 Go de RAM : plafonnée à 3 Go et 2 cœurs pour ne pas affamer l'API SOS.
 #   deploy/valhalla-tuiles.sh be|lu|ch
-# Chaque semaine par cron (voir install.sh) :  0 4 * * 1 root .../valhalla-tuiles.sh be ; ... lu ; ... ch
+# Chaque semaine par cron (voir install.sh) :  0 1 * * 1 root .../valhalla-tuiles.sh be ; ... lu ; ... ch
 set -euo pipefail
 
 CODE="${1:?pays : be, lu ou ch}"
