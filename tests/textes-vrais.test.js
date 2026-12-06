@@ -18,7 +18,7 @@ test("page de connexion : rien de faux sur la sécurité ni sur les fonctions", 
   }
   expect(login).toContain("Données hébergées en France (OVHcloud)");
   // La détection de chute ne marche qu'appli ouverte (l'AAB ne demande pas la position en arrière-plan)
-  expect(login).toContain("Appli ouverte pendant ton trajet, la détection de chute prévient tes proches par SMS");
+  expect(login).toContain("Appli ouverte pendant ton trajet, la détection de chute te laisse 15 secondes pour répondre");
   expect(read("src/index.html")).toContain("tant que l'application est ouverte pendant le trajet");
 });
 
