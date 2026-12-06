@@ -20,7 +20,7 @@
 "use strict";
 
 const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
-// Mistral est coupé chaque nuit de 0 h à 4 h UTC (cron /etc/cron.d/mon50cc-nuit, deploy/install.sh).
+// Mistral est coupé chaque nuit de 1 h à 5 h, heure de Paris (cron /etc/cron.d/mon50cc-nuit, deploy/install.sh).
 const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin), pour votre sécurité : reposez-vous. Réessayez ce matin.";
 const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
     "En cas de blessure ou de danger, appelez le 112.";
@@ -215,7 +215,10 @@ function llmFromEnv(env = process.env) {
  */
 function createNexusBrain({ store, llm, verifier = null, log = console, now = () => new Date() }) {
     let busy = false;
-    const absent = () => (now().getUTCHours() < 4 ? REPLY_NIGHT : REPLY_LATER);
+    const absent = () => {
+        const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Paris" }).formatToParts(now()).find((p) => p.type === "hour").value);
+        return h >= 1 && h < 5 ? REPLY_NIGHT : REPLY_LATER;
+    };
 
     return {
         get llmConfigured() {
