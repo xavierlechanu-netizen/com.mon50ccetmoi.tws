@@ -359,8 +359,13 @@ export const PAYS_SERVIS = [
 
 /** Pays servi par nos serveurs où se trouve ce point (hors de France), sinon null. */
 export function paysServi(p) {
-  if (!p || enFrance(p)) return null;
-  return PAYS_SERVIS.find((x) => p.lat >= x.bbox[0] && p.lat <= x.bbox[2] && p.lng >= x.bbox[1] && p.lng <= x.bbox[3]) || null;
+  return paysCandidats(p)[0] || null;
+}
+
+/** Tous les pays servis dont le rectangle contient ce point (Arlon est dans celui du Luxembourg et dans celui de la Belgique). */
+export function paysCandidats(p) {
+  if (!p || enFrance(p)) return [];
+  return PAYS_SERVIS.filter((x) => p.lat >= x.bbox[0] && p.lat <= x.bbox[2] && p.lng >= x.bbox[1] && p.lng <= x.bbox[3]);
 }
 
 function photonToPlace(f) {
@@ -381,12 +386,28 @@ function photonToPlace(f) {
 /** Recherche (ou adresse la plus proche si `reverse`) chez notre Photon, si `near` est dans un pays qu'il sert. Sinon null. */
 async function photonSearch(opts, params, reverse, fetchFn) {
   const near = readLatLng(opts.near);
-  const pays = paysServi(near);
-  if (!opts.photonUrl || !pays || !pays.photon) return null;
+  const candidats = paysCandidats(near).filter((x) => x.photon);
+  if (!opts.photonUrl || !candidats.length) return null;
   params.set("lang", "fr");
   if (!reverse) { params.set("lat", String(near.lat)); params.set("lon", String(near.lng)); }
-  const data = await getJson(fetchFn, `${opts.photonUrl}/${pays.photon}/${reverse ? "reverse" : "api"}?${params}`);
-  return (data.features || []).map(photonToPlace);
+  // Pays qui se recouvrent : le premier qui trouve quelque chose gagne
+  for (const pays of candidats) {
+    const data = await getJson(fetchFn, `${opts.photonUrl}/${pays.photon}/${reverse ? "reverse" : "api"}?${params}`);
+    if ((data.features || []).length) return data.features.map(photonToPlace);
+  }
+  return [];
+}
+
+/**
+ * Depuis la France (ou partout ailleurs), quand l'IGN ne trouve rien de convaincant : on demande aux Photon de
+ * Belgique, Luxembourg et Suisse en parallèle, sans biais de position. Une panne de l'un laisse les autres.
+ */
+async function photonPartout(opts, q, limit, fetchFn) {
+  if (!opts.photonUrl) return [];
+  const params = new URLSearchParams({ q, limit: String(limit), lang: "fr" });
+  const parts = await Promise.all(PAYS_SERVIS.filter((x) => x.photon).map((x) =>
+    getJson(fetchFn, `${opts.photonUrl}/${x.photon}/api?${params}`).then((d) => (d.features || []).map(photonToPlace), () => [])));
+  return parts.flat();
 }
 
 // Types de manœuvre Valhalla → format Google. Les autres (départ, arrivée, tout droit…) : « straight ».
@@ -441,7 +462,8 @@ export async function computeValhallaRoute(o, d, { valhallaUrl, timeoutMs = 2000
 }
 
 /**
- * Itinéraire. Hors de France (opts.valhallaUrl) : Valhalla seul. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl), sinon l'IGN.
+ * Itinéraire. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl : cartes de France, Belgique, Luxembourg, Suisse).
+ * Sinon, en France l'IGN ; hors de France (opts.valhallaUrl) le Valhalla du pays, sans autre repli.
  * Hors piéton, autoroutes et voies rapides sont toujours interdites, sans option pour les rouvrir ;
  * un tronçon interdit dans la réponse IGN fait refuser tout l'itinéraire.
  * @returns {Promise<{distanceMeters:number, durationSec:number, path:{lat,lng}[], steps:object[]}>}
@@ -451,18 +473,25 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   const d = readLatLng(destination);
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
-  if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {
-    // Hors de France : le Valhalla du pays, seul. Un trajet qui passe une frontière n'est servi par aucun de nos moteurs.
-    const pays = paysServi(o);
-    if (!pays || paysServi(d) !== pays) throw new Error("Aucun itinéraire : hors de France, seuls les trajets dans un même pays (Belgique, Luxembourg, Suisse) sont possibles");
-    return computeValhallaRoute(o, d, { ...opts, valhallaUrl: `${opts.valhallaUrl}/${pays.valhalla}/route` }, fetchFn);
-  }
   if (mode === "DRIVING" && opts.brouterUrl) {
     try {
       return await computeSafeRoute(o, d, opts, fetchFn);
     } catch (e) {
-      console.warn("[Carte] Itinéraire sécurité indisponible, repli sur l'IGN :", e.message);
+      console.warn("[Carte] Itinéraire sécurité indisponible, repli :", e.message);
     }
+  }
+  if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {
+    // Hors de France, BRouter ayant échoué : le Valhalla du pays, seul (l'IGN ne couvre pas, aucun serveur public ne sait exclure les autoroutes).
+    const dArrivee = paysCandidats(d);
+    const communs = paysCandidats(o).filter((x) => dArrivee.includes(x));
+    if (!communs.length) throw new Error("Aucun itinéraire : hors de France, seuls les trajets dans un même pays (Belgique, Luxembourg, Suisse) sont possibles");
+    let derniere;
+    for (const pays of communs) { // pays qui se recouvrent (Arlon) : le suivant prend le relais si le premier n'a pas de route
+      try {
+        return await computeValhallaRoute(o, d, { ...opts, valhallaUrl: `${opts.valhallaUrl}/${pays.valhalla}/route` }, fetchFn);
+      } catch (e) { derniere = e; }
+    }
+    throw derniere;
   }
   const params = new URLSearchParams({
     resource: "bdtopo-pgr",
@@ -532,7 +561,11 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
   // « Saint-Flour » : l'IGN met d'abord une rue « Saint Flour » d'Ardèche ; la commune de ce nom passe devant
   const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
   const isTown = (f) => f.properties?.type === "municipality" && norm(f.properties.name) === norm(q);
-  return (data.features || []).sort((a, b) => isTown(b) - isTown(a)).map(featureToPlace);
+  const places = (data.features || []).sort((a, b) => isTown(b) - isTown(a)).map(featureToPlace);
+  // Adresse belge ou suisse tapée depuis la France : l'IGN ne trouve rien, ou presque (score faible)
+  const meilleur = Math.max(0, ...(data.features || []).map((x) => x.properties?.score || 0));
+  if (!places.length || meilleur < 0.6) places.push(...(await photonPartout(opts, q, 3, fetchFn)));
+  return places;
 }
 
 /** Adresse la plus proche d'un point. */
@@ -567,7 +600,9 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
     .filter((r) => typeof r.x === "number" && typeof r.y === "number")
     .map((r) => ({ label: r.fulltext, lat: r.y, lng: r.x }));
   const seen = new Set(towns.map((p) => p.label));
-  return [...towns, ...items.filter((p) => !seen.has(p.label))].slice(0, opts.limit || 6);
+  const out = [...towns, ...items.filter((p) => !seen.has(p.label))];
+  if (out.length < 3) out.push(...(await photonPartout(opts, t, 3, fetchFn)).map((x) => ({ label: x.label, lat: x.lat, lng: x.lng })));
+  return out.slice(0, opts.limit || 6);
 }
 
 /**

@@ -135,7 +135,7 @@ chmod 644 /etc/cron.d/mon50cc-brouter
 
 # Tuiles Valhalla (itinéraires hors de France) : cartes Geofabrik, chaque mardi à 4 h, un pays après l'autre (3 Go de RAM le temps de la construction).
 cat > /etc/cron.d/mon50cc-valhalla <<EOF
-0 4 * * 2 root for p in be lu ch; do $CORE_DIR/deploy/valhalla-tuiles.sh $p; done >> /var/log/mon50cc-valhalla.log 2>&1
+0 4 * * 2 root for p in be lu ch; do $CORE_DIR/deploy/valhalla-tuiles.sh \$p; done >> /var/log/mon50cc-valhalla.log 2>&1
 EOF
 chmod 644 /etc/cron.d/mon50cc-valhalla
 

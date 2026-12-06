@@ -25,6 +25,7 @@ import {
   findNearbyGarages,
   IGN_TILES,
   PAYS_SERVIS,
+  enFrance,
 } from "./map-engine.js";
 
 const IGN_ATTRIBUTION =
@@ -35,32 +36,45 @@ const IGN_ATTRIBUTION =
 const photonUrl = () => window.CONFIG?.SOVEREIGN?.PHOTON_URL || null;
 
 /**
- * Fond de carte OpenStreetMap (tuiles Protomaps hébergées chez nous) par-dessus l'IGN, pays par pays,
- * chargé seulement quand la carte montre ce pays : la bibliothèque (~250 Ko) ne pèse pas en France.
+ * Fond de carte hors de France : tuiles OpenStreetMap (Protomaps) hébergées chez nous, en trois couches
+ * (monde jusqu'au zoom 8, Europe jusqu'au 12, nos pays jusqu'au 14), qui remplacent l'IGN quand le centre de la
+ * carte est hors de France. La bibliothèque (~126 Ko) n'est chargée qu'à ce moment-là.
  */
-function fondHorsFrance(m) {
+function fondHorsFrance(m, ign) {
   const base = window.CONFIG?.SOVEREIGN?.TUILES_URL;
   if (!base) return;
   const L = Lf();
-  const actifs = new Set();
-  const verifier = () => {
-    const vue = m.getBounds();
-    for (const p of PAYS_SERVIS) {
-      if (actifs.has(p.code) || !vue.intersects(L.latLngBounds([p.bbox[0], p.bbox[1]], [p.bbox[2], p.bbox[3]]))) continue;
-      actifs.add(p.code);
-      import("protomaps-leaflet").then((P) => {
-        P.leafletLayer({
-          url: `${base}/${p.tuiles}`,
-          flavor: "light",
-          lang: "fr",
-          bounds: L.latLngBounds([p.bbox[0], p.bbox[1]], [p.bbox[2], p.bbox[3]]),
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Protomaps',
-        }).addTo(m);
-      }).catch((e) => { actifs.delete(p.code); console.warn("[Carte] Fond '" + p.nom + "' indisponible :", e.message); });
+  const cadre = (b) => L.latLngBounds([b[0], b[1]], [b[2], b[3]]);
+  const sources = [
+    { fichier: "monde.pmtiles", maxDataZoom: 8 },
+    { fichier: "europe.pmtiles", maxDataZoom: 12, bounds: cadre([34, -11, 72, 32]) },
+    ...PAYS_SERVIS.map((p) => ({ fichier: p.tuiles, maxDataZoom: 14, bounds: cadre(p.bbox) })),
+  ];
+  let couches = null;
+  let chargement = false;
+  const maj = () => {
+    if (enFrance(L.Map.prototype.getCenter.call(m))) { // lat et lng numériques, pas l objet Google de m.getCenter()
+      if (couches) couches.forEach((c) => m.removeLayer(c));
+      if (!m.hasLayer(ign)) ign.addTo(m);
+      return;
     }
+    if (!couches) {
+      if (chargement) return;
+      chargement = true;
+      import("protomaps-leaflet").then((P) => {
+        couches = sources.map((s, i) => P.leafletLayer({
+          url: `${base}/${s.fichier}`, flavor: "light", lang: "fr", maxDataZoom: s.maxDataZoom, bounds: s.bounds,
+          attribution: i ? "" : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Protomaps',
+        }));
+        maj();
+      }).catch((e) => { chargement = false; console.warn("[Carte] Fond hors de France indisponible :", e.message); });
+      return;
+    }
+    couches.forEach((c) => { if (!m.hasLayer(c)) c.addTo(m); });
+    if (m.hasLayer(ign)) m.removeLayer(ign);
   };
-  m.on("moveend", verifier);
-  verifier();
+  m.on("moveend", maj);
+  maj();
 }
 
 function Lf() {
@@ -231,8 +245,8 @@ function createMap(el, opts = {}) {
     tap: true,
   });
   m.attributionControl.setPrefix(false);
-  L.tileLayer(IGN_TILES, { maxZoom: 19, maxNativeZoom: 19, attribution: IGN_ATTRIBUTION, crossOrigin: true }).addTo(m);
-  fondHorsFrance(m);
+  const ign = L.tileLayer(IGN_TILES, { maxZoom: 19, maxNativeZoom: 19, attribution: IGN_ATTRIBUTION, crossOrigin: true }).addTo(m);
+  fondHorsFrance(m, ign);
   if (Array.isArray(opts.styles) && opts.styles.length > 0) el.classList.add("gmc-dark");
 
   const proto = L.Map.prototype;
