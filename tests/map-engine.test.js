@@ -11,7 +11,7 @@ function loadEngine() {
   const src = fs.readFileSync(path.resolve(__dirname, "../src/js/map-engine.js"), "utf8")
     .replace(/^export (const|function|async function) /gm, "$1 ");
   const names = ["readLatLng", "distanceMeters", "bearingDeg", "decodePolyline", "isNearPath", "formatDistance",
-    "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "enFrance", "isForbiddenFor50cc", "geocodeAddress",
+    "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "enFrance", "paysServi", "isForbiddenFor50cc", "geocodeAddress",
     "reverseGeocode", "completeAddress", "findNearbyGarages", "SPEED_CAP_MS", "OVERPASS_ENDPOINTS"];
   // eslint-disable-next-line no-new-func
   return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
@@ -254,10 +254,10 @@ describe("Services IGN (réseau simulé)", () => {
 
     test("trajet belge : Valhalla en scooter 45 km/h, aucun appel IGN", async () => {
       const f = fakeFetch(valhalla);
-      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test/valhalla/route", brouterUrl: "https://api.test/brouter" }, f);
+      const r = await E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test", brouterUrl: "https://api.test/brouter" }, f);
       expect(f.calls).toHaveLength(1);
       const u = f.calls[0].url;
-      expect(u).toMatch(/^https:\/\/api\.test\/valhalla\/route\?json=/);
+      expect(u).toMatch(/^https:\/\/api\.test\/valhalla\/be\/route\?json=/);
       const req = JSON.parse(decodeURIComponent(u.split("json=")[1]));
       expect(req.costing).toBe("motor_scooter"); // jamais « auto » : il roule sur autoroute
       expect(req.costing_options.motor_scooter.top_speed).toBe(45);
@@ -271,17 +271,66 @@ describe("Services IGN (réseau simulé)", () => {
     test("Valhalla en panne : erreur, jamais de repli (l'IGN ne couvre pas, un serveur public ne sait pas exclure les autoroutes)", async () => {
       const calls = [];
       const f = async (url) => { calls.push(String(url)); return { ok: false, status: 503, json: async () => ({}) }; };
-      await expect(E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test/valhalla/route" }, f)).rejects.toThrow(/Valhalla HTTP 503/);
+      await expect(E.computeRoute(bruxelles, anvers, { valhallaUrl: "https://api.test" }, f)).rejects.toThrow(/Valhalla HTTP 503/);
       expect(calls).toHaveLength(1);
+    });
+
+    test("chaque pays a son Valhalla ; d'un pays à l'autre : refusé", async () => {
+      const f = fakeFetch(valhalla);
+      await E.computeRoute({ lat: 46.2, lng: 6.15 }, { lat: 46.95, lng: 7.45 }, { valhallaUrl: "https://api.test" }, f);
+      expect(f.calls[0].url).toContain("api.test/valhalla/ch/route?json=");
+      await expect(E.computeRoute(bruxelles, { lat: 46.2, lng: 6.15 }, { valhallaUrl: "https://api.test" }, f)).rejects.toThrow(/même pays/);
+      expect(f.calls).toHaveLength(1);
     });
 
     test("trajet à cheval sur la frontière : refusé sans appel réseau ; en France rien ne change", async () => {
       const f = fakeFetch(valhalla);
-      await expect(E.computeRoute({ lat: 45.37, lng: 4.2 }, bruxelles, { valhallaUrl: "https://api.test/valhalla/route" }, f)).rejects.toThrow(/Aucun itinéraire/);
+      await expect(E.computeRoute({ lat: 45.37, lng: 4.2 }, bruxelles, { valhallaUrl: "https://api.test" }, f)).rejects.toThrow(/Aucun itinéraire/);
       expect(f.calls).toHaveLength(0);
       const g = fakeFetch({ features: [{ geometry: { coordinates: [[4.2, 45.37, 1], [4.203, 45.371, 1]] }, properties: { "track-length": "320", voicehints: [] } }] });
-      await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", valhallaUrl: "https://api.test/valhalla/route" }, g);
+      await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", valhallaUrl: "https://api.test" }, g);
       expect(g.calls[0].url).toContain("/brouter?");
+    });
+  });
+
+  describe("hors de France : pays servis et recherche d'adresse Photon", () => {
+    const photon = { features: [{ geometry: { coordinates: [4.3525, 50.8467] },
+      properties: { osm_id: 42, name: "Manneken-Pis", street: "Rue de l'Étuve", housenumber: "1", postcode: "1000", city: "Bruxelles", country: "Belgique", countrycode: "BE" } }] };
+    const bxl = { lat: 50.85, lng: 4.35 };
+    const opts = { photonUrl: "https://api.test", near: bxl };
+
+    test("paysServi : Bruxelles, Luxembourg, Genève oui ; Paris, Aurec et le vide non", () => {
+      expect(E.paysServi(bxl).code).toBe("be");
+      expect(E.paysServi({ lat: 49.61, lng: 6.13 }).code).toBe("lu");
+      expect(E.paysServi({ lat: 46.2, lng: 6.15 }).code).toBe("ch");
+      expect(E.paysServi({ lat: 48.85, lng: 2.35 })).toBeNull();
+      expect(E.paysServi({ lat: 45.37, lng: 4.2 })).toBeNull();
+      expect(E.paysServi(null)).toBeNull();
+    });
+
+    test("recherche en Belgique : notre Photon (biais sur la position), jamais l'IGN", async () => {
+      const f = fakeFetch(photon);
+      const r = await E.geocodeAddress("manneken", opts, f);
+      expect(f.calls).toHaveLength(1);
+      expect(f.calls[0].url).toMatch(/^https:\/\/api\.test\/photon\/be\/api\?q=manneken&limit=5&lang=fr&lat=50\.85&lon=4\.35$/);
+      expect(r[0]).toMatchObject({ lat: 50.8467, lng: 4.3525, label: "Manneken-Pis, Rue de l'Étuve 1, 1000 Bruxelles, Belgique", placeId: "42" });
+      const s = await E.completeAddress("manneken", opts, fakeFetch(photon));
+      expect(s).toEqual([{ label: r[0].label, lat: 50.8467, lng: 4.3525 }]);
+    });
+
+    test("adresse la plus proche en Belgique : /photon/reverse", async () => {
+      const f = fakeFetch(photon);
+      const r = await E.reverseGeocode(bxl, f, { photonUrl: "https://api.test" });
+      expect(f.calls[0].url).toMatch(/^https:\/\/api\.test\/photon\/be\/reverse\?lat=50\.85&lon=4\.35&limit=1&lang=fr$/);
+      expect(r).toHaveLength(1);
+    });
+
+    test("en France ou sans photonUrl : l'IGN comme avant", async () => {
+      for (const o of [{ photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } }, { near: bxl }, { photonUrl: "https://api.test", near: { lat: 48.85, lng: 2.35 } }]) {
+        const f = fakeFetch({ features: [] });
+        await E.geocodeAddress("rue de la paix", o, f);
+        expect(f.calls[0].url).toContain("data.geopf.fr/geocodage/search");
+      }
     });
   });
 

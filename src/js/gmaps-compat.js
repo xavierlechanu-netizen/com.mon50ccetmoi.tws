@@ -24,11 +24,44 @@ import {
   completeAddress,
   findNearbyGarages,
   IGN_TILES,
+  PAYS_SERVIS,
 } from "./map-engine.js";
 
 const IGN_ATTRIBUTION =
   '&copy; <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> · ' +
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+// Recherche d'adresse hors de France : notre Photon (map-engine.js choisit selon la position).
+const photonUrl = () => window.CONFIG?.SOVEREIGN?.PHOTON_URL || null;
+
+/**
+ * Fond de carte OpenStreetMap (tuiles Protomaps hébergées chez nous) par-dessus l'IGN, pays par pays,
+ * chargé seulement quand la carte montre ce pays : la bibliothèque (~250 Ko) ne pèse pas en France.
+ */
+function fondHorsFrance(m) {
+  const base = window.CONFIG?.SOVEREIGN?.TUILES_URL;
+  if (!base) return;
+  const L = Lf();
+  const actifs = new Set();
+  const verifier = () => {
+    const vue = m.getBounds();
+    for (const p of PAYS_SERVIS) {
+      if (actifs.has(p.code) || !vue.intersects(L.latLngBounds([p.bbox[0], p.bbox[1]], [p.bbox[2], p.bbox[3]]))) continue;
+      actifs.add(p.code);
+      import("protomaps-leaflet").then((P) => {
+        P.leafletLayer({
+          url: `${base}/${p.tuiles}`,
+          flavor: "light",
+          lang: "fr",
+          bounds: L.latLngBounds([p.bbox[0], p.bbox[1]], [p.bbox[2], p.bbox[3]]),
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Protomaps',
+        }).addTo(m);
+      }).catch((e) => { actifs.delete(p.code); console.warn("[Carte] Fond '" + p.nom + "' indisponible :", e.message); });
+    }
+  };
+  m.on("moveend", verifier);
+  verifier();
+}
 
 function Lf() {
   if (typeof window === "undefined" || !window.L) throw new Error("Leaflet n'est pas chargé");
@@ -199,6 +232,7 @@ function createMap(el, opts = {}) {
   });
   m.attributionControl.setPrefix(false);
   L.tileLayer(IGN_TILES, { maxZoom: 19, maxNativeZoom: 19, attribution: IGN_ATTRIBUTION, crossOrigin: true }).addTo(m);
+  fondHorsFrance(m);
   if (Array.isArray(opts.styles) && opts.styles.length > 0) el.classList.add("gmc-dark");
 
   const proto = L.Map.prototype;
@@ -543,8 +577,8 @@ class Geocoder {
   geocode(request = {}, callback) {
     const near = window.currentPosition || null;
     const job = request.location || request.latLng
-      ? reverseGeocode(request.location || request.latLng)
-      : geocodeAddress(request.address || "", { near });
+      ? reverseGeocode(request.location || request.latLng, undefined, { photonUrl: photonUrl() })
+      : geocodeAddress(request.address || "", { near, photonUrl: photonUrl() });
     const p = job.then(
       (places) => {
         const results = places.map(placeToGeocoderResult);
@@ -603,7 +637,7 @@ function toDirectionsResult(route, request) {
 
 async function resolvePoint(p) {
   if (typeof p === "string") {
-    const found = await geocodeAddress(p, { near: window.currentPosition });
+    const found = await geocodeAddress(p, { near: window.currentPosition, photonUrl: photonUrl() });
     if (!found.length) throw new Error("Adresse introuvable");
     return { lat: found[0].lat, lng: found[0].lng };
   }
@@ -705,7 +739,7 @@ class Autocomplete {
       timer = setTimeout(async () => {
         const mine = ++seq;
         try {
-          const items = await completeAddress(text, { near: window.currentPosition });
+          const items = await completeAddress(text, { near: window.currentPosition, photonUrl: photonUrl() });
           if (mine === seq) this._show(items);
         } catch (e) {
           console.warn("[Carte] Suggestions IGN indisponibles :", e.message);
@@ -800,7 +834,7 @@ class PlacesService {
     );
   }
   textSearch(request = {}, callback) {
-    geocodeAddress(request.query || "", { near: request.location }).then(
+    geocodeAddress(request.query || "", { near: request.location, photonUrl: photonUrl() }).then(
       (places) => callback(places.map(placeToGeocoderResult), places.length ? PlacesServiceStatus.OK : PlacesServiceStatus.ZERO_RESULTS),
       () => callback([], PlacesServiceStatus.UNKNOWN_ERROR),
     );

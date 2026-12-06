@@ -33,16 +33,43 @@
 		reverse_proxy brouter:17777
 	}
 
-	# Itinéraires hors de France (Valhalla) : lecture seule, seul point d'entrée /valhalla/route.
+	# Itinéraires hors de France (Valhalla) : lecture seule, seul point d'entrée /valhalla/<pays>/route.
 	@valhalla {
-		path /valhalla/route
+		path_regexp valhalla ^/valhalla/(be|lu|ch)/route$
 		method GET
 	}
 	handle @valhalla {
 		# RGPD : pas de journal (l'adresse demandée contient départ et arrivée)
 		log_skip
-		uri strip_prefix /valhalla
-		reverse_proxy valhalla:8002
+		rewrite * /route
+		reverse_proxy valhalla-{re.valhalla.1}:8002
+	}
+
+	# Fond de carte hors de France : fichier PMTiles (belgique.pmtiles) lu par morceaux (Range) par le navigateur.
+	@tuiles path /tuiles/*
+	handle @tuiles {
+		# RGPD : les tuiles demandées disent où se trouve l'utilisateur
+		log_skip
+		header Access-Control-Allow-Origin "https://mon50ccetmoi.com"
+		header Access-Control-Allow-Headers "Range, If-Match"
+		header Access-Control-Expose-Headers "ETag, Content-Range, Content-Length"
+		uri strip_prefix /tuiles
+		root * /srv/tuiles
+		file_server
+	}
+
+	# Recherche d'adresse hors de France (Photon) : lecture seule, seulement /photon/<pays>/api et /photon/<pays>/reverse.
+	@photon {
+		path_regexp photon ^/photon/(be|lu|ch)/(api|reverse)$
+		method GET
+	}
+	handle @photon {
+		# RGPD : ce qu'on cherche et où on se trouve ne sont pas journalisés
+		log_skip
+		rewrite * /{re.photon.2}
+		reverse_proxy photon-{re.photon.1}:2322 {
+			header_down Access-Control-Allow-Origin "https://mon50ccetmoi.com"
+		}
 	}
 
 	# Caddy remplace X-Forwarded-For par l'adresse réelle du client :

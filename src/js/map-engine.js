@@ -348,6 +348,47 @@ export function enFrance(p) {
   });
 }
 
+// Pays servis par nos propres serveurs (Valhalla, tuiles, Photon). bbox [sud, ouest, nord, est].
+// photon : chemin Caddy du Photon de ce pays (un Photon par pays, null tant que son index n'est pas en ligne).
+// shortcut: rectangles (le Luxembourg passe avant la Belgique qui le recouvre), la Belgique recouvre un peu la France, le Luxembourg l'Allemagne ; sans conséquence pour choisir un fond de carte.
+export const PAYS_SERVIS = [
+  { code: "lu", nom: "Luxembourg", bbox: [49.4, 5.7, 50.2, 6.55], tuiles: "luxembourg.pmtiles", photon: "photon/lu", valhalla: "valhalla/lu" },
+  { code: "be", nom: "Belgique", bbox: [49.45, 2.5, 51.55, 6.45], tuiles: "belgique.pmtiles", photon: "photon/be", valhalla: "valhalla/be" },
+  { code: "ch", nom: "Suisse", bbox: [45.8, 5.9, 47.9, 10.5], tuiles: "suisse.pmtiles", photon: "photon/ch", valhalla: "valhalla/ch" },
+];
+
+/** Pays servi par nos serveurs où se trouve ce point (hors de France), sinon null. */
+export function paysServi(p) {
+  if (!p || enFrance(p)) return null;
+  return PAYS_SERVIS.find((x) => p.lat >= x.bbox[0] && p.lat <= x.bbox[2] && p.lng >= x.bbox[1] && p.lng <= x.bbox[3]) || null;
+}
+
+function photonToPlace(f) {
+  const [lng, lat] = f.geometry.coordinates;
+  const p = f.properties || {};
+  const rue = [p.street, p.housenumber].filter(Boolean).join(" ");
+  const ville = [p.postcode, p.city].filter(Boolean).join(" ");
+  const label = [p.name && p.name !== p.street ? p.name : "", rue, ville, p.country].filter(Boolean).join(", ");
+  const components = [];
+  if (p.housenumber) components.push({ long_name: p.housenumber, short_name: p.housenumber, types: ["street_number"] });
+  if (p.street || p.name) components.push({ long_name: p.street || p.name, short_name: p.street || p.name, types: ["route"] });
+  if (p.city) components.push({ long_name: p.city, short_name: p.city, types: ["locality", "political"] });
+  if (p.postcode) components.push({ long_name: p.postcode, short_name: p.postcode, types: ["postal_code"] });
+  if (p.country) components.push({ long_name: p.country, short_name: p.countrycode || p.country, types: ["country", "political"] });
+  return { lat, lng, label, name: p.name || label, placeId: String(p.osm_id || `${lat},${lng}`), type: p.type || "", addressComponents: components };
+}
+
+/** Recherche (ou adresse la plus proche si `reverse`) chez notre Photon, si `near` est dans un pays qu'il sert. Sinon null. */
+async function photonSearch(opts, params, reverse, fetchFn) {
+  const near = readLatLng(opts.near);
+  const pays = paysServi(near);
+  if (!opts.photonUrl || !pays || !pays.photon) return null;
+  params.set("lang", "fr");
+  if (!reverse) { params.set("lat", String(near.lat)); params.set("lon", String(near.lng)); }
+  const data = await getJson(fetchFn, `${opts.photonUrl}/${pays.photon}/${reverse ? "reverse" : "api"}?${params}`);
+  return (data.features || []).map(photonToPlace);
+}
+
 // Types de manœuvre Valhalla → format Google. Les autres (départ, arrivée, tout droit…) : « straight ».
 const VALHALLA_MANEUVER = {
   9: "turn-slight-right", 10: "turn-right", 11: "turn-sharp-right", 12: "uturn-right",
@@ -411,9 +452,10 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
   if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {
-    // Hors de France : Valhalla seul. Un trajet qui passe la frontière n'est servi par aucun de nos moteurs.
-    if (enFrance(o) || enFrance(d)) throw new Error("Aucun itinéraire : trajet à cheval sur la frontière, pas encore possible");
-    return computeValhallaRoute(o, d, opts, fetchFn);
+    // Hors de France : le Valhalla du pays, seul. Un trajet qui passe une frontière n'est servi par aucun de nos moteurs.
+    const pays = paysServi(o);
+    if (!pays || paysServi(d) !== pays) throw new Error("Aucun itinéraire : hors de France, seuls les trajets dans un même pays (Belgique, Luxembourg, Suisse) sont possibles");
+    return computeValhallaRoute(o, d, { ...opts, valhallaUrl: `${opts.valhallaUrl}/${pays.valhalla}/route` }, fetchFn);
   }
   if (mode === "DRIVING" && opts.brouterUrl) {
     try {
@@ -478,6 +520,8 @@ function featureToPlace(f) {
 export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetch) {
   const q = String(query || "").trim();
   if (q.length < 3) return [];
+  const ailleurs = await photonSearch(opts, new URLSearchParams({ q, limit: String(opts.limit || 5) }), false, fetchFn);
+  if (ailleurs) return ailleurs;
   const params = new URLSearchParams({ q, limit: String(opts.limit || 5) });
   const near = readLatLng(opts.near);
   if (near) {
@@ -492,9 +536,11 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
 }
 
 /** Adresse la plus proche d'un point. */
-export async function reverseGeocode(point, fetchFn = globalThis.fetch) {
+export async function reverseGeocode(point, fetchFn = globalThis.fetch, opts = {}) {
   const p = readLatLng(point);
   if (!p) return [];
+  const ailleurs = await photonSearch({ ...opts, near: p }, new URLSearchParams({ lat: String(p.lat), lon: String(p.lng), limit: "1" }), true, fetchFn);
+  if (ailleurs) return ailleurs;
   const params = new URLSearchParams({ lat: String(p.lat), lon: String(p.lng), limit: "1" });
   const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/reverse?${params}`);
   return (data.features || []).map(featureToPlace);
@@ -504,6 +550,8 @@ export async function reverseGeocode(point, fetchFn = globalThis.fetch) {
 export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetch) {
   const t = String(text || "").trim();
   if (t.length < 3) return [];
+  const ailleurs = await photonSearch(opts, new URLSearchParams({ q: t, limit: String(opts.limit || 6) }), false, fetchFn);
+  if (ailleurs) return ailleurs.map((x) => ({ label: x.label, lat: x.lat, lng: x.lng }));
   const params = new URLSearchParams({
     text: t,
     type: "StreetAddress,PositionOfInterest",

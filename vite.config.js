@@ -89,6 +89,8 @@ export default defineConfig({
             if (id.includes('localforage')) {
               return 'vendor-storage';
             }
+            // Fond de carte hors de France : chargé à la demande (import dynamique), pas avec l'appli
+            if (/protomaps-leaflet|pmtiles|fflate|@mapbox|pbf/.test(id)) return 'vendor-cartes';
             return 'vendor-libs';
           }
         }

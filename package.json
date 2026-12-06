@@ -43,7 +43,8 @@
     "firebase": "^12.19.0",
     "geofire-common": "^6.0.0",
     "leaflet": "^1.9.4",
-    "localforage": "^1.10.0"
+    "localforage": "^1.10.0",
+    "protomaps-leaflet": "^5.1.0"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.6",

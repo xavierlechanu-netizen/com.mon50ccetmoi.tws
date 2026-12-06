@@ -154,21 +154,54 @@ services:
     networks:
       - frontend
 
-  # Itinéraires hors de France (Valhalla, motor_scooter : autoroutes interdites). Tuiles faites par
-  # deploy/valhalla-tuiles.sh (Belgique, Luxembourg, Suisse). Aucun port publié : Caddy ne transmet que GET /valhalla/route.
-  # RGPD : la sortie standard (qui journalise les trajets) est jetée.
-  valhalla:
+  # Itinéraires hors de France : un Valhalla par pays (Belgique, Luxembourg, Suisse), costing motor_scooter (autoroutes
+  # interdites). Tuiles faites par deploy/valhalla-tuiles.sh dans /srv/mon50cc/valhalla/<pays>. Aucun port publié :
+  # Caddy ne transmet que GET /valhalla/<pays>/route. RGPD : la sortie standard (qui journalise les trajets) est jetée.
+  valhalla-be: &valhalla
     logging: *journaux
     image: ghcr.io/valhalla/valhalla:3.6.0
     restart: unless-stopped
     entrypoint: ["sh", "-c", "exec valhalla_service /data/valhalla.json 2 > /dev/null"]
-    mem_limit: 768m
-    memswap_limit: 768m
+    mem_limit: 512m
+    memswap_limit: 512m
     cpus: 1
     volumes:
-      - ${VALHALLA_DIR:-/srv/mon50cc/valhalla}:/data:ro
+      - ${VALHALLA_DIR:-/srv/mon50cc/valhalla}/be:/data:ro
     networks:
       - frontend
+  valhalla-lu:
+    <<: *valhalla
+    volumes:
+      - ${VALHALLA_DIR:-/srv/mon50cc/valhalla}/lu:/data:ro
+  valhalla-ch:
+    <<: *valhalla
+    volumes:
+      - ${VALHALLA_DIR:-/srv/mon50cc/valhalla}/ch:/data:ro
+
+  # Recherche d'adresse hors de France : un Photon par pays (Belgique, Luxembourg, Suisse), index installés par
+  # deploy/photon-index.sh dans /srv/mon50cc/photon/<pays>. Aucun port publié : Caddy ne transmet que
+  # GET /photon/<pays>/api et /photon/<pays>/reverse. Environ 450 Mo chacun en marche.
+  photon-be: &photon
+    logging: *journaux
+    build:
+      context: ..
+      dockerfile: sovereign-core/photon/Dockerfile
+    restart: unless-stopped
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    cpus: 1
+    volumes:
+      - ${PHOTON_DIR:-/srv/mon50cc/photon}/be:/photon
+    networks:
+      - frontend
+  photon-lu:
+    <<: *photon
+    volumes:
+      - ${PHOTON_DIR:-/srv/mon50cc/photon}/lu:/photon
+  photon-ch:
+    <<: *photon
+    volumes:
+      - ${PHOTON_DIR:-/srv/mon50cc/photon}/ch:/photon
 
   caddy:
     logging: *journaux
@@ -188,6 +221,8 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Fichiers du site, publiés par deploy/publish-site.sh (hors du dépôt git)
       - ${SITE_ROOT:-/srv/mon50cc/site}:/srv/site:ro
+      # Tuiles de carte hors de France (PMTiles), faites par deploy/tuiles-belgique.sh
+      - ${TUILES_DIR:-/srv/mon50cc/tuiles}:/srv/tuiles:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:

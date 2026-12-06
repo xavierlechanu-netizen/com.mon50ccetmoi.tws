@@ -30,7 +30,10 @@ export const CONFIG = {
     // Choisi contre Valhalla le 02/12/2026 (20 trajets : -24 % de montée contre -12 %). null : IGN seul.
     BROUTER_URL: import.meta.env?.VITE_BROUTER_URL || "https://api.mon50ccetmoi.com/brouter",
     // Hors de France (Belgique, Luxembourg, Suisse) : Valhalla sur le VPS, autoroutes interdites, sans repli. null : IGN seul.
-    VALHALLA_URL: import.meta.env?.VITE_VALHALLA_URL || "https://api.mon50ccetmoi.com/valhalla/route",
+    VALHALLA_URL: import.meta.env?.VITE_VALHALLA_URL || "https://api.mon50ccetmoi.com",
+    // Fond de carte (tuiles PMTiles) et recherche d'adresse (Photon) hors de France : sovereign-core/deploy/Caddyfile
+    TUILES_URL: import.meta.env?.VITE_TUILES_URL || "https://api.mon50ccetmoi.com/tuiles",
+    PHOTON_URL: import.meta.env?.VITE_PHOTON_URL || "https://api.mon50ccetmoi.com",
   },
 
   // Interrupteur du déménagement (phase A, 18/11/2026 ; mode d'emploi : backend-mode.js).
