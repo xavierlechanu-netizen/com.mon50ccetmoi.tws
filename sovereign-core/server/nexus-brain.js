@@ -186,7 +186,7 @@ function createLlmClient({ url, model, timeoutMs = 120000, fetchImpl = fetch }) 
                 const res = await fetchImpl(`${base}/api/chat`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ model, stream: false, keep_alive: "10m", messages,
+                    body: JSON.stringify({ model, stream: false, keep_alive: "2m", messages,
                         options: { num_predict: maxTokens, temperature: 0.3, num_ctx: 3072 } }),
                     signal: controller.signal,
                 });

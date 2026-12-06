@@ -129,7 +129,7 @@ services:
     environment:
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_MAX_LOADED_MODELS: "1"
-      OLLAMA_KEEP_ALIVE: "10m"
+      OLLAMA_KEEP_ALIVE: "2m"
     volumes:
       - nexus_ia:/root/.ollama
     # « backend » : joignable par l'API ; « frontend » : téléchargement du modèle.
