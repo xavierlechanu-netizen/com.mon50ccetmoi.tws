@@ -20,6 +20,8 @@
 "use strict";
 
 const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu plus tard.";
+// Mistral est coupé chaque nuit de 0 h à 4 h UTC (cron /etc/cron.d/mon50cc-nuit, deploy/install.sh).
+const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin), pour votre sécurité : reposez-vous. Réessayez ce matin.";
 const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
     "En cas de blessure ou de danger, appelez le 112.";
 const REPLY_LAW_UNKNOWN = "Je ne réponds aux questions de loi qu'avec les textes officiels (Légifrance), " +
@@ -211,8 +213,9 @@ function llmFromEnv(env = process.env) {
 /**
  * @param {{store: object, llm: object|null, verifier?: object, log?: object}} deps
  */
-function createNexusBrain({ store, llm, verifier = null, log = console }) {
+function createNexusBrain({ store, llm, verifier = null, log = console, now = () => new Date() }) {
     let busy = false;
+    const absent = () => (now().getUTCHours() < 4 ? REPLY_NIGHT : REPLY_LATER);
 
     return {
         get llmConfigured() {
@@ -242,7 +245,7 @@ function createNexusBrain({ store, llm, verifier = null, log = console }) {
             if (isLawQuestion(text)) return { source: "loi", reply: REPLY_LAW_UNKNOWN, action: "LAWYER" };
 
             // 4. Mistral 7B, une question à la fois (le VPS n'a pas de carte graphique)
-            if (!llm || busy) return { source: "indisponible", reply: REPLY_LATER, action: "CHAT" };
+            if (!llm || busy) return { source: "indisponible", reply: !llm ? absent() : REPLY_LATER, action: "CHAT" };
             busy = true;
             let reply;
             try {
@@ -252,7 +255,7 @@ function createNexusBrain({ store, llm, verifier = null, log = console }) {
                 ], { maxTokens: driving ? 120 : 350 });
             } catch (e) {
                 log.warn("[Nexus] Mistral indisponible :", e.message);
-                return { source: "indisponible", reply: REPLY_LATER, action: "CHAT" };
+                return { source: "indisponible", reply: absent(), action: "CHAT" };
             } finally {
                 busy = false;
             }
@@ -291,6 +294,6 @@ function createNexusBrain({ store, llm, verifier = null, log = console }) {
 
 module.exports = {
     createNexusBrain, createLlmClient, llmFromEnv, isEmergency, isLawQuestion, normalizeQuestion,
-    sanitizeForNotebook, systemPrompt, bestLearnedMatch, VALIDATED, EMERGENCY_PATTERNS, REPLY_LATER,
+    sanitizeForNotebook, systemPrompt, bestLearnedMatch, VALIDATED, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_NIGHT,
     REPLY_EMERGENCY, REPLY_LAW_UNKNOWN,
 };

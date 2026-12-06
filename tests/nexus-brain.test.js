@@ -120,10 +120,14 @@ describe("Serveur : réponses apprises, loi, Mistral, « réessayez plus tard »
 
   test("Mistral absent, en erreur ou occupé : « Réessayez un peu plus tard », jamais d'invention", async () => {
     const store = createMemoryStore();
-    expect((await B.createNexusBrain({ store, llm: null }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_LATER);
+    expect((await B.createNexusBrain({ store, llm: null, now: () => new Date("2026-12-06T12:00:00Z") }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_LATER);
     const broken = { chat: jest.fn(async () => { throw new Error("timeout"); }) };
     const quiet = { warn: () => {} };
-    expect((await B.createNexusBrain({ store, llm: broken, log: quiet }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_LATER);
+    expect((await B.createNexusBrain({ store, llm: broken, log: quiet, now: () => new Date("2026-12-06T12:00:00Z") }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_LATER);
+    // La nuit (0 h à 4 h UTC), Mistral est coupé exprès : le message le dit
+    const nuit = { now: () => new Date("2026-12-06T02:00:00Z") };
+    expect((await B.createNexusBrain({ store, llm: null, ...nuit }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_NIGHT);
+    expect((await B.createNexusBrain({ store, llm: broken, log: quiet, ...nuit }).ask({ question: "Une astuce ?" })).reply).toBe(B.REPLY_NIGHT);
 
     let release;
     const slow = { chat: jest.fn(() => new Promise((r) => { release = () => r("ok"); })) };
