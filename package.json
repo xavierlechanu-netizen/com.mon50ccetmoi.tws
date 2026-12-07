@@ -36,7 +36,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.3",
+    "@capacitor/android": "^9.0.0",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "cheerio": "^1.2.0",
