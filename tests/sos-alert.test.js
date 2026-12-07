@@ -10,7 +10,7 @@ const SRC = path.join(__dirname, "../src/js");
 const code = fs.readFileSync(path.join(SRC, "sos-alert.js"), "utf8").replace(/^export /gm, "");
 // Même méthode que les autres tests du projet pour charger un module ES sans transpilation
 // eslint-disable-next-line no-new-func
-const M = new Function(`${code}; return { isFallImpact, mapLink, sosText, cleanNumbers, invalidContacts, smsHref, getSosPosition, sendSosAuto };`)();
+const M = new Function(`${code}; return { isFallImpact, mapLink, sosText, cleanNumbers, invalidContacts, hasBelgianContact, smsHref, getSosPosition, sendSosAuto };`)();
 
 const POS = { lat: 50.6292, lng: 3.0573, accuracy: 12 };
 
@@ -118,4 +118,10 @@ describe("Plus de fausses promesses dans l'appli", () => {
 test("contacts : seuls les mobiles français passent, les champs vides sont ignorés", () => {
   expect(M.invalidContacts(["06 72 00 00 00", "+33 7 12 34 56 78", ""])).toEqual([]);
   expect(M.invalidContacts(["067200000", "0412345678"])).toEqual(["067200000", "0412345678"]);
+});
+
+test("contact belge repéré, quelle que soit l'écriture", () => {
+  expect(M.hasBelgianContact(["06 72 00 00 00", "+32 470 12 34 56"])).toBe(true);
+  expect(M.hasBelgianContact(["0032470123456"])).toBe(true);
+  expect(M.hasBelgianContact(["0672000000", "+33672000032", ""])).toBe(false);
 });

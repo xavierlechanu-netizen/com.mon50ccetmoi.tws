@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, sendSosAuto, smsHref, sosText } from './sos-alert.js';
+import { getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
 // --- SYSTEM STARTUP ---
@@ -361,8 +361,12 @@ window.executeAngeGardienProtocol = async function () {
     : null;
 
   let message;
-  if (auto.sent > 0) {
-    message = `${auto.sent} ange(s) gardien(s) prévenu(s) par SMS, avec votre position.`;
+  if (auto.sent > 0 && hasBelgianContact(contacts)) {
+    // Jamais « prévenus » : le bouton SMS du téléphone reste proposé
+    message = `${auto.sent} SMS envoyé(s). ${AVIS_BELGIQUE}`;
+    if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms] });
+  } else if (auto.sent > 0) {
+    message =`${auto.sent} ange(s) gardien(s) prévenu(s) par SMS, avec votre position.`;
     if (div) renderSosScreen(div, { title: "ANGES GARDIENS PRÉVENUS", color: "#00ff88", text: message, buttons: [appel] });
   } else {
     message = contacts.length > 0
@@ -393,7 +397,9 @@ window.saveGuardianContacts = function () {
 
 ` : "";
   alert(
-    relire + (isSovereignSosReady()
+    relire + (hasBelgianContact([c1, c2])
+      ? `Contacts Ange Gardien sauvegardés. ⚠️ ${AVIS_BELGIQUE}`
+      : isSovereignSosReady()
       ? "Contacts Ange Gardien sauvegardés ! En cas de chute ou SOS, ils recevront automatiquement un SMS avec votre position."
       : "Contacts Ange Gardien sauvegardés. L'envoi automatique des SMS n'est pas encore activé sur ce téléphone : en cas de chute ou SOS, l'appli vous proposera d'appeler le 112 et de leur envoyer votre position par SMS."),
   );

@@ -69,6 +69,13 @@ export function invalidContacts(list) {
     .filter((n) => n && !/^(?:(?:0|\+33|0033)[67]\d{8}|(?:\+32|0032)0?4[5-9]\d{7})$/.test(n.replace(/[\s.\-()]/g, "")));
 }
 
+// SOS du 06/12/2026 vers un mobile belge : accepté par OVHcloud, jamais reçu. À retirer quand la réception est prouvée.
+export const AVIS_BELGIQUE = "La réception des SMS en Belgique n'est pas garantie pour le moment. Envoyez aussi l'alerte depuis votre téléphone et appelez le 112.";
+
+export function hasBelgianContact(list) {
+  return (list || []).some((n) => /^(\+32|0032)/.test(String(n || "").replace(/[\s.\-()]/g, "")));
+}
+
 /** Lien qui ouvre l'application SMS pré-remplie (syntaxe iPhone ou Android). */
 export function smsHref(numbers, text, userAgent = "") {
   const body = encodeURIComponent(text);
