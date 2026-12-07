@@ -396,6 +396,11 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             return { ...unit };
         },
 
+        async findTelemetrySession(uid, merkleRootHex) {
+            const s = sessions.find((x) => x.uid === uid && x.merkleRootHex === merkleRootHex);
+            return s ? { ...s } : null;
+        },
+
         async insertTelemetrySession(rec) {
             const session = { ...rec };
             sessions.push(session);

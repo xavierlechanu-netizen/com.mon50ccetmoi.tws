@@ -29,6 +29,7 @@ export const EFFACEMENT_TEXTES = {
     "soins sous 30 jours au plus. Vous n'avez rien d'autre à faire.\n\n" +
     "Seules les preuves d'accident déjà scellées par la Boîte Noire restent gardées 5 ans, sans plus rien " +
     "qui mène à vous.",
+  motDePasse: "Mot de passe incorrect. Rien n'a été effacé.",
   sansSession:
     "Pour supprimer votre compte tout de suite, reconnectez-vous avec votre email et votre mot de passe, " +
     "puis revenez ici (Sécurité & RGPD).\n\n" +
@@ -56,21 +57,22 @@ export function createEffacementCompte({ sovereign, firebaseAuth = null, log = c
 
     /**
      * Efface le compte sur le serveur du VPS.
-     * @returns {Promise<{statut: "efface"} | {statut: "sans-session"} | {statut: "erreur", erreur: Error}>}
+     * @returns {Promise<{statut: "efface"} | {statut: "mot-de-passe"} | {statut: "sans-session"} | {statut: "erreur", erreur: Error}>}
      *   efface : fait (ce téléphone est déconnecté partout) ;
      *   sans-session : pas de session valable sur le serveur, il faut se reconnecter ;
      *   erreur : serveur injoignable ou en panne, RIEN n'a été effacé.
      */
-    async effacer() {
+    async effacer(motDePasse) {
       if (!possible()) return { statut: "sans-session" };
       try {
-        await sovereign.client.deleteMyAccountRgpd();
+        await sovereign.client.deleteMyAccountRgpd(motDePasse);
       } catch (e) {
         if (e && e.status === 401) {
           // Session refusée (expirée, compte déjà effacé ou banni) : elle ne sert plus à rien
           sovereign.forget();
           return { statut: "sans-session" };
         }
+        if (e && e.status === 403) return { statut: "mot-de-passe" };
         return { statut: "erreur", erreur: e };
       }
       sovereign.forget();

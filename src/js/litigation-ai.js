@@ -441,7 +441,7 @@ window.LitigationAI = {
                     ${
                       proposal.type === "EXPERT_COMPLET"
                         ? `
-                    <button class="btn-litigation-start" data-action="if(window.CertifiedCamera) window.CertifiedCamera.open('${escapeHtml(caseCode)}'); else alert('Module de caméra non disponible');" style="background:#ffb703; color:#000; margin-bottom:10px;">
+                    <button class="btn-litigation-start" data-action="window.CertifiedCamera.open('${escapeHtml(caseCode)}')" style="background:#ffb703; color:#000; margin-bottom:10px;">
                         <i class="fa-solid fa-camera"></i>
                         Ajouter Preuve Photo (Horodatée)
                     </button>

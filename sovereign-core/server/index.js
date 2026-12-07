@@ -33,7 +33,7 @@ const { StoreError } = require("./store-errors");
 const { RESET_TOKEN_RE, hashResetToken, newPasswordError, issuedBeforePasswordChange } = require("./password-reset");
 const { smsClientFromEnv, normalizeMobile } = require("./sms-ovh");
 const { vigilanceServiceFromEnv } = require("./meteo-vigilance");
-const { AUDIT_ACTIONS, verifyAuditChain } = require("./audit-log");
+const { AUDIT_ACTIONS, verifyAuditLog } = require("./audit-log");
 const { revolutClientFromEnv } = require("./revolut-merchant");
 const { createPaymentsService, openProductsFromEnv, PaymentError } = require("./payments");
 const { createGaragesService, GarageError } = require("./garages");
@@ -227,6 +227,10 @@ function createSovereignApp(options = {}) {
     const vigilance = options.vigilance || vigilanceServiceFromEnv();
 
     // Limitation des tentatives d'authentification (anti force brute, OWASP ASVS v5.0.0-6.3)
+    // Envois de la Boîte Noire : rares (un par accident), et chaque scellé coûte 5 ans de stockage
+    const uploadLimit = { maxAttempts: 20, windowMs: 3600 * 1000, hits: new Map() };
+    // shortcut: verrou en mémoire (un seul processus API) ; index unique en base s'il y en a plusieurs
+    const sealing = new Set();
     const authLimit = {
         maxAttempts: options.authMaxAttempts || 10,
         windowMs: options.authWindowMs || 15 * 60 * 1000,
@@ -586,6 +590,8 @@ function createSovereignApp(options = {}) {
                 ecdsaSignature
             } = body;
 
+            if (isRateLimited(authUser.uid, uploadLimit)) return rejectTooManyAttempts(res);
+
             // Un jeton encore valide d'un compte anonymisé (RGPD) ne doit plus rien déposer
             if (!(await store.findUserById(authUser.uid))) {
                 res.statusCode = 401;
@@ -672,35 +678,54 @@ function createSovereignApp(options = {}) {
             }
             const finalFrames = payloads;
 
-            const evidenceReceipt = await wormVault.sealTelemetryEvidence(authUser.uid, {
-                uid: authUser.uid,
-                hardwareId: unit.serial,
-                isCrashReport: Boolean(isCrashReport),
-                impactTimestamp: typeof impactTimestamp === "number" ? impactTimestamp : null,
-                crashWindow,
-                merkleSeedHex: merkleSeedHex.toLowerCase(),
-                merkleRootHex: merkleVerification.finalHashHex,
-                ecdsaSignature,
-                ecdsaPublicKey: unit.ecdsaPublicKey,
-                merkleVerified: true,
-                ecdsaVerified: true,
-                frames: finalFrames
-            });
+            // Même envoi répété (réseau coupé avant la réponse) : même preuve, 201, rien de plus au coffre
+            const existing = await store.findTelemetrySession(authUser.uid, merkleVerification.finalHashHex);
+            if (existing) {
+                res.statusCode = 201;
+                res.end(JSON.stringify({ success: true, duplicate: true, ...existing }));
+                return;
+            }
+            const sealingKey = `${authUser.uid}:${merkleVerification.finalHashHex}`;
+            if (sealing.has(sealingKey)) {
+                res.statusCode = 409;
+                res.end(JSON.stringify({ error: "Cet accident est déjà en cours d'enregistrement : réessayez." }));
+                return;
+            }
+            sealing.add(sealingKey);
+            let sessionRecord;
+            try {
+                const evidenceReceipt = await wormVault.sealTelemetryEvidence(authUser.uid, {
+                    uid: authUser.uid,
+                    hardwareId: unit.serial,
+                    isCrashReport: Boolean(isCrashReport),
+                    impactTimestamp: typeof impactTimestamp === "number" ? impactTimestamp : null,
+                    crashWindow,
+                    merkleSeedHex: merkleSeedHex.toLowerCase(),
+                    merkleRootHex: merkleVerification.finalHashHex,
+                    ecdsaSignature,
+                    ecdsaPublicKey: unit.ecdsaPublicKey,
+                    merkleVerified: true,
+                    ecdsaVerified: true,
+                    frames: finalFrames
+                });
 
-            const sessionRecord = await store.insertTelemetrySession({
-                sessionId: crypto.randomUUID(),
-                uid: authUser.uid,
-                hardwareId: unit.serial,
-                isCrashReport: Boolean(isCrashReport),
-                impactTimestamp: typeof impactTimestamp === "number" ? Math.round(impactTimestamp) : null,
-                frameCount: finalFrames.length,
-                merkleVerified: true,
-                merkleRootHex: merkleVerification.finalHashHex,
-                ecdsaVerified: true,
-                wormStoragePath: evidenceReceipt.storagePath,
-                wormSha256Hex: evidenceReceipt.sha256Hex,
-                sealedAt: evidenceReceipt.sealedAt
-            });
+                sessionRecord = await store.insertTelemetrySession({
+                    sessionId: crypto.randomUUID(),
+                    uid: authUser.uid,
+                    hardwareId: unit.serial,
+                    isCrashReport: Boolean(isCrashReport),
+                    impactTimestamp: typeof impactTimestamp === "number" ? Math.round(impactTimestamp) : null,
+                    frameCount: finalFrames.length,
+                    merkleVerified: true,
+                    merkleRootHex: merkleVerification.finalHashHex,
+                    ecdsaVerified: true,
+                    wormStoragePath: evidenceReceipt.storagePath,
+                    wormSha256Hex: evidenceReceipt.sha256Hex,
+                    sealedAt: evidenceReceipt.sealedAt
+                });
+            } finally {
+                sealing.delete(sealingKey);
+            }
             await audit({ action: AUDIT_ACTIONS.EVIDENCE_SEALED, actorUid: authUser.uid, actorRole: authUser.role,
                 targetType: "telemetry_session", targetId: sessionRecord.sessionId,
                 details: { frames: finalFrames.length, crash: Boolean(isCrashReport), unit: unit.serial } });
@@ -1410,7 +1435,11 @@ function createSovereignApp(options = {}) {
 
             if (req.method === "GET") {
                 const data = await store.exportUserData(user.uid);
-                const ownTrail = await store.listAudit({ subjectUid: user.uid, limit: 1000 });
+                const ownTrail = [];
+                for (let page = null; !page || page.length === 1000;) {
+                    page = await store.listAudit({ subjectUid: user.uid, limit: 1000, afterSeq: ownTrail.at(-1)?.seq || 0 });
+                    ownTrail.push(...page);
+                }
                 await audit({ action: AUDIT_ACTIONS.RGPD_EXPORT, actorUid: user.uid, actorRole: user.role, targetType: "user", targetId: user.uid });
                 res.statusCode = 200;
                 res.setHeader("Content-Disposition", 'attachment; filename="mon50ccetmoi-mes-donnees.json"');
@@ -1501,6 +1530,20 @@ function createSovereignApp(options = {}) {
                 return;
             }
 
+            // Un jeton volé ne suffit pas à effacer un compte. Sans mot de passe seulement dans les 10 minutes
+            // qui suivent l'inscription (annulation d'un pseudo refusé, comptes-core.js)
+            if (!(Date.now() - Date.parse(user.createdAt) < 10 * 60 * 1000)) {
+                if (isRateLimited(`password-check:${user.uid}`)) return rejectTooManyAttempts(res);
+                const current = String(body.currentPassword || "");
+                if (!current || current.length > PASSWORD_MAX_LENGTH || !verifyPassword(current, user.passwordHash)) {
+                    await audit({ action: AUDIT_ACTIONS.RGPD_ERASE, outcome: "denied", actorUid: user.uid, actorRole: user.role,
+                        targetType: "user", targetId: user.uid });
+                    res.statusCode = 403;
+                    res.end(JSON.stringify({ error: "Mot de passe actuel requis pour supprimer le compte." }));
+                    return;
+                }
+            }
+
             await store.anonymizeUser(user.uid);
             await audit({ action: AUDIT_ACTIONS.RGPD_ERASE, actorUid: user.uid, actorRole: user.role, targetType: "user", targetId: user.uid });
             res.statusCode = 200;
@@ -1525,15 +1568,8 @@ function createSovereignApp(options = {}) {
             await audit({ action: AUDIT_ACTIONS.ADMIN_AUDIT_READ, actorUid: authUser.uid, actorRole: authUser.role,
                 targetType: "audit_log", details: { verify: verifyAll } });
             if (verifyAll) {
-                const all = [];
-                for (let after = 0; ;) {
-                    const page = await store.listAudit({ afterSeq: after, limit: 1000 });
-                    all.push(...page);
-                    if (page.length < 1000) break;
-                    after = page[page.length - 1].seq;
-                }
                 res.statusCode = 200;
-                res.end(JSON.stringify(verifyAuditChain(all)));
+                res.end(JSON.stringify(await verifyAuditLog((q) => store.listAudit(q))));
                 return;
             }
             const afterSeq = Math.max(Number(url.searchParams.get("afterSeq")) || 0, 0);
@@ -1620,14 +1656,7 @@ if (require.main === module) {
         }
         try {
             await store.purgeAudit();
-            const all = [];
-            for (let after = 0; ;) {
-                const page = await store.listAudit({ afterSeq: after, limit: 1000 });
-                all.push(...page);
-                if (page.length < 1000) break;
-                after = page[page.length - 1].seq;
-            }
-            const check = verifyAuditChain(all);
+            const check = await verifyAuditLog((q) => store.listAudit(q));
             if (!check.valid) console.error(`[Audit] CHAÎNE ROMPUE à l'entrée ${check.brokenAtSeq} : ${check.reason}`);
             if (check.valid && check.headSeq && check.headSeq > lastSealedSeq) {
                 await wormVault.sealTelemetryEvidence("audit-checkpoints", {

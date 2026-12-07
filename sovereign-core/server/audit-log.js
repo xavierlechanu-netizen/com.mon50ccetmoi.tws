@@ -168,7 +168,21 @@ function verifyAuditChain(entries, { anchorHash } = {}) {
     return { valid: true, count: entries.length, headSeq: prev ? prev.seq : null, headHash: prev ? prev.hash : null };
 }
 
+/** Vérifie tout le journal page par page : il ne fait que grandir, on ne le charge pas en entier. */
+async function verifyAuditLog(listAudit, pageSize = 1000) {
+    let result = { valid: true, count: 0, headSeq: null, headHash: null };
+    for (;;) {
+        const page = await listAudit({ afterSeq: result.headSeq || 0, limit: pageSize });
+        const count = result.count + page.length;
+        if (!page.length) return result;
+        const check = verifyAuditChain(page, { anchorHash: result.headHash });
+        result = { ...check, count };
+        if (!check.valid || page.length < pageSize) return result;
+    }
+}
+
 module.exports = {
+    verifyAuditLog,
     AUDIT_ACTIONS,
     AUDIT_RETENTION_DAYS,
     GENESIS_HASH,

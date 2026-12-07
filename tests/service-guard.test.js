@@ -27,7 +27,7 @@ describe("Interrupteur des services serveur", () => {
     await expect(appel({})).rejects.toThrow(M.MESSAGE_SERVICE_INDISPONIBLE);
     await expect(appel({})).rejects.toMatchObject({ name: "ServiceIndisponibleError", indisponible: true });
 
-    await expect(win.fetch("https://europe-west1-mon50ccetmoi.cloudfunctions.net/getVigilanceMeteo")).rejects.toThrow(/déménageons nos serveurs en France/);
+    await expect(win.fetch("https://europe-west1-mon50ccetmoi.cloudfunctions.net/getVigilanceMeteo")).rejects.toThrow(/pas disponible pour le moment|nos serveurs en France/);
     await expect(win.fetch("https://sendemergencysos-rwdjqtbv2q-ew.a.run.app")).rejects.toThrow(M.ServiceIndisponibleError);
     expect(win.appels).toEqual([]);
   });

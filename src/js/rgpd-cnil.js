@@ -199,11 +199,53 @@ window.closePrivacyPolicy = function () {
 // deleteUserAccount est coupée depuis le 14/11/2026. Sans session sur le serveur : demande par e-mail.
 const effacementCompte = createEffacementCompte({ sovereign: sovereignSession, firebaseAuth: auth });
 
+// Champ masqué (prompt() afficherait le mot de passe). Renvoie null si la personne annule.
+function demanderMotDePasse() {
+  const dialog = document.createElement("dialog");
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const label = document.createElement("label");
+  label.textContent = "Tapez votre mot de passe pour supprimer le compte :";
+  const input = document.createElement("input");
+  input.type = "password";
+  input.autocomplete = "current-password";
+  input.required = true;
+  input.style.cssText = "display:block; width:100%; margin:10px 0; padding:10px; box-sizing:border-box;";
+  const ok = document.createElement("button");
+  ok.value = "ok";
+  ok.textContent = "Supprimer";
+  const annuler = document.createElement("button");
+  annuler.value = "non";
+  annuler.textContent = "Annuler";
+  annuler.formNoValidate = true;
+  label.append(input);
+  form.append(label, ok, " ", annuler);
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "ok" ? input.value : null);
+    });
+  });
+}
+
 window.revokeAndEraseData = async function () {
   if (!confirm(EFFACEMENT_TEXTES.confirmation)) return;
 
   const sujet = "Demande d'effacement de mon compte (RGPD art. 17)";
-  const resultat = await effacementCompte.effacer();
+  let motDePasse;
+  if (effacementCompte.possible()) {
+    motDePasse = await demanderMotDePasse();
+    if (motDePasse === null) return;
+  }
+  const resultat = await effacementCompte.effacer(motDePasse);
+
+  if (resultat.statut === "mot-de-passe") {
+    alert(EFFACEMENT_TEXTES.motDePasse);
+    return;
+  }
 
   if (resultat.statut === "sans-session") {
     if (confirm(EFFACEMENT_TEXTES.sansSession)) window.location.href = rgpdMailto(sujet);

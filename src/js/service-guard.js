@@ -11,7 +11,7 @@
  */
 
 export const MESSAGE_SERVICE_INDISPONIBLE =
-  "Ce service est momentanément indisponible : nous déménageons nos serveurs en France. Réessayez dans quelques jours.";
+  "Ce service n'est pas disponible pour le moment. Il reviendra quand il sera installé sur nos serveurs en France.";
 
 export class ServiceIndisponibleError extends Error {
   constructor(message = MESSAGE_SERVICE_INDISPONIBLE) {

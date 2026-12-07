@@ -26,6 +26,10 @@ window.PitStopSystem = {
     setInterval(() => this.trackFuel(), 30000);
   },
 
+  goTo: function (lat, lng) {
+    window.calculateRouteSansAutoroute(window.currentPosition, { lat, lng });
+  },
+
   listenToPitStops: function () {
     if (typeof firebase === "undefined") return;
 
@@ -71,7 +75,7 @@ window.PitStopSystem = {
                         <h3 style="margin:0;">${isGas ? "⛽" : "🔧"} ${escapeHtml(data.name)}</h3>
                         <p style="margin:5px 0;">${escapeHtml(data.desc)}</p>
                         <small>Ajouté par: ${escapeHtml(data.author)}</small><br>
-                        <button data-action="window.calculateRoute(new google.maps.LatLng(${safeNumber(data.lat)}, ${safeNumber(data.lng)}))" style="margin-top:5px; background:#111; color:white; padding:5px 10px; border:none; border-radius:5px; cursor:pointer;">Y aller</button>
+                        <button data-action="window.PitStopSystem.goTo(${safeNumber(data.lat)}, ${safeNumber(data.lng)})" style="margin-top:5px; background:#111; color:white; padding:5px 10px; border:none; border-radius:5px; cursor:pointer;">Y aller</button>
                       </div>`,
     });
 

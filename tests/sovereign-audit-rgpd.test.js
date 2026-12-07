@@ -120,6 +120,29 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
     expect(await top()).toEqual(visibleBefore);
   });
 
+  test("journal vérifié page par page : une entrée modifiée dans la 2e page se voit", async () => {
+    const entries = [];
+    for (let i = 0; i < 5; i++) entries.push(audit.sealEntry({ action: "auth.login" }, entries.at(-1)));
+    const list = async ({ afterSeq, limit }) => entries.filter((e) => e.seq > afterSeq).slice(0, limit);
+    await expect(audit.verifyAuditLog(list, 2)).resolves.toMatchObject({ valid: true, count: 5, headSeq: 5 });
+    entries[3] = { ...entries[3], outcome: "denied" };
+    await expect(audit.verifyAuditLog(list, 2)).resolves.toMatchObject({ valid: false, brokenAtSeq: 4 });
+  });
+
+  test("effacement : un jeton seul ne suffit pas, passé les 10 minutes de l'inscription", async () => {
+    const me = await register();
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now + 11 * 60 * 1000);
+    try {
+      const del = (body) => invoke(app, "DELETE", "/api/v1/rgpd/account", body, bearer(me.token));
+      expect((await del(null)).status).toBe(403);
+      expect((await del({ currentPassword: "faux" })).status).toBe(403);
+      expect((await del({ currentPassword: "MotDePasse2026!" })).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   test("effacement : identité et textes libres effacés, ancien jeton refusé, effacement noté", async () => {
     const me = await register();
     await invoke(app, "POST", "/api/v1/hazards", { type: "obstacle", lat: 45.04, lng: 3.88, description: "devant chez Paul Martin" }, bearer(me.token));

@@ -44,7 +44,7 @@ window.CrewSystem = {
     }
   },
 
-  createCrew: async function (name, color) {
+  createCrew: async function (name = document.getElementById("crew-name-input")?.value, color = document.getElementById("crew-color-input")?.value) {
     if (!window.session) return;
     if (!name || !color) return alert("Nom et couleur obligatoires.");
     try {
@@ -272,7 +272,7 @@ modal.innerHTML = `<i class="fa-solid fa-skull"></i> ALERTE TERRITOIRE <br><smal
     }
   },
 
-  joinCrew: async function (crewId) {
+  joinCrew: async function (crewId = document.getElementById("crew-join-input")?.value) {
     if (!window.session || !crewId) return;
     try {
       const docRef = firebase.firestore().collection("crews").doc(crewId);
@@ -417,14 +417,14 @@ modal.innerHTML = `
                     <p style="color:#aaa; margin-bottom:20px; font-size:0.9rem;">Créez votre gang et dominez la ville !</p>
                     <input type="text" id="crew-name-input" placeholder="Nom du Crew" style="width:100%; padding:10px; margin-bottom:10px; background:rgba(0,0,0,0.5); border:1px solid #333; color:#fff; border-radius:8px;">
                     <input type="color" id="crew-color-input" value="#ff0055" style="width:100%; height:40px; margin-bottom:15px; border:none; border-radius:8px; cursor:pointer;">
-                    <button data-action="window.CrewSystem.createCrew(document.getElementById('crew-name-input').value, document.getElementById('crew-color-input').value)" style="width:100%; background:linear-gradient(135deg, #00d2ff, #0077ff); border:none; color:#fff; padding:12px; border-radius:20px; font-weight:bold; cursor:pointer; margin-bottom:20px;">Fonder le Crew</button>
+                    <button data-action="window.CrewSystem.createCrew()" style="width:100%; background:linear-gradient(135deg, #00d2ff, #0077ff); border:none; color:#fff; padding:12px; border-radius:20px; font-weight:bold; cursor:pointer; margin-bottom:20px;">Fonder le Crew</button>
                     
                     <hr style="border-color:#333; margin-bottom:20px;">
                     
                     <h2 style="color:#00f2ff; margin-bottom:10px; font-family:'Outfit', sans-serif;"><i class="fa-solid fa-users"></i> Rejoindre un Crew</h2>
                     <p style="color:#aaa; margin-bottom:15px; font-size:0.9rem;">Entrez le code secret fourni par le leader du Crew.</p>
                     <input type="text" id="crew-join-input" placeholder="Code secret (ID du Crew)" style="width:100%; padding:10px; margin-bottom:10px; background:rgba(0,0,0,0.5); border:1px solid #333; color:#fff; border-radius:8px;">
-                    <button data-action="window.CrewSystem.joinCrew(document.getElementById('crew-join-input').value)" style="width:100%; background:transparent; border:1px solid #00f2ff; color:#00f2ff; padding:12px; border-radius:20px; font-weight:bold; cursor:pointer; margin-bottom:20px;">Rejoindre le Crew</button>
+                    <button data-action="window.CrewSystem.joinCrew()" style="width:100%; background:transparent; border:1px solid #00f2ff; color:#00f2ff; padding:12px; border-radius:20px; font-weight:bold; cursor:pointer; margin-bottom:20px;">Rejoindre le Crew</button>
 
                     <button data-action="document.getElementById('crew-modal').style.display='none'" style="width:100%; background:transparent; border:1px solid #aaa; color:#fff; padding:10px; border-radius:20px; cursor:pointer;">Annuler</button>
                 </div>

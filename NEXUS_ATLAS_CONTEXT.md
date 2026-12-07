@@ -9,7 +9,7 @@ Ce document contient l'architecture, les règles de sécurité et le contexte vi
 Le projet utilise **Vite** comme bundler standard.
 1. Le code source Frontend réside **exclusivement dans `src/`**.
 2. Le dossier `dist/` est le résultat de la compilation (`npm run build`). Il ne doit **JAMAIS** être édité directement.
-3. Capacitor (`capacitor.config.json`) et Firebase Hosting (`firebase.json`) pointent tous les deux vers `dist/`.
+3. Le site compilé est dans `dist/`. L'application du Play Store est la TWA `app/`.
 4. Ne modifie les fichiers HTML/JS/CSS que dans `src/`, puis lance `npm run build`.
 
 ## 🔒 2. Sécurité & Base de Données (Firebase)

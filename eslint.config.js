@@ -39,5 +39,11 @@ module.exports = [
             "no-useless-assignment": "off",
             "no-irregular-whitespace": "off"
         }
+    },
+    {
+        // Serveur : un nom mal écrit dans un cas rare doit se voir avant la mise en ligne
+        files: ["sovereign-core/server/**/*.js"],
+        languageOptions: { sourceType: "commonjs" },
+        rules: { "no-undef": "error" }
     }
 ];

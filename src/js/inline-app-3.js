@@ -4,7 +4,6 @@ import { registerAction } from './actionRegistry.js';
 // INIT APEX SENTINEL
       window.addEventListener("load", () => {
         if (window.QuantumCrypto) window.QuantumCrypto.init();
-        if (window.ZeroTrust) window.ZeroTrust.init();
 
         // Firebase Analytics retiré le 15/11/2026 (sortie de Google) : le module n'était pas chargé.
 

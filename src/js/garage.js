@@ -44,9 +44,10 @@ window.VirtualGarage = {
     return this.data.initialKm + this.getAppDistance();
   },
 
-  updateVehicle: function (model, initialKm) {
-    this.data.model = model;
-    this.data.initialKm = parseFloat(initialKm) || 0;
+  updateVehicle: function () {
+    // Les champs sont lus ici : un data-action ne sait pas passer leur valeur
+    this.data.model = document.getElementById("garage-model").value.trim();
+    this.data.initialKm = parseFloat(document.getElementById("garage-initial-km").value) || 0;
     this.saveData();
     this.renderUI();
   },
@@ -136,7 +137,7 @@ window.VirtualGarage = {
 
     // eslint-disable-next-line no-restricted-syntax
 overlay.innerHTML = `
-            <button data-action="VirtualGarage.closeUI(" style="position: absolute); top: 20px; right: 20px; background: none; border: none; color: #fff; font-size: 2rem; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
+            <button data-action="VirtualGarage.closeUI()" aria-label="Fermer" style="position: absolute; top: 20px; right: 20px; background: none; border: none; color: #fff; font-size: 2rem; cursor: pointer;"><i class="fa-solid fa-xmark"></i></button>
             <i class="fa-solid fa-motorcycle" style="font-size: 3rem; color: #00d2ff; filter: drop-shadow(0 0 10px #00d2ff); margin-bottom: 10px;"></i>
             <h1 style="font-size: 1.5rem; margin: 0; text-transform: uppercase; color: #00d2ff;">Mon Garage</h1>
             <p style="color: #aaa; margin-bottom: 20px; text-align: center;">Suivi d'entretien kilométrique</p>
@@ -145,7 +146,7 @@ overlay.innerHTML = `
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                     <div style="flex: 1;">
                         <label for="garage-model" style="font-size: 0.8rem; color: #777;">Modèle du scooter</label>
-                        <input type="text" id="garage-model" value="${this.data.model}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
+                        <input type="text" id="garage-model" value="${escapeHtml(this.data.model || "")}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
                     </div>
                 </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">
@@ -154,7 +155,7 @@ overlay.innerHTML = `
                         <input type="number" id="garage-initial-km" value="${this.data.initialKm}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
                     </div>
                 </div>
-                <button data-action="VirtualGarage.updateVehicle(document.getElementById('garage-model').value, document.getElementById('garage-initial-km').value)" style="width: 100%; background: #00d2ff; color: #000; font-weight: bold; padding: 12px; border: none; border-radius: 10px; cursor: pointer;">
+                <button data-action="VirtualGarage.updateVehicle()" style="width: 100%; background: #00d2ff; color: #000; font-weight: bold; padding: 12px; border: none; border-radius: 10px; cursor: pointer;">
                     <i class="fa-solid fa-floppy-disk"></i> Enregistrer
                 </button>
             </div>

@@ -15,10 +15,8 @@ local.properties
 *.pem
 
 # ─── Android Build Artifacts ───
-android/app/build/
-android/.gradle/
-android/local.properties
-android/build/
+# Ancienne application Capacitor (retirée le 07/12/2026) : restes de compilation locaux
+android/
 build/
 .gradle/
 *.aab

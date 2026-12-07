@@ -57,7 +57,7 @@ export function isTrustedExternalUrl(url) {
 }
 
 // Parseur d'arguments sécurisé (uniquement primitives et JSON, AUCUN eval/new Function)
-export function parseSafeArgs(argsStr) {
+export function parseSafeArgs(argsStr, element) {
     if (!argsStr || typeof argsStr !== 'string' || !argsStr.trim()) {
         return [];
     }
@@ -75,7 +75,7 @@ export function parseSafeArgs(argsStr) {
     // 2. Tokenizer de primitives sans exécution de code
     // Supporte les littéraux séparés par virgules : 'chaine', "chaine", nombres, true, false, null
     const args = [];
-    const tokenRegex = /\s*(?:'([^']*)'|"([^"]*)"|(-?\d+(?:\.\d+)?)|(true|false|null))\s*(?:,|$)/g;
+    const tokenRegex = /\s*(?:'([^']*)'|"([^"]*)"|(-?\d+(?:\.\d+)?)|(true|false|null)|(this))\s*(?:,|$)/g;
     let match;
     let count = 0;
     while ((match = tokenRegex.exec(trimmed)) !== null) {
@@ -91,6 +91,8 @@ export function parseSafeArgs(argsStr) {
             args.push(false);
         } else if (match[4] === 'null') {
             args.push(null);
+        } else if (match[5]) {
+            args.push(element); // « this » : le bouton cliqué
         }
         count++;
         if (tokenRegex.lastIndex >= trimmed.length || count > 20) break;
@@ -202,7 +204,7 @@ function executeSingleAction(actionStr, element, event) {
             if (element.tagName === 'A' && event && (element.getAttribute('href') === '#' || !element.getAttribute('href'))) {
                 event.preventDefault();
             }
-            const args = parseSafeArgs(rawArgs);
+            const args = parseSafeArgs(rawArgs, element);
             try {
                 fn.apply(element, args);
             } catch (err) {

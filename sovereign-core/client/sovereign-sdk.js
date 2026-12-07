@@ -230,8 +230,9 @@ export class SovereignClient {
         return res;
     }
 
-    async deleteMyAccountRgpd() {
-        const res = await this.request("/rgpd/account", { method: "DELETE" });
+    /** currentPassword est exigé, sauf dans les 10 minutes qui suivent l'inscription. */
+    async deleteMyAccountRgpd(currentPassword) {
+        const res = await this.request("/rgpd/account", { method: "DELETE", body: currentPassword ? { currentPassword } : null });
         this.signOut();
         return res;
     }

@@ -100,6 +100,11 @@ describe('DOMSecurity & Safe Event Delegator (OWASP ASVS v5.0.0-1.3.1 & 1.3.2)',
     expect(parse(null)).toEqual([]);
   });
 
+  test('parseSafeArgs remplace « this » par le bouton cliqué', () => {
+    const btn = document.createElement('button');
+    expect(DOMSecurity.parseSafeArgs("'pot', this", btn)).toEqual(['pot', btn]);
+  });
+
   test('parseSafeArgs ne doit JAMAIS évaluer de code JS arbitraire', () => {
     const parse = DOMSecurity.parseSafeArgs;
     // Les expressions JS complexes ne sont pas des littéraux reconnus

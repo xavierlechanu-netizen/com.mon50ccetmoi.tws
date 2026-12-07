@@ -10,7 +10,7 @@ const SRC = path.join(__dirname, "../src/js");
 const code = fs.readFileSync(path.join(SRC, "sos-alert.js"), "utf8").replace(/^export /gm, "");
 // Même méthode que les autres tests du projet pour charger un module ES sans transpilation
 // eslint-disable-next-line no-new-func
-const M = new Function(`${code}; return { isFallImpact, mapLink, sosText, cleanNumbers, invalidContacts, hasBelgianContact, smsHref, getSosPosition, sendSosAuto };`)();
+const M = new Function(`${code}; return { isFallImpact, mapLink, sosText, cleanNumbers, invalidContacts, hasBelgianContact, partialSend, smsHref, getSosPosition, sendSosAuto };`)();
 
 const POS = { lat: 50.6292, lng: 3.0573, accuracy: 12 };
 
@@ -105,6 +105,12 @@ describe("Envoi automatique : succès seulement si le serveur le confirme", () =
 });
 
 describe("Plus de fausses promesses dans l'appli", () => {
+  test("un seul SMS pour deux anges gardiens : ce n'est pas un succès", () => {
+    expect(M.partialSend(1, ["0612345678", "0798765432"])).toBe(true);
+    expect(M.partialSend(2, ["0612345678", "0798765432"])).toBe(false);
+    expect(M.partialSend(1, ["0612345678", "06 12 34 56 78"])).toBe(false);
+  });
+
   const appUi = fs.readFileSync(path.join(SRC, "app-ui.js"), "utf8");
   test("ni position fictive, ni « notifiés » sans confirmation, ni « secours prévenus »", () => {
     expect(appUi).not.toMatch(/GPS Coord \(Simulated\)/);

@@ -76,6 +76,11 @@ export function hasBelgianContact(list) {
   return (list || []).some((n) => /^(\+32|0032)/.test(String(n || "").replace(/[\s.\-()]/g, "")));
 }
 
+/** Un des anges gardiens n'a pas été servi (plafond du serveur, numéro refusé par OVHcloud). */
+export function partialSend(sent, contacts) {
+  return sent > 0 && sent < cleanNumbers(contacts).length;
+}
+
 /** Lien qui ouvre l'application SMS pré-remplie (syntaxe iPhone ou Android). */
 export function smsHref(numbers, text, userAgent = "") {
   const body = encodeURIComponent(text);

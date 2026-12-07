@@ -48,7 +48,7 @@ banner.innerHTML = `
                     <button data-action="window.PrivacyManager.setConsent(false)" style="background:transparent; color:#aaa; border:1px solid #aaa; padding:10px 20px; border-radius:20px; cursor:pointer;"><i class="fa-solid fa-xmark"></i> Je refuse (GPS Local)</button>
                 </div>
                 <div style="margin-top:15px; font-size:0.8rem;">
-                    <a href="#" data-action="window.PrivacyManager.showPrivacyPolicy(); return false;" style="color:#00ffcc; text-decoration:underline;">Lire la Politique de Confidentialité</a>
+                    <a href="#" data-action="window.PrivacyManager.showPrivacyPolicy()" style="color:#00ffcc; text-decoration:underline;">Lire la Politique de Confidentialité</a>
                 </div>
             </div>
         `;

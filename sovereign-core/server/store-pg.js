@@ -594,6 +594,16 @@ function createPgStore({ connectionString, pool } = {}) {
             }
         },
 
+        async findTelemetrySession(uid, merkleRootHex) {
+            const { rows } = await db.query(
+                `SELECT session_id AS "sessionId", hardware_id AS "hardwareId", frame_count AS "frameCount",
+                        merkle_root_hex AS "merkleRootHex", ecdsa_verified AS "ecdsaVerified"
+                   FROM telemetry_sessions WHERE user_uid = $1 AND merkle_root_hex = $2 LIMIT 1`,
+                [uid, merkleRootHex]
+            );
+            return rows[0] || null;
+        },
+
         async insertTelemetrySession(rec) {
             const { rows } = await db.query(
                 `INSERT INTO telemetry_sessions

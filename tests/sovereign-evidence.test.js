@@ -117,6 +117,17 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
     const sealedCount = () => (fs.existsSync(path.join(wormDir, ownerUid)) ? fs.readdirSync(path.join(wormDir, ownerUid)).length : 0);
     const upload = (app, body) => invokeRequest(app, "POST", "/api/v1/telemetry/upload", body, { Authorization: `Bearer ${jwt()}` });
 
+    test("même accident envoyé deux fois : 201, mais scellé une seule fois", async () => {
+        const app = makeApp();
+        const { frames, seedHex, sig } = chainedBatch(device.privateKey);
+        const body = { hardwareId: "BB50V1-P02", payloads: frames, merkleSeedHex: seedHex, ecdsaSignature: sig };
+        const first = await upload(app, body);
+        const again = await upload(app, body);
+        expect([first.status, again.status]).toEqual([201, 201]);
+        expect(again.body.sessionId).toBe(first.body.sessionId);
+        expect(sealedCount()).toBe(1);
+    });
+
     test("sans signature → 422 et rien n'est scellé", async () => {
         const app = makeApp();
         const { frames, seedHex } = chainedBatch(device.privateKey);

@@ -70,7 +70,6 @@
 |---|---|---|
 | `auth.js` | 14,6 Ko | Firebase Auth, sessions chiffrées, login/register |
 | `crypto-native.js` | 26 Ko | Chiffrement AES-256, gestion de clés |
-| `zero-trust.js` | 5,2 Ko | Architecture sécurité Zero Trust |
 | `quantum-crypto.js` | 2 Ko | Chiffrement post-quantique (préparation) |
 | `rgpd-cnil.js` | 2,9 Ko | Conformité RGPD, consentement cookies |
 
@@ -106,7 +105,6 @@
 | `nexus-atlas-voice.js` | 5,4 Ko | Synthèse vocale multilingue |
 | `neural-hud.js` | 20,4 Ko | HUD holographique temps réel |
 | `neural-sync.js` | 1,8 Ko | Synchronisation inter-modules IA |
-| `self-evolution.js` | 4,9 Ko | Auto-apprentissage IA |
 | `predictive-meca.js` | 1 Ko | Maintenance prédictive |
 | `meca-wizard.js` | 11 Ko | Assistant mécanique IA |
 
