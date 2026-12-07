@@ -125,6 +125,14 @@ function computeCritAir() {
 
 /** Remet les valeurs enregistrées dans le formulaire à l'ouverture de « Mon Véhicule » */
 function restoreCritAir() {
+  // Type et solo/duo d'abord : sans cela l'écran rouvrait sur « 2T », et « Valider » écrasait le choix
+  const motor = window.session && window.session.motor;
+  if (motor && byId("scooter-motor")) {
+    byId("scooter-motor").value = motor;
+    if (window.updateHoloVehicle) window.updateHoloVehicle(motor);
+    window.setCrewMode(window.session.crewMode || "solo");
+  }
+
   const saved = window.session && window.session.critAir;
   if (!saved || !byId("critair-date")) return;
   if (saved.date) byId("critair-date").value = saved.date;

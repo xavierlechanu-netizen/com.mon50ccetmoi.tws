@@ -51,3 +51,13 @@ test("caché en voiture sans permis, vélo et trottinette (un passager n'y chang
   load();
   expect(document.getElementById("btn-crew-toggle").hidden).toBe(false);
 });
+
+test("à la réouverture de « Mon Véhicule », le type enregistré est réaffiché", () => {
+  for (const motor of ["4t", "vsp"]) {
+    document.body.innerHTML = '<select id="scooter-motor"><option value="2t"></option><option value="4t"></option><option value="vsp"></option></select>';
+    window.session = { motor };
+    load();
+    window.restoreCritAir();
+    expect(document.getElementById("scooter-motor").value).toBe(motor);
+  }
+});
