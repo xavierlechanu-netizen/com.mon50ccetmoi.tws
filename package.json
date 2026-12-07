@@ -38,7 +38,7 @@
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/core": "^9.0.0",
     "cheerio": "^1.2.0",
     "firebase": "^12.19.0",
     "geofire-common": "^6.0.0",
