@@ -11,13 +11,13 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function load(sovereignProfile) {
   document.body.innerHTML = `
-    <div id="profile-name"></div><img id="profile-avatar"><input id="host-toggle" type="checkbox"><div id="host-settings"></div><input id="host-price">
+    <div id="profile-name"></div><img id="profile-avatar">
     <div id="current-vehicle-label"></div>
     <select id="profile-brand"><option value=""></option><option value="Jordon">Jordon</option></select>
     <input id="profile-model"><button id="profile-vehicle-save"></button><div id="profile-vehicle-status"></div>`;
   // eslint-disable-next-line no-new-func
-  new Function("sovereignProfile", "onAuthChange", "initialsAvatar", "pointsSouverains", "registerAction", src)(
-    sovereignProfile, () => {}, () => "", null, () => {},
+  new Function("sovereignProfile", "onAuthChange", "initialsAvatar", "pointsSouverains", src)(
+    sovereignProfile, () => {}, () => "", null,
   );
   document.dispatchEvent(new Event("DOMContentLoaded"));
   document.getElementById("profile-brand").value = "Jordon";
@@ -40,4 +40,12 @@ test("serveur muet : jamais annoncé comme enregistré", async () => {
   load(jest.fn().mockResolvedValue(null));
   await flush();
   expect(status()).toContain("Non enregistré");
+});
+
+test("recharge communautaire en pause : bouton désactivé, rien n'est écrit dans Firestore", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../src/profile.html"), "utf8");
+  const section = html.slice(html.indexOf("RECHARGE COMMUNAUTAIRE"), html.indexOf("SÉCURITÉ & DONNÉES"));
+  expect(section).toMatch(/disabled>Bientôt disponible</);
+  expect(section).not.toContain("<input");
+  expect(src).not.toMatch(/window[.]db|[.]collection[(]/);
 });

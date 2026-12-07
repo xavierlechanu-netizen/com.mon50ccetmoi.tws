@@ -9,9 +9,5 @@ function logout() {
         });
       }
 
-      // Host toggle visibility
-      document.getElementById('host-toggle').addEventListener('change', function() {
-        document.getElementById('host-settings').style.display = this.checked ? 'flex' : 'none';
-      });
 // --- Action Registry (ESM) ---
 registerAction('logout', logout);

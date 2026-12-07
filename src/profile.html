@@ -243,71 +243,6 @@
         letter-spacing: 0.08em;
       }
 
-      /* ─── Host Toggle ────────────────────────────────────── */
-      .host-toggle-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: var(--space-md) 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      }
-
-      .host-toggle-row:last-child { border-bottom: none; }
-
-      .host-info h4 {
-        margin: 0 0 4px 0;
-        font-size: var(--text-sm);
-        font-weight: 600;
-      }
-
-      .host-info p {
-        margin: 0;
-        font-size: var(--text-xs);
-        color: var(--text-muted);
-      }
-
-      /* Toggle Switch */
-      .switch {
-        position: relative;
-        display: inline-block;
-        width: 50px;
-        height: 28px;
-      }
-
-      .switch input { opacity: 0; width: 0; height: 0; }
-
-      .slider {
-        position: absolute;
-        cursor: pointer;
-        inset: 0;
-        background-color: rgba(255, 255, 255, 0.08);
-        transition: 0.4s;
-        border-radius: var(--radius-full);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-      }
-
-      .slider:before {
-        position: absolute;
-        content: "";
-        height: 20px;
-        width: 20px;
-        left: 4px;
-        bottom: 3px;
-        background-color: white;
-        transition: 0.4s;
-        border-radius: 50%;
-      }
-
-      input:checked + .slider {
-        background-color: var(--neon-cyan);
-        box-shadow: var(--shadow-glow-cyan);
-        border-color: transparent;
-      }
-
-      input:checked + .slider:before {
-        transform: translateX(20px);
-      }
-
       /* ─── Settings List ──────────────────────────────────── */
       .settings-list {
         list-style: none;
@@ -469,15 +404,15 @@
             <div class="badge-title">Fondateur</div>
             <div class="badge-desc">Membre de la 1ère heure</div>
           </div>
-          <div class="badge-item" id="badge-host">
+          <div class="badge-item">
             <div class="badge-icon"><i class="fa-solid fa-bolt"></i></div>
             <div class="badge-title">Hôte de Choc</div>
-            <div class="badge-desc">Partage sa prise</div>
+            <div class="badge-desc">Bientôt disponible</div>
           </div>
-          <div class="badge-item" id="badge-mechanic">
+          <div class="badge-item">
             <div class="badge-icon"><i class="fa-solid fa-wrench"></i></div>
             <div class="badge-title">Mécano</div>
-            <div class="badge-desc">A publié une annonce</div>
+            <div class="badge-desc">Bientôt disponible</div>
           </div>
         </div>
       </div>
@@ -497,25 +432,10 @@
       <!-- ─── RECHARGE COMMUNAUTAIRE ───────────────────────── -->
       <div class="glass-card section-card animate-fade-in-up delay-5">
         <div class="card-title"><i class="fa-solid fa-bolt"></i> Recharge Communautaire</div>
-        <div class="host-toggle-row">
-          <div class="host-info">
-            <h4>Devenir Hôte de Recharge</h4>
-            <p>Proposez votre prise électrique et gagnez des points mon50cc.</p>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="host-toggle" />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="host-toggle-row" id="host-settings" style="display: none;">
-          <div class="host-info">
-            <h4>Tarif de recharge</h4>
-            <p>Points mon50cc par heure de charge complète.</p>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <input type="number" id="host-price" value="50" class="input-field" style="width: 70px; padding: 8px; text-align: center;" /> mon50cc/h
-          </div>
-        </div>
+        <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-md);">
+          Proposer sa prise électrique aux autres membres.
+        </p>
+        <button class="btn btn-ghost" type="button" style="width: 100%; cursor: not-allowed; opacity: 0.5;" disabled>Bientôt disponible</button>
       </div>
 
       <!-- ─── SÉCURITÉ & DONNÉES ───────────────────────────── -->

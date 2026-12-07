@@ -1,12 +1,10 @@
-import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
-import { registerAction } from './actionRegistry.js';
 import { onAuthChange } from './comptes.js';
 import { initialsAvatar } from './avatar.js';
 import { pointsSouverains } from './points.js';
 import { sovereignProfile } from './sovereign.js';
 
 /**
- * Gestion du Profil Utilisateur & Mode Hôte de Recharge
+ * Gestion du Profil Utilisateur
  */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -14,10 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const nameEl = document.getElementById("profile-name");
     const avatarEl = document.getElementById("profile-avatar");
     const bvcEl = document.getElementById("profile-bvc");
-    const hostToggle = document.getElementById("host-toggle");
-    const hostSettings = document.getElementById("host-settings");
-    const hostPrice = document.getElementById("host-price");
-    
     const brandSelect = document.getElementById("profile-brand");
     const modelInput = document.getElementById("profile-model");
     const vehicleLabel = document.getElementById("current-vehicle-label");
@@ -37,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
         vehicleStatus.textContent = saved ? "✅ Véhicule enregistré." : "❌ Non enregistré. Vérifiez votre connexion, ou reconnectez-vous.";
     });
 
-    // Attente de l'authentification Firebase
+    // Attente de la session
     if (typeof firebase !== 'undefined' && firebase.auth) {
         onAuthChange((user) => {
             if (user) {
@@ -49,8 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     avatarEl.src = initialsAvatar(nameEl.textContent, '#00f2ff'); // local, plus d'envoi à ui-avatars.com
                 }
 
-                // Charger les données Firestore (BVC, Host Status)
-                loadUserProfile(user.uid);
+                loadUserProfile();
             } else {
                 // Pas connecté, redirection
                 window.location.href = "login.html";
@@ -58,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function loadUserProfile(uid) {
+    function loadUserProfile() {
         sovereignProfile().then((p) => {
             if (!p) return;
             showVehicle(p);
@@ -70,115 +63,6 @@ document.addEventListener("DOMContentLoaded", () => {
             pointsSouverains.soldeEtHistorique(1)
                 .then(({ balance }) => { bvcEl.textContent = `${balance} mon50cc`; })
                 .catch((e) => console.warn("[Profil] Solde de points indisponible :", e && e.message));
-        }
-        if (!window.db) return;
-
-        const userRef = window.db.collection('users').doc(uid);
-        
-        // Écoute en temps réel
-        userRef.onSnapshot((doc) => {
-            if (doc.exists) {
-                const data = doc.data();
-                
-                // Mettre à jour le solde de points mon50cc (sur le VPS : lu plus bas, une fois)
-                const points = data.bvc !== undefined ? data.bvc : (data.braveCoins !== undefined ? data.braveCoins : (data.points || 0));
-                if (bvcEl && !pointsSouverains) {
-                    bvcEl.textContent = `${points} mon50cc`;
-                }
-
-                // Mettre à jour l'état Hôte
-                if (data.isChargingHost) {
-                    hostToggle.checked = true;
-                    hostSettings.style.display = "flex";
-                } else {
-                    hostToggle.checked = false;
-                    hostSettings.style.display = "none";
-                }
-
-                if (data.chargingPriceBvc) {
-                    hostPrice.value = data.chargingPriceBvc;
-                }
-
-                // Logique des Badges & Succès
-                // 2. Badge Hôte de Choc
-                const badgeHost = document.getElementById("badge-host");
-                if (badgeHost) {
-                    if (data.isChargingHost) {
-                        badgeHost.classList.add("unlocked");
-                    } else {
-                        badgeHost.classList.remove("unlocked");
-                    }
-                }
-
-                // 3. Badge Mécano (Si l'utilisateur a publié au moins une annonce)
-                const badgeMechanic = document.getElementById("badge-mechanic");
-                if (badgeMechanic && data.hasPublishedListing) {
-                    badgeMechanic.classList.add("unlocked");
-                }
-
-            } else {
-                // Créer le profil s'il n'existe pas
-                userRef.set({
-                    bvc: 1500, // Cadeau de bienvenue (simulation)
-                    isChargingHost: false,
-                    chargingPriceBvc: 50,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-            }
-        });
-    }
-
-    // Gestion du Toggle "Hôte de Recharge"
-    hostToggle.addEventListener("change", (e) => {
-        const isHost = e.target.checked;
-        hostSettings.style.display = isHost ? "flex" : "none";
-
-        const user = firebase.auth().currentUser;
-        if (user && window.db) {
-            window.db.collection('users').doc(user.uid).update({
-                isChargingHost: isHost
-            }).then(() => {
-                // Si on devient hôte, on peut aussi publier automatiquement une annonce "Service" dans la marketplace
-                publishHostServiceListing(user, isHost);
-            }).catch(console.error);
-        }
-    });
-
-    // Mise à jour du prix
-    hostPrice.addEventListener("change", (e) => {
-        const user = firebase.auth().currentUser;
-        const newPrice = parseInt(e.target.value, 10);
-        if (user && window.db && !isNaN(newPrice)) {
-            window.db.collection('users').doc(user.uid).update({
-                chargingPriceBvc: newPrice
-            }).then(() => {
-                publishHostServiceListing(user, true, newPrice);
-            });
-        }
-    });
-
-    function publishHostServiceListing(user, isHost, price = null) {
-        // Cette fonction crée ou supprime une annonce dans la collection 'marketplace'
-        const listingId = `host_${user.uid}`;
-        const marketRef = window.db.collection('marketplace').doc(listingId);
-
-        if (isHost) {
-            const currentPrice = price || parseInt(hostPrice.value, 10) || 50;
-            marketRef.set({
-                title: "Recharge Communautaire - Chez " + (user.displayName || "Moi"),
-                description: "Venez recharger votre scooter 50cc ou Ami chez moi ! Prise standard 220V disponible. Tarif à l'heure de charge.",
-                priceBvc: currentPrice,
-                priceType: "bvc", // Uniquement en BVC
-                condition: "service", // Nouveau type "Service"
-                category: "services", // Nouvelle catégorie
-                sellerId: user.uid,
-                sellerName: user.displayName || user.email.split('@')[0],
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                imageUrl: "/assets/icons/icon-512x512.png" // Image du site : plus d'appel à Unsplash (RGPD)
-            }, { merge: true });
-        } else {
-            // L'utilisateur ne veut plus être hôte, on supprime l'annonce
-            marketRef.delete();
         }
     }
 });
