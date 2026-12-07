@@ -52,7 +52,20 @@ window.NexusAtlasEngine = {
     }
   },
 
+  // Une vraie question (« quand vidanger… ? ») va aux réponses de Nexus, pas à une commande.
+  // La météo, les prix, les stations, le guidage et « mes statistiques » restent des commandes.
   processQuery: function (transcript) {
+    const result = this.detectIntent(transcript);
+    const q = transcript.toLowerCase().trim();
+    const question = /^(comment|pourquoi|quand|[àa] quoi|que faire|quel(le)?s?)(?!\p{L})/u.test(q) &&
+      !/météo|quel temps|prix|moins cher|station|quels? (est|sont) (mon|mes)/.test(q);
+    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "JOKE", "IDENTITY", "DRUGS_WARNING"].includes(result.action)) {
+      return { action: "UNKNOWN", reply: this.getRandomResponse("error") };
+    }
+    return result;
+  },
+
+  detectIntent: function (transcript) {
     const t = transcript.toLowerCase();
 
     // 1. Détection d'intentions complexes (Intent Parsing)
@@ -125,19 +138,19 @@ window.NexusAtlasEngine = {
     else if (this.matchAny(t, ["accident", "danger", "obstacle", "travaux"])) {
       return {
         action: "REPORT_HAZARD",
-        reply: `Danger signalé à la meute. Merci pour votre vigilance.`,
+        reply: `Rien n'est encore envoyé : touchez le type de danger dans le menu pour le signaler.`,
       };
     } else if (
       this.matchAny(t, ["animal", "animaux", "biche", "sanglier", "chien"])
     ) {
       return {
         action: "REPORT_ANIMAL",
-        reply: `Présence animale confirmée et partagée. Soyez prudent.`,
+        reply: `Soyez prudent. Rien n'est encore envoyé : touchez l'animal dans le menu pour le signaler.`,
       };
     } else if (this.matchAny(t, ["radar", "flics", "contrôle", "police"])) {
       return {
         action: "REPORT_POLICE",
-        reply: `Zone de contrôle signalée sur le radar communautaire.`,
+        reply: `Rien n'est encore envoyé : choisissez dans le menu des signalements.`,
       };
     }
     // Social
@@ -267,8 +280,9 @@ window.NexusAtlasEngine = {
     }
   },
 
+  // Mot entier (« danger » ne doit pas se lire dans « vidanger »), pluriel en s accepté
   matchAny: function (text, keywords) {
-    return keywords.some((kw) => text.includes(kw));
+    return keywords.some((kw) => new RegExp(`(?<![\\p{L}\\p{N}])${kw}s?(?![\\p{L}\\p{N}])`, "u").test(text));
   },
 
   executeAction: function (result) {
@@ -308,16 +322,10 @@ window.NexusAtlasEngine = {
           window.searchDestination();
         break;
       case "REPORT_HAZARD":
-        if (typeof window.reportHazard === "function")
-          window.reportHazard("danger");
-        break;
       case "REPORT_ANIMAL":
-        if (typeof window.reportHazard === "function")
-          window.reportHazard("animal");
-        break;
       case "REPORT_POLICE":
-        if (typeof window.reportHazard === "function")
-          window.reportHazard("police");
+        // Le pilote choisit et envoie lui-même : un mot entendu de travers ne doit rien publier
+        if (document.getElementById("hazard-options")?.classList.contains("hidden")) window.toggleHazardMenu?.();
         break;
       case "SOCIAL_RADAR":
         if (typeof window.toggleSocialRadar === "function")
