@@ -69,3 +69,11 @@ describe("Rapprochement des questions", () => {
     expect(retrouve(question)).toBeNull();
   });
 });
+
+test("vidanger, changer, remplacer : même question ; « jog50 cc » se lit « jog »", () => {
+  const entree = [{ id: 1, questionNorm: normalizeQuestion("Quand changer l'huile de transmission de mon Jordon Jog ?") }];
+  for (const q of ["quand vidanger la transmission de mon jog", "quand remplacer huil de transmission sur un jordon jog50 cc"]) {
+    expect(bestLearnedMatch(normalizeQuestion(q), entree)).toBe(entree[0]);
+  }
+  expect(bestLearnedMatch(normalizeQuestion("quand changer la bougie de mon jordon jog"), entree)).toBeNull();
+});

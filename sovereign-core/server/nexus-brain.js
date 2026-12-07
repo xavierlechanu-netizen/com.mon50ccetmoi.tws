@@ -92,7 +92,9 @@ const VALIDATED = ["valide", "valide_auto"];
 // Mots qui ne disent rien du sujet d'une question (tournures, articles, pronoms) : ignorés pour comparer.
 const MOTS_VIDES = new Set(("comment je tu il on nous vous mon ma mes ton ta tes son sa ses le la les un une des de du d l au aux en y " +
     "pour que qu quoi quel quelle quels quelles est ce c et a ai as ont suis es sont se s me m te t ca sur dans par puis peux peut " +
-    "faire fait faut fais dois doit si ou mais quand sous avec ne pas plus tres bien").split(" "));
+    "faire fait faut fais dois doit si ou mais quand sous avec ne pas plus tres bien 50 cc 50cc").split(" "));
+// Le même geste dit avec d'autres mots
+const SYNONYMES = { vidang: "chang", remplac: "chang" };
 
 /** Racine grossière : « gagner », « gagne », « gagnes » → « gagn » ; « points » → « point ». Assez pour comparer deux questions. */
 function racine(mot) {
@@ -102,7 +104,9 @@ function racine(mot) {
 
 function motsDuSujet(norm) {
     // « c'est », « l'appli », « d'autoroute » : on coupe à l'apostrophe pour comparer les vrais mots
-    return new Set(norm.replace(/'/g, " ").split(" ").filter((w) => w.length > 1 && !MOTS_VIDES.has(w)).map(racine));
+    // « jog50 » → « jog 50 » (mais « sp95 » et « e10 » restent entiers)
+    return new Set(norm.replace(/'/g, " ").replace(/([a-z]{3,})(\d)/g, "$1 $2").split(" ")
+        .filter((w) => w.length > 1 && !MOTS_VIDES.has(w)).map(racine).map((r) => SYNONYMES[r] || r));
 }
 
 /**
