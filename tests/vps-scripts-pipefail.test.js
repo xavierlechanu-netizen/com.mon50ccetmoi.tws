@@ -28,7 +28,15 @@ describe("Scripts du VPS : pas de « | grep -q » avec pipefail", () => {
   });
 });
 
-const hasBash = spawnSync("bash", ["-c", "true"]).status === 0;
+// cron lance ces scripts directement : sans le droit d'exécution, « Permission denied » (valhalla-tuiles.sh, 07/12/2026).
+test("les scripts du VPS sont exécutables dans git", () => {
+  const r = spawnSync("git", ["ls-files", "-s", "--", "*.sh"], { cwd: DEPLOY, encoding: "utf8" });
+  const lignes = r.stdout.trim().split("\n");
+  expect(lignes).toHaveLength(scripts.length);
+  expect(lignes.filter((l) => !l.startsWith("100755"))).toEqual([]);
+});
+
+const hasBash =spawnSync("bash", ["-c", "true"]).status === 0;
 (hasBash ? describe : describe.skip)("Pourquoi : démonstration du défaut", () => {
   // Une commande qui écrit beaucoup (comme sshd -T), dont la ligne cherchée arrive tôt.
   const bavarde = "{ echo 'passwordauthentication no'; for i in $(seq 1 20000); do echo \"ligne $i\"; done; }";
