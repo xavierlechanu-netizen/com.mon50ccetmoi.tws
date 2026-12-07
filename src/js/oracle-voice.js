@@ -397,7 +397,7 @@ class OracleVoice {
         if (pos) reply([`Vos coordonnées actuelles sont latitude ${pos.lat.toFixed(3)} et longitude ${pos.lng.toFixed(3)}.`, "Je vous ai localisé sur la grille. Tout est normal."]);
         else reply("Mes capteurs satellites cherchent encore votre position. Un instant.");
     }
-    else if (commandText.match(/(météo|temps|pluie|pleut)/gi)) {
+    else if (commandText.replace(/([24]|deux|quatre)[ -]?temps/gi, "").match(/(météo|temps|pluie|pleut)/gi)) {
         if (commandText.match(/(pleut|pluie)/gi) && typeof window.updateWeatherUI === "function") {
             window.updateWeatherUI(true);
             reply("J'ai détecté de la pluie. J'adapte l'affichage et je modifie les paramètres de freinage virtuels.");

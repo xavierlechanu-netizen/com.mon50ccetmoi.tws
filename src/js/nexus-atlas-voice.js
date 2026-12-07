@@ -66,7 +66,8 @@ window.NexusAtlasEngine = {
   },
 
   detectIntent: function (transcript) {
-    const t = transcript.toLowerCase();
+    // « 2 temps » / « 4 temps » désigne un moteur, pas la météo.
+    const t = transcript.toLowerCase().replace(/([24]|deux|quatre)[ -]?temps/g, "$1T");
 
     // 1. Détection d'intentions complexes (Intent Parsing)
 

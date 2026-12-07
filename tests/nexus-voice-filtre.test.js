@@ -18,6 +18,9 @@ test.each([
   "Comment savoir quel mélange mettre dans un 2 temps ?",
   "Que faire si mon 50 cc tombe en panne sur la route ?",
   "Comment signaler un danger ?",
+  "manuel Yamaha Neo's 50 4 temps",
+  "huile 2 temps",
+  "Où trouver le manuel du Yamaha Neo's 50 deux-temps ?",
 ])("la question « %s » va aux réponses de Nexus", (q) => expect(action(q)).toBe("UNKNOWN"));
 
 test.each([

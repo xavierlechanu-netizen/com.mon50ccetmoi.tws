@@ -94,6 +94,15 @@ git push repo2 origin/main:refs/heads/main   # Synchronise le dépôt miroir (co
 
 ## 4. Règles d'Or Techniques & Sécurité (À respecter impérativement)
 
+**Avant tout (Xavier, 07/12/2026)** : relire le changement **deux fois** avant tout build, dans une étape à part ; ne **jamais** mettre une information non vérifiée (appli, carnet de Nexus Atlas, documents) : pour chaque phrase publiée, avoir ouvert la source qui la prouve, sinon la retirer.
+
+**Sources constructeurs 50 cc** (pages ouvertes le 07/12/2026 ; réécrire les chiffres avec nos mots, ne pas recopier ni republier les manuels) :
+* Yamaha : https://www.yamaha-motor.eu/fr/fr/service-support/owner-manuals/library/ (Scooters → 50cc). Manuels en français : Aerox 50 (2018), BW's 50N (2013-2016), Jog 50R (2014-2015), Neo's 50 2 temps (2015-2016), Neo's 50 4 temps (2018).
+* Peugeot Motocycles : https://www.peugeot-motocycles.fr/documentation (manuels en français : Kisbee, Django, Speedfight, Tweet…).
+* Honda : https://www.hondamotopub.com/HMEE (français disponible, mais aucun scooter 50 cc de route, seulement la CRF50F tout-terrain).
+* Baotian / Jordon : https://baotian-france.fr (fiches produits seulement).
+* Aucune page officielle trouvée pour Piaggio, Vespa, Aprilia, Kymco, SYM. ManualsLib, ManualMachine, Scribd et 50factory **ne sont pas** des sources constructeur.
+
 L'ensemble des règles de sécurité détaillées dans `.agents/AGENTS.md` et `NEXUS_ATLAS_CONTEXT.md` s'appliquent :
 
 1. **Conformité OWASP ASVS v5.0.0 & Anti-XSS** :
