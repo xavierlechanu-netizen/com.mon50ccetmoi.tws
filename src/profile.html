@@ -492,26 +492,52 @@
       <div class="glass-card section-card animate-fade-in-up delay-1">
         <div class="card-title"><i class="fa-solid fa-motorcycle"></i> Mon Garage Virtuel</div>
         <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-md);">
-          Sélectionnez votre véhicule pour filtrer automatiquement la Marketplace.
+          Indiquez la marque et le modèle de votre véhicule.
         </p>
         <div class="garage-box">
           <div class="garage-info">
             <div class="garage-icon"><i class="fa-solid fa-car-side"></i></div>
             <div>
-              <div style="font-weight: 600;" id="current-vehicle-label">Véhicule Universel</div>
-              <div style="font-size: var(--text-xs); color: var(--text-muted);">Modèle actuel</div>
+              <div style="font-weight: 600;" id="current-vehicle-label">Non renseigné</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted);">Véhicule actuel</div>
             </div>
           </div>
-          <select class="garage-select" id="profile-vehicle-select">
-            <option value="universel">Universel / Aucun</option>
-            <option value="ami">Citroën Ami</option>
-            <option value="kisbee">Peugeot Kisbee</option>
-            <option value="booster">MBK Booster / Stunt</option>
-            <option value="typhoon">Piaggio Typhoon</option>
-            <option value="ludix">Peugeot Ludix</option>
-            <option value="chatenet">Chatenet</option>
-            <option value="aixam">Aixam</option>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+          <select class="garage-select" id="profile-brand" aria-label="Marque">
+            <option value="">Marque de votre véhicule</option>
+            <option value="Citroën">Citroën (Ami...)</option>
+            <option value="Ligier / Microcar">Ligier / Microcar</option>
+            <option value="Aixam">Aixam</option>
+            <option value="Peugeot">Peugeot</option>
+            <option value="MBK / Yamaha">MBK / Yamaha</option>
+            <option value="Piaggio / Gilera">Piaggio / Gilera</option>
+            <option value="Chatenet">Chatenet</option>
+            <option value="Casalini">Casalini</option>
+            <option value="Baotian">Baotian</option>
+            <option value="Jordon">Jordon</option>
+            <option value="Neco">Neco</option>
+            <option value="TNT Motor">TNT Motor</option>
+            <option value="Mash">Mash</option>
+            <option value="Lexmoto">Lexmoto</option>
+            <option value="Magpower">Magpower</option>
+            <option value="Orcal">Orcal</option>
+            <option value="Yadea">Yadea</option>
+            <option value="Kymco">Kymco</option>
+            <option value="Sym">Sym</option>
+            <option value="Autre">Autre</option>
           </select>
+          <input class="garage-select" id="profile-model" type="text" maxlength="60" list="profile-models" aria-label="Modèle" placeholder="Modèle (ex : Jog, Kisbee, Ami)" style="font-size:16px">
+          <datalist id="profile-models">
+            <option value="Jog"></option>
+            <option value="Kisbee"></option>
+            <option value="Ludix"></option>
+            <option value="Booster"></option>
+            <option value="Typhoon"></option>
+            <option value="Ami"></option>
+          </datalist>
+          <button class="garage-select" id="profile-vehicle-save" type="button">Enregistrer mon véhicule</button>
+          <div id="profile-vehicle-status" role="status" style="font-size: var(--text-sm);"></div>
         </div>
       </div>
 

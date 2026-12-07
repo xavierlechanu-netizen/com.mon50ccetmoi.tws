@@ -652,6 +652,7 @@ form.innerHTML = `
               <option value="ami">Citroën Ami</option>
               <option value="kisbee">Peugeot Kisbee</option>
               <option value="booster">MBK Booster / Stunt</option>
+              <option value="jog">Jordon Jog</option>
               <option value="typhoon">Piaggio Typhoon</option>
               <option value="ludix">Peugeot Ludix</option>
               <option value="chatenet">Chatenet</option>

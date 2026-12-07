@@ -3,6 +3,7 @@ import { registerAction } from './actionRegistry.js';
 import { onAuthChange } from './comptes.js';
 import { initialsAvatar } from './avatar.js';
 import { pointsSouverains } from './points.js';
+import { sovereignProfile } from './sovereign.js';
 
 /**
  * Gestion du Profil Utilisateur & Mode Hôte de Recharge
@@ -17,8 +18,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const hostSettings = document.getElementById("host-settings");
     const hostPrice = document.getElementById("host-price");
     
-    const vehicleSelect = document.getElementById("profile-vehicle-select");
+    const brandSelect = document.getElementById("profile-brand");
+    const modelInput = document.getElementById("profile-model");
     const vehicleLabel = document.getElementById("current-vehicle-label");
+    const vehicleStatus = document.getElementById("profile-vehicle-status");
+
+    function showVehicle(p) {
+        brandSelect.value = p.brand || "";
+        modelInput.value = p.model || "";
+        vehicleLabel.textContent = [p.brand, p.model].filter(Boolean).join(" ") || "Non renseigné";
+    }
+
+    // Enregistré sur notre serveur ; « enregistré » seulement s'il l'a confirmé
+    document.getElementById("profile-vehicle-save").addEventListener("click", async () => {
+        vehicleStatus.textContent = "Enregistrement…";
+        const saved = await sovereignProfile({ brand: brandSelect.value, model: modelInput.value.trim() });
+        if (saved) showVehicle(saved);
+        vehicleStatus.textContent = saved ? "✅ Véhicule enregistré." : "❌ Non enregistré. Vérifiez votre connexion, ou reconnectez-vous.";
+    });
 
     // Attente de l'authentification Firebase
     if (typeof firebase !== 'undefined' && firebase.auth) {
@@ -42,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function loadUserProfile(uid) {
+        sovereignProfile().then((p) => { if (p) showVehicle(p); });
         // Points sur le serveur du VPS : le solde vient de lui (interrupteur CONFIG.BACKEND_MODE.points)
         if (pointsSouverains && pointsSouverains.possible() && bvcEl) {
             pointsSouverains.soldeEtHistorique(1)
@@ -76,12 +94,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     hostPrice.value = data.chargingPriceBvc;
                 }
 
-                // Mettre à jour le Garage Virtuel
-                if (data.vehicleModel) {
-                    vehicleSelect.value = data.vehicleModel;
-                    updateVehicleLabel(data.vehicleModel);
-                }
-
                 // Logique des Badges & Succès
                 // 1. Badge Fondateur (Toujours actif pour les premiers inscrits)
                 // Déjà actif par défaut en HTML avec la classe 'unlocked'
@@ -108,36 +120,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     bvc: 1500, // Cadeau de bienvenue (simulation)
                     isChargingHost: false,
                     chargingPriceBvc: 50,
-                    vehicleModel: "universel",
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
-            }
-        });
-    }
-
-    function updateVehicleLabel(val) {
-        if (!vehicleSelect) return;
-        const option = Array.from(vehicleSelect.options).find(opt => opt.value === val);
-        if (option && vehicleLabel) {
-            vehicleLabel.textContent = option.textContent;
-        }
-    }
-
-    // Gestion de la sauvegarde du véhicule
-    if (vehicleSelect) {
-        vehicleSelect.addEventListener("change", (e) => {
-            const val = e.target.value;
-            updateVehicleLabel(val);
-            const user = firebase.auth().currentUser;
-            if (user && window.db) {
-                window.db.collection('users').doc(user.uid).update({
-                    vehicleModel: val
-                }).then(() => {
-                    // Mettre à jour la session globale pour la marketplace
-                    if (window.session) {
-                        window.session.vehicleModel = val;
-                    }
-                }).catch(console.error);
             }
         });
     }
