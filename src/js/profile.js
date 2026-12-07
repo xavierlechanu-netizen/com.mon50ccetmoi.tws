@@ -59,7 +59,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function loadUserProfile(uid) {
-        sovereignProfile().then((p) => { if (p) showVehicle(p); });
+        sovereignProfile().then((p) => {
+            if (!p) return;
+            showVehicle(p);
+            // Fondateur : seul le serveur le dit (compte créé avant le 26/11/2026)
+            document.getElementById("badge-founder").classList.toggle("unlocked", p.founder === true);
+        });
         // Points sur le serveur du VPS : le solde vient de lui (interrupteur CONFIG.BACKEND_MODE.points)
         if (pointsSouverains && pointsSouverains.possible() && bvcEl) {
             pointsSouverains.soldeEtHistorique(1)
@@ -95,9 +100,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 // Logique des Badges & Succès
-                // 1. Badge Fondateur (Toujours actif pour les premiers inscrits)
-                // Déjà actif par défaut en HTML avec la classe 'unlocked'
-
                 // 2. Badge Hôte de Choc
                 const badgeHost = document.getElementById("badge-host");
                 if (badgeHost) {

@@ -104,62 +104,6 @@
         margin-bottom: 4px;
       }
 
-      .profile-bio {
-        color: var(--text-muted);
-        font-size: var(--text-sm);
-        max-width: 300px;
-        margin: 0 auto;
-        line-height: 1.5;
-      }
-
-      /* ─── XP Progress Bar ────────────────────────────────── */
-      .xp-section {
-        margin-top: var(--space-md);
-        max-width: 280px;
-        margin-left: auto;
-        margin-right: auto;
-      }
-
-      .xp-info {
-        display: flex;
-        justify-content: space-between;
-        font-size: var(--text-xs);
-        color: var(--text-muted);
-        margin-bottom: 6px;
-      }
-
-      .xp-info .xp-level {
-        color: var(--neon-gold);
-        font-weight: 700;
-      }
-
-      /* ─── Stats Quick Cards ──────────────────────────────── */
-      .stats-row {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--space-sm);
-        margin-bottom: var(--space-lg);
-        animation: fadeInUp 0.5s ease 0.1s both;
-      }
-
-      .mini-stat {
-        text-align: center;
-        padding: var(--space-md) var(--space-sm);
-      }
-
-      .mini-stat .mini-stat-value {
-        font-family: var(--font-display);
-        font-size: var(--text-xl);
-        font-weight: 900;
-        color: var(--text-primary);
-      }
-
-      .mini-stat .mini-stat-label {
-        font-size: var(--text-xs);
-        color: var(--text-muted);
-        margin-top: 4px;
-      }
-
       /* ─── Section Cards ──────────────────────────────────── */
       .section-card {
         margin-bottom: var(--space-md);
@@ -439,7 +383,6 @@
       /* ─── Responsive ─────────────────────────────────────── */
       @media (max-width: 480px) {
         .badges-grid { grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
-        .stats-row { grid-template-columns: repeat(3, 1fr); }
         .bvc-amount { font-size: var(--text-2xl); }
       }
     </style>
@@ -458,34 +401,6 @@
         </div>
 
         <div class="profile-name" id="profile-name">Chargement...</div>
-        <div class="profile-bio" id="profile-bio">Conducteur passionné de VSP. Prêt à explorer de nouvelles routes.</div>
-
-        <!-- XP Progress -->
-        <div class="xp-section">
-          <div class="xp-info">
-            <span class="xp-level"><i class="fa-solid fa-star"></i> Niveau 7</span>
-            <span>2 450 / 5 000 XP</span>
-          </div>
-          <div class="progress-bar">
-            <div class="progress-fill" style="width: 49%;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ─── QUICK STATS ──────────────────────────────────── -->
-      <div class="stats-row">
-        <div class="glass-card glass-card-sm mini-stat">
-          <div class="mini-stat-value text-gradient-cyan">124</div>
-          <div class="mini-stat-label">km parcourus</div>
-        </div>
-        <div class="glass-card glass-card-sm mini-stat">
-          <div class="mini-stat-value text-gradient-gold">18</div>
-          <div class="mini-stat-label">trajets</div>
-        </div>
-        <div class="glass-card glass-card-sm mini-stat">
-          <div class="mini-stat-value text-gradient-cyan">7</div>
-          <div class="mini-stat-label">jours streak</div>
-        </div>
       </div>
 
       <!-- ─── GARAGE VIRTUEL ───────────────────────────────── -->
@@ -549,7 +464,7 @@
         </p>
 
         <div class="badges-grid">
-          <div class="badge-item unlocked" id="badge-founder">
+          <div class="badge-item" id="badge-founder">
             <div class="badge-icon"><i class="fa-solid fa-crown"></i></div>
             <div class="badge-title">Fondateur</div>
             <div class="badge-desc">Membre de la 1ère heure</div>
@@ -573,7 +488,7 @@
         <div class="bvc-wallet">
           <div>
             <div class="bvc-label">Solde Actuel</div>
-            <div class="bvc-amount" id="profile-bvc">0 mon50cc</div>
+            <div class="bvc-amount" id="profile-bvc">— mon50cc</div>
           </div>
           <i class="fa-brands fa-ethereum fa-2x" style="color: rgba(183, 0, 255, 0.4);"></i>
         </div>
