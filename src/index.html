@@ -77,301 +77,69 @@
     />
 
     <style>
-      /* CSS Premium Dark Mode / Cyberpunk */
+      /* Une seule couleur d'action (cyan) ; le rouge est réservé au SOS */
       :root {
-        --bg-color: #050505;
-        --surface-color: rgba(20, 20, 20, 0.7);
-        --primary: #00d2ff;
-        --primary-glow: rgba(0, 210, 255, 0.4);
-        --secondary: #10a37f;
-        --text-main: #ffffff;
-        --text-muted: #a0a0a0;
-        --glass-border: rgba(255, 255, 255, 0.1);
+        --texte: #eaf0ff;
+        --gris: #a9bccb;
+        --fond: #040b12;
+        --surface: #0b1b28;
+        --trait: #17344a;
+        --cyan: #5ce6ff;
+        --rouge: #ff5a63;
+        color-scheme: dark;
       }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: "Inter", sans-serif; background: var(--fond); color: var(--texte); line-height: 1.6; overflow-x: hidden; }
+      h1, h2, h3, .logo { font-family: "Outfit", sans-serif; line-height: 1.1; text-wrap: balance; }
+      a { color: var(--cyan); }
+      a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+      .large { max-width: 1040px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family: "Inter", sans-serif;
-      }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: 16px; }
+      .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 1.35rem; font-weight: 900; color: var(--texte); text-decoration: none; }
+      .logo img { width: 36px; height: 36px; border-radius: 9px; }
+      .btn-login { color: var(--texte); border: 1px solid var(--trait); border-radius: 30px; padding: 8px 16px; font-weight: 600; font-size: 0.9rem; text-decoration: none; white-space: nowrap; }
+      .btn-login:hover { border-color: var(--cyan); }
 
-      body {
-        background-color: var(--bg-color);
-        color: var(--text-main);
-        overflow-x: hidden;
-        background-image:
-          radial-gradient(
-            circle at 15% 50%,
-            rgba(0, 210, 255, 0.05),
-            transparent 25%
-          ),
-          radial-gradient(
-            circle at 85% 30%,
-            rgba(16, 163, 127, 0.05),
-            transparent 25%
-          );
-      }
+      .ecran { display: block; width: 100%; max-width: 300px; height: auto; border-radius: 34px; }
+      .hero { display: grid; grid-template-columns: 1fr 300px; gap: 56px; align-items: center; padding-top: 40px; padding-bottom: 88px; }
+      .hero h1 { font-size: clamp(2.6rem, 7vw, 4.8rem); font-weight: 900; letter-spacing: -0.02em; margin-bottom: 20px; }
+      .hero p { font-size: 1.2rem; color: var(--gris); max-width: 28em; margin-bottom: 32px; }
+      .btn-cta { display: inline-block; background: var(--cyan); color: #03121c; border-radius: 30px; padding: 16px 30px; font-weight: 800; font-size: 1.1rem; text-decoration: none; text-align: center; }
+      .btn-cta:hover { filter: brightness(1.1); }
+      .btn-play { display: inline-block; border: 2px solid var(--cyan); border-radius: 30px; padding: 14px 24px; margin-left: 12px; font-weight: 700; font-size: 1.1rem; text-decoration: none; text-align: center; }
+      .hero .hero-note { font-size: 0.95rem; margin: 16px 0 0; }
 
-      /* Navbar */
-      header {
-        position: fixed;
-        top: 0;
-        width: 100%;
-        padding: 20px 5%;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: rgba(5, 5, 5, 0.8);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--glass-border);
-        z-index: 1000;
-      }
+      .sos { background: #1a0a10; border-block: 1px solid #4a1721; }
+      .sos > div { display: grid; grid-template-columns: 260px 1fr; gap: 56px; align-items: center; padding-top: 64px; padding-bottom: 64px; }
+      .sos h2 { font-size: clamp(2rem, 5vw, 3rem); color: var(--rouge); margin-bottom: 16px; }
+      .sos p { max-width: 32em; font-size: 1.1rem; }
+      .sos .rappel { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.5rem; margin-top: 24px; }
+      figcaption { font-size: 1rem; color: var(--gris); text-align: center; margin-top: 10px; }
 
-      .logo {
-        font-family: "Outfit", sans-serif;
-        font-size: 1.5rem;
-        font-weight: 900;
-        color: var(--text-main);
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
+      .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding-top: 88px; padding-bottom: 56px; }
+      .duo h2 { font-size: 2rem; margin-bottom: 14px; }
+      .duo p { font-size: 1.15rem; color: var(--gris); }
+      .reste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; border-top: 1px solid var(--trait); padding-top: 32px; padding-bottom: 72px; }
+      .reste h3 { font-size: 1.35rem; margin-bottom: 8px; }
+      .reste p { font-size: 1.1rem; color: var(--gris); }
 
-      .logo i {
-        color: var(--primary);
-      }
+      footer { border-top: 1px solid var(--trait); color: var(--gris); text-align: center; padding: 40px 20px; font-size: 1.05rem; }
+      footer .logo { margin-bottom: 12px; }
+      .social-icons, .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; margin-top: 18px; }
+      .social-icons a, .footer-links a { color: var(--gris); text-decoration: none; }
+      .social-icons a { font-size: 1.4rem; }
+      footer a:hover { color: var(--cyan); }
 
-      .btn-login {
-        background: transparent;
-        color: var(--text-main);
-        border: 1px solid var(--glass-border);
-        padding: 10px 20px;
-        border-radius: 30px;
-        text-decoration: none;
-        font-weight: 600;
-        transition: all 0.3s ease;
-      }
-
-      .btn-login:hover {
-        border-color: var(--primary);
-        box-shadow: 0 0 15px var(--primary-glow);
-      }
-
-      /* Hero Section */
-      .hero {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 120px 20px 60px;
-        position: relative;
-      }
-
-      .hero::before {
-        content: "";
-        position: absolute;
-        top: 20%;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 300px;
-        height: 300px;
-        background: var(--primary);
-        filter: blur(150px);
-        opacity: 0.2;
-        z-index: -1;
-      }
-
-      .badge-update {
-        background: rgba(16, 163, 127, 0.1);
-        color: var(--secondary);
-        border: 1px solid rgba(16, 163, 127, 0.3);
-        padding: 8px 16px;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        margin-bottom: 25px;
-        display: inline-block;
-      }
-
-      .hero h1 {
-        font-family: "Outfit", sans-serif;
-        font-size: clamp(3rem, 6vw, 5rem);
-        line-height: 1.1;
-        margin-bottom: 20px;
-        background: linear-gradient(to right, #fff, #a0a0a0);
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
-
-      .hero h1 span {
-        background: linear-gradient(to right, var(--primary), var(--secondary));
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
-
-      .hero p {
-        font-size: 1.2rem;
-        color: var(--text-muted);
-        max-width: 600px;
-        margin-bottom: 40px;
-        line-height: 1.6;
-      }
-
-      .btn-cta {
-        background: linear-gradient(135deg, var(--primary), #0077ff);
-        color: white;
-        padding: 18px 40px;
-        border-radius: 30px;
-        text-decoration: none;
-        font-size: 1.2rem;
-        font-weight: 800;
-        box-shadow: 0 10px 30px var(--primary-glow);
-        transition:
-          transform 0.2s,
-          box-shadow 0.2s;
-        border: none;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .btn-cta:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 15px 40px var(--primary-glow);
-      }
-
-      /* Features Section */
-      .features {
-        padding: 80px 5%;
-        max-width: 1200px;
-        margin: 0 auto;
-      }
-
-      .section-title {
-        text-align: center;
-        font-family: "Outfit", sans-serif;
-        font-size: 2.5rem;
-        margin-bottom: 60px;
-      }
-
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 30px;
-      }
-
-      .card {
-        background: var(--surface-color);
-        border: 1px solid var(--glass-border);
-        padding: 40px 30px;
-        border-radius: 20px;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        transition:
-          transform 0.3s,
-          border-color 0.3s;
-      }
-
-      .card:hover {
-        transform: translateY(-5px);
-        border-color: rgba(255, 255, 255, 0.3);
-      }
-
-      .card i {
-        font-size: 2.5rem;
-        margin-bottom: 20px;
-        background: linear-gradient(135deg, var(--primary), var(--secondary));
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
-
-      .card h3 {
-        font-size: 1.4rem;
-        margin-bottom: 15px;
-      }
-
-      .card p {
-        color: var(--text-muted);
-        line-height: 1.6;
-      }
-
-      /* Footer */
-      footer {
-        border-top: 1px solid var(--glass-border);
-        padding: 40px 5%;
-        text-align: center;
-        color: var(--text-muted);
-        margin-top: 80px;
-      }
-
-      .social-icons {
-        display: flex;
-        justify-content: center;
-        gap: 25px;
-        margin: 20px 0;
-      }
-
-      .social-icons a {
-        color: var(--text-muted);
-        font-size: 1.5rem;
-        transition: all 0.3s ease;
-      }
-
-      .social-icons a:hover {
-        color: var(--neon-blue);
-        transform: translateY(-3px);
-        text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
-      }
-
-      .footer-links {
-        margin-top: 20px;
-        display: flex;
-        justify-content: center;
-        gap: 20px;
-      }
-
-      .footer-links a {
-        color: var(--text-muted);
-        text-decoration: none;
-        font-size: 0.9rem;
-      }
-      .footer-links a:hover {
-        color: var(--text-main);
-      }
-
-      @media (max-width: 768px) {
-        .hero h1 {
-          font-size: 2.5rem;
-        }
-        .hero p {
-          font-size: 1rem;
-        }
-        .grid {
-          grid-template-columns: 1fr;
-        }
-        header {
-          padding: calc(15px + env(safe-area-inset-top, 25px)) 10px 10px;
-          gap: 5px;
-        }
-        .logo {
-          font-size: 1.2rem;
-        }
-        .logo span {
-          display: none; /* Cache le texte mon50cc sur petit écran pour faire de la place */
-        }
-        .btn-login {
-          padding: 6px 10px;
-          font-size: 0.8rem;
-        }
+      @media (max-width: 760px) {
+        .hero, .sos > div, .duo, .reste { grid-template-columns: 1fr; }
+        .hero { gap: 40px; padding-top: 24px; padding-bottom: 56px; }
+        .hero .btn-cta, .hero .btn-play { display: block; }
+        .hero .btn-play { margin: 12px 0 0; }
+        .ecran { max-width: 270px; margin: 0 auto; }
+        .sos > div { gap: 32px; padding-top: 48px; padding-bottom: 48px; }
+        .sos figure { order: 1; }
+        .duo { gap: 40px; padding-top: 56px; }
       }
     </style>
     <script type="module" src="/js/error-tracking.js?v=1008000"></script>
@@ -497,160 +265,72 @@
     <script type="module" src="/js/inline-index-1.js"></script>
     <!-- END PROMINENT DISCLOSURE -->
 
-    <header>
-      <a href="#" class="logo">
-        <i class="fa-solid fa-motorcycle"></i> <span>mon50cc</span>
-      </a>
-      <div style="display: flex; gap: 15px; align-items: center">
-        <a
-          href="garage.html"
-          class="btn-login"
-          style="border-color: #ffb703; color: #ffb703"
-          ><i class="fa-solid fa-wrench"></i> Espace Garage Pro</a
-        >
-        <a
-          href="assureur.html"
-          class="btn-login"
-          style="border-color: #ff0055; color: #ff0055"
-          ><i class="fa-solid fa-building-shield"></i> Espace Assureur</a
-        >
-        <a href="login.html" class="btn-login">Espace Pilote</a>
-      </div>
+    <header class="large">
+      <a href="#" class="logo"><img src="assets/icons/icon-192x192.png" alt="" /> mon50cc</a>
+      <a href="login.html" class="btn-login">Espace Pilote</a>
     </header>
 
-    <section class="hero">
-      <div class="badge-update">
-        <i class="fa-solid fa-bolt"></i> Nouveau : vignette Crit'Air et
-        alertes ZFE
+    <section class="hero large">
+      <div>
+        <h1>GPS sans autoroute pour 50cc et VSP</h1>
+        <p>Guidage vocal et détection de chute (application ouverte), sur votre téléphone.</p>
+        <a href="login.html#register" class="btn-cta">Créer mon compte gratuit</a>
+        <a href="https://play.google.com/store/apps/details?id=com.mon50ccetmoi.twa" class="btn-play"><i class="fa-brands fa-google-play"></i> Installer sur Android</a>
+        <p class="hero-note">Gratuit, sur le web et sur Android. <a href="login.html">Déjà membre ? Se connecter</a></p>
       </div>
-      <h1>Le copilote intelligent pour<br /><span>50cc et VSP</span></h1>
-      <p>
-        L'application qui transforme votre téléphone en véritable tableau de
-        bord : GPS sans autoroute, guidage vocal et détection de chute (application ouverte).
-      </p>
+      <img class="ecran" src="assets/ui/appli-gps.webp" width="576" height="1024"
+        alt="Écran de guidage : itinéraire sur la carte, heure d'arrivée, distance et temps" />
+    </section>
 
-      <div
-        style="
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 15px;
-          margin-top: 10px;
-        "
-      >
-        <a
-          href="login.html#register"
-          class="btn-cta"
-          style="
-            background: linear-gradient(135deg, #ffaa00, #ff5500);
-            box-shadow: 0 10px 30px rgba(255, 170, 0, 0.4);
-          "
-          ><i class="fa-solid fa-user-plus"></i> Créer mon compte gratuit</a
-        >
-
-        <div
-          style="
-            color: #a0a0a0;
-            font-size: 0.85rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-          "
-        >
-          <i
-            class="fa-brands fa-android"
-            style="color: #3ddc84; font-size: 1.2rem"
-          ></i>
-          Gratuit, sur le web et sur Android
-        </div>
-
-        <div
-          style="margin-top: 15px; display: flex; gap: 20px; font-size: 0.9rem"
-        >
-          <a
-            href="login.html"
-            style="color: var(--text-muted); text-decoration: none"
-            ><i class="fa-solid fa-right-to-bracket"></i> Déjà membre ? Se
-            connecter</a
-          >
+    <section class="sos">
+      <div class="large">
+        <figure>
+          <img class="ecran" src="assets/ui/appli-sos.webp" width="576" height="1024" loading="lazy"
+            alt="Écran SOS : compte à rebours, bouton d'appel des secours et bouton d'annulation" />
+          <figcaption>L'écran du bouton SOS</figcaption>
+        </figure>
+        <div>
+          <h2>Ange Gardien</h2>
+          <p>En cas de choc détecté par votre téléphone, un compte à rebours vous laisse 10 secondes pour l'annuler, puis l'application alerte vos contacts d'urgence avec votre position (par SMS depuis votre téléphone, en attendant l'envoi automatique).</p>
+          <p class="rappel">Elle ne remplace pas le 112.</p>
         </div>
       </div>
     </section>
 
-    <section class="features">
-      <h2 class="section-title">Une technologie conçue pour vous.</h2>
-      <div class="grid">
-        <div class="card">
-          <i class="fa-solid fa-map-location-dot"></i>
-          <h3>Navigation 100% Adaptée</h3>
-          <p>
-            Oubliez les détours imprévus sur voies rapides. Notre GPS calcule
-            des itinéraires sans autoroute, adaptés aux 50cc et VSP (Ami,
-            Ligier...), avec guidage vocal, météo et alertes à l'entrée des
-            zones à faibles émissions.
-          </p>
-        </div>
+    <section class="duo large">
+      <div>
+        <h2>Navigation 100% Adaptée</h2>
+        <p>Oubliez les détours imprévus sur voies rapides. Notre GPS calcule des itinéraires sans autoroute, adaptés aux 50cc et VSP (Ami, Ligier...), avec guidage vocal, météo et alertes à l'entrée des zones à faibles émissions.</p>
+      </div>
+      <div>
+        <h2>Vignette Crit'Air</h2>
+        <p>Connaissez la classe Crit'Air de votre véhicule en quelques secondes et commandez votre vignette au vrai prix, sur le site officiel de l'État.</p>
+      </div>
+    </section>
 
-        <div class="card">
-          <i class="fa-solid fa-heart-pulse"></i>
-          <h3>Ange Gardien</h3>
-          <p>
-            En cas de choc détecté par votre téléphone, un compte à rebours
-            vous laisse 10 secondes pour l'annuler, puis l'application alerte
-            vos contacts d'urgence avec votre position (par SMS depuis votre
-            téléphone, en attendant l'envoi automatique). Elle ne remplace pas
-            le 112.
-          </p>
-        </div>
-
-        <div class="card">
-          <i class="fa-solid fa-id-card"></i>
-          <h3>Vignette Crit'Air</h3>
-          <p>
-            Connaissez la classe Crit'Air de votre véhicule en quelques secondes
-            et commandez votre vignette au vrai prix, sur le site officiel de
-            l'État.
-          </p>
-        </div>
-
-        <div class="card">
-          <i class="fa-solid fa-building-shield"></i>
-          <h3>Boîte Noire (bientôt)</h3>
-          <p>
-            Un boîtier en préparation enregistre votre trajet et scelle les
-            données en cas de choc, pour un rapport d'accident fiable que vous
-            choisissez de partager avec votre assureur.
-          </p>
-        </div>
-
-        <div class="card">
-          <i class="fa-solid fa-users-viewfinder"></i>
-          <h3>Communauté & cortège</h3>
-          <p>
-            Connectez-vous avec d'autres pilotes, signalez les dangers en temps
-            réel et organisez vos balades en groupe avec le mode cortège.
-          </p>
-        </div>
-
-        <div class="card">
-          <i class="fa-solid fa-lock"></i>
-          <h3>Sécurité & Vie Privée</h3>
-          <p>
-            Vos données vous appartiennent : suppression du compte à tout
-            moment, aucune publicité ni revente de données, et un hébergement en France chez OVHcloud.
-          </p>
-        </div>
+    <section class="reste large">
+      <div>
+        <h3>Boîte Noire (bientôt)</h3>
+        <p>Un boîtier en préparation enregistre votre trajet et scelle les données en cas de choc, pour un rapport d'accident fiable que vous choisissez de partager avec votre assureur.</p>
+      </div>
+      <div>
+        <h3>Communauté & cortège</h3>
+        <p>Connectez-vous avec d'autres pilotes, signalez les dangers en temps réel et organisez vos balades en groupe avec le mode cortège.</p>
+      </div>
+      <div>
+        <h3>Sécurité & Vie Privée</h3>
+        <p>Vos données vous appartiennent : suppression du compte à tout moment, aucune publicité ni revente de données, et un hébergement en France chez OVHcloud.</p>
       </div>
     </section>
 
     <footer>
-      <div class="logo" style="justify-content: center; margin-bottom: 20px">
-        <i class="fa-solid fa-motorcycle"></i> mon50ccetmoi
+      <div class="logo">
+        <img src="assets/icons/icon-192x192.png" alt="" /> mon50ccetmoi
       </div>
       <p>&copy; 2026 mon50ccetmoi. Tous droits réservés.</p>
       <p>Application indépendante, non affiliée au gouvernement.</p>
       
-      <div class="social-icons" style="margin-top: 15px; margin-bottom: 15px;">
+      <div class="social-icons">
         <a href="https://www.facebook.com/people/Mon50ccetmoicom/61592568216340/" target="_blank" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
         <a href="https://www.youtube.com/@chezbigboo" target="_blank" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
         <a href="#" target="_blank" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
@@ -658,6 +338,8 @@
       </div>
 
       <div class="footer-links">
+        <a href="garage.html">Espace Garage Pro</a>
+        <a href="assureur.html">Espace Assureur</a>
         <a href="mentions-legales.html">Mentions Légales</a>
         <a href="sources.html">Sources officielles</a>
         <a href="privacy.html">Confidentialité</a>

@@ -31,7 +31,7 @@
       }
       body {
         font-family: "Inter", sans-serif;
-        background: #05080f;
+        background: #040b12;
         color: #fff;
         height: 100vh;
         display: flex;
@@ -66,21 +66,21 @@
         line-height: 1;
         background: linear-gradient(
           135deg,
-          #ffb703 0%,
-          #ff0055 50%,
-          #00d2ff 100%
+          #5ce6ff 0%,
+          #5ce6ff 50%,
+          #5ce6ff 100%
         );
         -webkit-background-clip: text;
         background-clip: text;
         -webkit-text-fill-color: transparent;
-        filter: drop-shadow(0 0 30px rgba(255, 183, 3, 0.3));
+        filter: drop-shadow(0 0 30px rgba(92, 230, 255, 0.3));
         margin-bottom: 20px;
       }
       .error-icon {
         font-size: 4rem;
-        color: #ffb703;
+        color: #5ce6ff;
         margin-bottom: 20px;
-        filter: drop-shadow(0 0 15px rgba(255, 183, 3, 0.5));
+        filter: drop-shadow(0 0 15px rgba(92, 230, 255, 0.5));
         animation: float 3s ease-in-out infinite;
       }
       @keyframes float {
@@ -112,18 +112,18 @@
         align-items: center;
         gap: 10px;
         padding: 15px 35px;
-        background: linear-gradient(135deg, #ffb703, #ff8c00);
+        background: linear-gradient(135deg, #5ce6ff, #1e90ff);
         color: #000;
         text-decoration: none;
         border-radius: 30px;
         font-weight: 900;
         font-size: 1.1rem;
         transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        box-shadow: 0 5px 25px rgba(255, 183, 3, 0.4);
+        box-shadow: 0 5px 25px rgba(92, 230, 255, 0.4);
       }
       .btn-home:hover {
         transform: scale(1.05) translateY(-2px);
-        box-shadow: 0 8px 35px rgba(255, 183, 3, 0.6);
+        box-shadow: 0 8px 35px rgba(92, 230, 255, 0.6);
       }
       .btn-home:active {
         transform: scale(0.98);
@@ -142,7 +142,7 @@
         transition: color 0.2s;
       }
       .links a:hover {
-        color: #00d2ff;
+        color: #5ce6ff;
       }
       .particles {
         position: fixed;
@@ -154,11 +154,12 @@
         z-index: 1;
       }
     </style>
+    <link rel="stylesheet" href="/css/calme.css" />
   </head>
   <body>
     <canvas class="particles" id="particles"></canvas>
     <div class="container">
-      <div class="error-icon"><i class="fa-solid fa-motorcycle"></i></div>
+      <div class="error-icon"><img src="assets/icons/icon-192x192.png" alt="" width="40" height="40" style="border-radius: 10px; vertical-align: middle" /></div>
       <div class="error-code">404</div>
       <h1 class="error-title">Route introuvable</h1>
       <p class="error-desc">

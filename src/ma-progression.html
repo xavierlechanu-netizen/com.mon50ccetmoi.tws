@@ -18,8 +18,8 @@
 
     <style>
       :root {
-        --bg: #020204;
-        --cyan: #00f0ff;
+        --bg: #040b12;
+        --cyan: #5ce6ff;
         --gold: #ffb703;
         --red: #ff0055;
         --green: #00e676;
@@ -35,7 +35,7 @@
       body::before {
         content: '';
         position: fixed; top: 0; left: 0; width: 100%; height: 40vh;
-        background: radial-gradient(ellipse at 50% 0%, rgba(0,240,255,0.06) 0%, transparent 70%);
+        background: radial-gradient(ellipse at 50% 0%, rgba(92, 230, 255,0.06) 0%, transparent 70%);
         pointer-events: none; z-index: 0;
       }
 
@@ -151,7 +151,7 @@
       /* Mode Entraîneur */
       .entraineur-card {
         background: rgba(255,255,255,0.03);
-        border: 1px solid rgba(0,240,255,0.1);
+        border: 1px solid rgba(92, 230, 255,0.1);
         border-radius: 18px; padding: 20px;
       }
       .entraineur-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -160,13 +160,13 @@
       .entraineur-desc { font-size: 0.8rem; color: rgba(255,255,255,0.4); }
       .btn-bilan {
         white-space: nowrap; padding: 10px 16px;
-        background: linear-gradient(135deg, rgba(0,240,255,0.15), rgba(0,240,255,0.05));
-        border: 1px solid rgba(0,240,255,0.3); border-radius: 12px;
+        background: linear-gradient(135deg, rgba(92, 230, 255,0.15), rgba(92, 230, 255,0.05));
+        border: 1px solid rgba(92, 230, 255,0.3); border-radius: 12px;
         color: var(--cyan); font-family:'Inter',sans-serif; font-weight:700;
         font-size: 0.82rem; cursor: pointer; transition: all .2s;
         display: flex; align-items: center; gap: 6px;
       }
-      .btn-bilan:hover { background: rgba(0,240,255,0.2); }
+      .btn-bilan:hover { background: rgba(92, 230, 255,0.2); }
       .btn-bilan:disabled { opacity: .5; cursor: not-allowed; }
       .bilan-content { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
       .bilan-score-line {
@@ -184,7 +184,7 @@
       .bilan-section.green strong { color: var(--green); }
       .bilan-section.orange { background: rgba(255,152,0,0.07); border: 1px solid rgba(255,152,0,0.2); color: #ccc; }
       .bilan-section.orange strong { color: var(--orange); }
-      .bilan-section.cyan { background: rgba(0,240,255,0.05); border: 1px solid rgba(0,240,255,0.15); color: #ccc; }
+      .bilan-section.cyan { background: rgba(92, 230, 255,0.05); border: 1px solid rgba(92, 230, 255,0.15); color: #ccc; }
       .bilan-section.cyan strong { color: var(--cyan); }
       .bilan-disclaimer { font-size: 0.72rem; color: rgba(255,183,3,0.5); display: flex; align-items: center; gap: 6px; }
       .error-text { color: var(--red); font-size: 0.82rem; }
@@ -203,7 +203,7 @@
         display: flex; flex-direction: column; align-items: center; gap: 8px;
       }
       .quick-btn i { font-size: 1.3rem; color: var(--cyan); }
-      .quick-btn:hover { border-color: rgba(0,240,255,0.2); color: #fff; transform: translateY(-2px); }
+      .quick-btn:hover { border-color: rgba(92, 230, 255,0.2); color: #fff; transform: translateY(-2px); }
 
       @media (max-width: 480px) {
         .stats-grid { grid-template-columns: repeat(3,1fr); }

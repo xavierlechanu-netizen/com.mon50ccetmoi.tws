@@ -7,7 +7,7 @@
   --hud-bg-oled: #000000;
   --hud-neon-yellow: #ffe600;
   --hud-neon-green: #00ff88;
-  --hud-neon-cyan: #00f0ff;
+  --hud-neon-cyan: #5ce6ff;
   --hud-neon-red: #ff0055;
   --hud-card-bg: rgba(15, 17, 23, 0.94);
   --hud-card-border: rgba(255, 255, 255, 0.12);
@@ -361,8 +361,8 @@
 .nav-haptic-mode-selector {
   margin-top: 10px;
   padding: 10px 12px;
-  background: rgba(0, 240, 255, 0.05);
-  border: 1px solid rgba(0, 240, 255, 0.2);
+  background: rgba(92, 230, 255, 0.05);
+  border: 1px solid rgba(92, 230, 255, 0.2);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -417,8 +417,8 @@
 }
 
 .nav-haptic-segmented-control button.active {
-  background: linear-gradient(135deg, var(--hud-neon-cyan), #0077ff);
+  background: linear-gradient(135deg, var(--hud-neon-cyan), #1e90ff);
   color: #000;
   font-weight: 700;
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+  box-shadow: 0 0 10px rgba(92, 230, 255, 0.4);
 }

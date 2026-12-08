@@ -27,7 +27,7 @@
 
   <!-- Android Retrocompatibility & PWA -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#040b12">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
 
@@ -132,7 +132,7 @@
     style="position: fixed; top: 110px; right: 15px; z-index: 1000; display: flex; flex-direction: column; gap: 10px;">
     <!-- Radar social et roadbooks en pause (collections vides, CONFIG.COLLECTIONS_EN_PAUSE) -->
     <button id="btn-ghost-mode" disabled title="Bientôt disponible"
-      style="background: rgba(0,0,0,0.8); color: white; border: 1px solid #00f0ff; padding: 10px; border-radius: 5px; font-family: monospace; cursor: not-allowed; opacity: 0.5;">
+      style="background: rgba(0,0,0,0.8); color: white; border: 1px solid #5ce6ff; padding: 10px; border-radius: 5px; font-family: monospace; cursor: not-allowed; opacity: 0.5;">
       <i class="fa-solid fa-ghost"></i> Ghost Mode · Bientôt disponible
     </button>
     <button id="btn-roadbook-record" disabled title="Bientôt disponible"
@@ -190,9 +190,9 @@
         text-align: center;
         transition: transform 0.1s;
         pointer-events: none;
-        filter: drop-shadow(0 0 20px #00d2ff);
+        filter: drop-shadow(0 0 20px #5ce6ff);
       ">
-    <i class="fa-solid fa-location-arrow" style="font-size: 5rem; color: #00d2ff"></i>
+    <i class="fa-solid fa-location-arrow" style="font-size: 5rem; color: #5ce6ff"></i>
   </div>
 
   <div id="map" style="
@@ -225,7 +225,7 @@
     </div>
     <div>
       <div
-        style="font-size: 0.75rem; color: #00f2ff; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">
+        style="font-size: 0.75rem; color: #5ce6ff; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">
         Assistant Trajet Nexus Atlas
       </div>
       <div id="weather-text" style="color: #fff; font-size: 0.95rem; margin-top: 2px;">
@@ -453,7 +453,7 @@
     }
 
     .lb-podium-score {
-      color: #00d2ff;
+      color: #5ce6ff;
       font-family: "JetBrains Mono", monospace;
       font-size: 0.9rem;
       font-weight: bold;
@@ -503,9 +503,9 @@
     }
 
     .lb-list-item.is-me {
-      background: rgba(0, 210, 255, 0.15);
-      border: 1px solid #00d2ff;
-      box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+      background: rgba(92, 230, 255, 0.15);
+      border: 1px solid #5ce6ff;
+      box-shadow: 0 0 15px rgba(92, 230, 255, 0.3);
     }
 
     .lb-list-rank {
@@ -534,7 +534,7 @@
     }
 
     .lb-list-score {
-      color: #00d2ff;
+      color: #5ce6ff;
       font-family: "JetBrains Mono", monospace;
       font-size: 1.1rem;
       font-weight: 900;
@@ -550,7 +550,7 @@
         width: 320px;
         background: rgba(10, 10, 15, 0.85);
         backdrop-filter: blur(15px);
-        border: 1px solid rgba(0, 210, 255, 0.3);
+        border: 1px solid rgba(92, 230, 255, 0.3);
         border-radius: 15px;
         padding: 15px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -562,7 +562,7 @@
           margin-bottom: 15px;
         ">
       <h3 style="color: #fff; margin: 0; font-size: 1rem">
-        <i class="fa-solid fa-satellite-dish" style="color: #00d2ff; margin-right: 5px"></i>
+        <i class="fa-solid fa-satellite-dish" style="color: #5ce6ff; margin-right: 5px"></i>
         Radar Carburant
       </h3>
       <button data-action="document.getElementById('community-gas-hud').classList.add('hidden')"
@@ -677,7 +677,7 @@
     .btn-update-price {
       background: transparent;
       border: none;
-      color: #00d2ff;
+      color: #5ce6ff;
       font-size: 0.75rem;
       cursor: pointer;
       transition: color 0.2s;
@@ -695,20 +695,20 @@
         left: 50%;
         transform: translateX(-50%);
         z-index: 45000;
-        background: rgba(0, 210, 255, 0.2);
+        background: rgba(92, 230, 255, 0.2);
         backdrop-filter: blur(10px);
-        border: 1px solid #00d2ff;
+        border: 1px solid #5ce6ff;
         padding: 15px 30px;
         border-radius: 50px;
         display: flex;
         align-items: center;
         gap: 15px;
-        box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+        box-shadow: 0 0 20px rgba(92, 230, 255, 0.4);
         pointer-events: none;
         transition: opacity 0.3s ease;
       ">
     <i class="fa-solid fa-microphone" style="
-          color: #00d2ff;
+          color: #5ce6ff;
           font-size: 1.5rem;
           animation: pulseNeon 1.5s infinite alternate;
         "></i>
@@ -722,25 +722,25 @@
     <div style="display: flex; gap: 3px; height: 20px; align-items: center">
       <div style="
             width: 3px;
-            background: #00d2ff;
+            background: #5ce6ff;
             height: 40%;
             animation: soundWave 1s infinite ease-in-out;
           "></div>
       <div style="
             width: 3px;
-            background: #00d2ff;
+            background: #5ce6ff;
             height: 100%;
             animation: soundWave 1.2s infinite ease-in-out 0.2s;
           "></div>
       <div style="
             width: 3px;
-            background: #00d2ff;
+            background: #5ce6ff;
             height: 60%;
             animation: soundWave 0.9s infinite ease-in-out 0.4s;
           "></div>
       <div style="
             width: 3px;
-            background: #00d2ff;
+            background: #5ce6ff;
             height: 80%;
             animation: soundWave 1.1s infinite ease-in-out 0.1s;
           "></div>
@@ -874,7 +874,7 @@
       <button data-action="toggleManualStart()" title="Départ manuel/GPS" style="
             background: none;
             border: none;
-            color: #00d2ff;
+            color: #5ce6ff;
             cursor: pointer;
           ">
         <i class="fa-solid fa-map-pin"></i>
@@ -884,7 +884,7 @@
         title="Seul sur le scooter (toucher si vous êtes à deux)" aria-label="Seul sur le scooter (toucher si vous êtes à deux)" style="
             background: none;
             border: none;
-            color: #00d2ff;
+            color: #5ce6ff;
             cursor: pointer;
             margin-left: 8px;
             min-width: 32px;
@@ -903,7 +903,7 @@
             margin: 0 10px;
           ">
       <button data-action="searchDestination()" style="
-            background: #00d2ff;
+            background: #5ce6ff;
             border: none;
             border-radius: 50%;
             width: 35px;
@@ -970,7 +970,7 @@
       ">
     <div class="info-group" style="text-align: center; color: white">
       <div style="font-size: 0.8rem; color: #aaa">Arrivée</div>
-      <div id="nav-eta" style="font-weight: bold; font-size: 1.2rem; color: #00d2ff">
+      <div id="nav-eta" style="font-weight: bold; font-size: 1.2rem; color: #5ce6ff">
         --:--
       </div>
     </div>
@@ -1044,7 +1044,7 @@
             width: 160px;
           ">
         <button data-action="if (window.saveHazard) window.saveHazard('Police');" style="
-              background: #00d2ff;
+              background: #5ce6ff;
               color: black;
               border: none;
               padding: 10px 15px;
@@ -1139,12 +1139,12 @@
         left: 20px;
         z-index: 9000;
         background: rgba(0, 5, 10, 0.85);
-        border: 1px solid #00d2ff;
+        border: 1px solid #5ce6ff;
         padding: 20px 30px;
         border-radius: 15px;
         color: #fff;
         font-family: &quot;JetBrains Mono&quot;, monospace;
-        box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+        box-shadow: 0 0 20px rgba(92, 230, 255, 0.4);
         backdrop-filter: blur(10px);
         display: flex;
         flex-direction: column;
@@ -1154,7 +1154,7 @@
       ">
     <div style="
           font-size: 0.8rem;
-          color: #00d2ff;
+          color: #5ce6ff;
           letter-spacing: 2px;
           margin-bottom: 5px;
           text-transform: uppercase;
@@ -1166,7 +1166,7 @@
             font-size: 4rem;
             font-weight: 900;
             line-height: 1;
-            text-shadow: 0 0 15px #00d2ff;
+            text-shadow: 0 0 15px #5ce6ff;
             color: #fff;
           ">0</span>
       <span style="font-size: 1.2rem; color: #aaa">km/h</span>
@@ -1182,8 +1182,8 @@
       <div id="speed-bar" style="
             width: 0%;
             height: 100%;
-            background: linear-gradient(90deg, #00d2ff, #b700ff);
-            box-shadow: 0 0 10px #00d2ff;
+            background: linear-gradient(90deg, #5ce6ff, #b700ff);
+            box-shadow: 0 0 10px #5ce6ff;
             transition: width 0.3s ease;
           "></div>
     </div>
@@ -1200,14 +1200,14 @@
         transform: translateX(-50%);
         z-index: 9000;
         background: rgba(0, 10, 20, 0.8);
-        border: 1px solid #00d2ff;
+        border: 1px solid #5ce6ff;
         padding: 12px 20px;
         border-radius: 12px;
         color: #fff;
         font-family: &quot;JetBrains Mono&quot;, monospace;
         font-size: 14px;
-        text-shadow: 0 0 10px #00d2ff;
-        box-shadow: 0 0 15px rgba(0, 210, 255, 0.5);
+        text-shadow: 0 0 10px #5ce6ff;
+        box-shadow: 0 0 15px rgba(92, 230, 255, 0.5);
         backdrop-filter: blur(5px);
         display: flex;
         gap: 15px;
@@ -1219,7 +1219,7 @@
       <span id="weather-temp">--°C</span>
     </div>
     <div>
-      <i class="fa-solid fa-wind" style="color: #00d2ff"></i>
+      <i class="fa-solid fa-wind" style="color: #5ce6ff"></i>
       <span id="weather-wind">-- km/h</span>
     </div>
   </div>

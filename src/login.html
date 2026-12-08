@@ -26,6 +26,9 @@
     <script type="module" src="/js/crypto-native.js" charset="utf-8"></script>
     <script type="module" src="/js/inline-login-2.js"></script>
     <script type="module" src="/js/error-tracking.js?v=1008000"></script>
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/css/marque.css" />
+    <link rel="stylesheet" href="/css/calme.css" />
   </head>
   <body class="login-body">
     <!-- PROMINENT DISCLOSURE BACKGROUND LOCATION (GOOGLE PLAY COMPLIANCE) -->
@@ -37,7 +40,7 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: #0a0a0a;
+        background: #040b12;
         z-index: 9999999;
         display: none;
         flex-direction: column;
@@ -54,8 +57,8 @@
         class="fa-solid fa-location-dot"
         style="
           font-size: 4rem;
-          color: #00d2ff;
-          text-shadow: 0 0 15px rgba(0, 210, 255, 0.6);
+          color: #5ce6ff;
+          text-shadow: 0 0 15px rgba(92, 230, 255, 0.6);
           margin-bottom: 20px;
         "
       ></i>
@@ -69,7 +72,7 @@
           font-size: 1rem;
           line-height: 1.5;
           margin-bottom: 20px;
-          color: #00d2ff;
+          color: #5ce6ff;
           font-weight: bold;
           max-width: 500px;
         "
@@ -91,14 +94,14 @@
           data-action="acceptProminentDisclosure()"
           style="
             padding: 15px;
-            background: #00d2ff;
+            background: #5ce6ff;
             color: black;
             border: none;
             border-radius: 30px;
             font-weight: bold;
             font-size: 1.1rem;
             cursor: pointer;
-            box-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+            box-shadow: 0 0 15px rgba(92, 230, 255, 0.4);
           "
         >
           J'AI COMPRIS ET J'ACCEPTE
@@ -124,7 +127,7 @@
     <!-- END PROMINENT DISCLOSURE -->
     <div class="login-overlay">
       <div class="login-container glassmorphism">
-        <div class="login-logo"><i class="fa-solid fa-motorcycle"></i></div>
+        <div class="login-logo"><img src="assets/icons/icon-192x192.png" alt="" width="40" height="40" style="border-radius: 10px; vertical-align: middle" /></div>
         <h1 class="login-title">mon50ccetmoi</h1>
         <p class="login-subtitle">La 1ère communauté 50cc</p>
 
@@ -149,7 +152,7 @@
             autocomplete="current-password"
           />
           <button data-action="doLogin()" class="btn-auth">SE CONNECTER</button>
-          <a href="mot-de-passe-oublie.html" style="display: block; margin-top: 12px; color: #ffb300; font-size: 0.9rem">Mot de passe oublié ?</a>
+          <a href="mot-de-passe-oublie.html" style="display: block; margin-top: 12px; color: #5ce6ff; font-size: 0.9rem">Mot de passe oublié ?</a>
 
           <div style="text-align: center; margin: 20px 0; font-size: 0.75rem; color: #10a37f">
             Sécurité :
@@ -162,10 +165,10 @@
             class="btn-auth"
             style="
               background: transparent;
-              border: 1px solid #ff0055;
-              color: #ff0055;
+              border: 1px solid #5ce6ff;
+              color: #5ce6ff;
               margin-bottom: 20px;
-              box-shadow: 0 0 10px rgba(255, 0, 85, 0.2);
+              box-shadow: 0 0 10px rgba(92, 230, 255, 0.2);
             "
           >
             <i class="fa-solid fa-building-shield"></i> Accès Portail Assureur

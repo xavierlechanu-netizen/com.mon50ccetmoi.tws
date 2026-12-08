@@ -6,13 +6,13 @@
 /* ─── 1. DESIGN TOKENS ─────────────────────────────────────── */
 :root {
   /* Colors — Primary Palette */
-  --color-bg:          #050508;
-  --color-bg-elevated: #0a0d14;
+  --color-bg:          #040b12;
+  --color-bg-elevated: #0b1b28;
   --color-surface:     rgba(12, 16, 28, 0.7);
   --color-surface-alt: rgba(20, 26, 42, 0.65);
 
   /* Accent Colors */
-  --neon-cyan:    #00f2ff;
+  --neon-cyan:    #5ce6ff;
   --neon-gold:    #ffb703;
   --neon-red:     #ff0055;
   --neon-purple:  #b700ff;
@@ -21,7 +21,7 @@
 
   /* Semantic Colors */
   --color-primary:      var(--neon-cyan);
-  --color-primary-glow: rgba(0, 242, 255, 0.35);
+  --color-primary-glow: rgba(92, 230, 255, 0.35);
   --color-secondary:    var(--neon-gold);
   --color-secondary-glow: rgba(255, 183, 3, 0.35);
   --color-accent:       var(--neon-purple);
@@ -34,14 +34,14 @@
   --text-primary:   #ffffff;
   --text-secondary: #b0b8c8;
   --text-muted:     #94a3b8; /* Rehaussé de #6b7280 pour contraste suffisant */
-  --text-inverted:  #050508;
+  --text-inverted:  #040b12;
 
   /* Glassmorphism */
   --glass-bg:       rgba(12, 16, 28, 0.6);
   --glass-border:   rgba(255, 255, 255, 0.08);
   --glass-border-hover: rgba(255, 255, 255, 0.18);
   --glass-blur:     16px;
-  --glass-glow:     inset 0 0 20px rgba(0, 242, 255, 0.06);
+  --glass-glow:     inset 0 0 20px rgba(92, 230, 255, 0.06);
 
   /* Spacing Scale */
   --space-xs:  4px;
@@ -303,7 +303,7 @@ img, video {
 .glass-card:hover {
   transform: translateY(-4px);
   border-color: var(--glass-border-hover);
-  box-shadow: var(--shadow-lg), 0 0 40px rgba(0, 242, 255, 0.05);
+  box-shadow: var(--shadow-lg), 0 0 40px rgba(92, 230, 255, 0.05);
 }
 
 .glass-card-sm {
@@ -312,7 +312,7 @@ img, video {
 }
 
 .glass-card-highlight {
-  border-color: rgba(0, 242, 255, 0.2);
+  border-color: rgba(92, 230, 255, 0.2);
   box-shadow: var(--glass-glow);
 }
 
@@ -509,9 +509,9 @@ img, video {
 }
 
 .badge-cyan {
-  background: rgba(0, 242, 255, 0.1);
+  background: rgba(92, 230, 255, 0.1);
   color: var(--neon-cyan);
-  border: 1px solid rgba(0, 242, 255, 0.25);
+  border: 1px solid rgba(92, 230, 255, 0.25);
 }
 
 .badge-gold {
@@ -580,7 +580,7 @@ img, video {
   justify-content: center;
   font-size: 1.25rem;
   margin-bottom: var(--space-md);
-  background: rgba(0, 242, 255, 0.08);
+  background: rgba(92, 230, 255, 0.08);
   color: var(--neon-cyan);
 }
 
@@ -746,7 +746,7 @@ img, video {
 }
 
 .table-premium tbody tr:hover td {
-  background: rgba(0, 242, 255, 0.03);
+  background: rgba(92, 230, 255, 0.03);
 }
 
 .table-premium tbody tr:last-child td {
@@ -885,8 +885,8 @@ img, video {
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(0, 242, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 242, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(92, 230, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(92, 230, 255, 0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, black, transparent);
   pointer-events: none;
@@ -977,12 +977,12 @@ img, video {
 
 @keyframes borderGlow {
   0%, 100% {
-    border-color: rgba(0, 242, 255, 0.2);
-    box-shadow: 0 0 10px rgba(0, 242, 255, 0.05);
+    border-color: rgba(92, 230, 255, 0.2);
+    box-shadow: 0 0 10px rgba(92, 230, 255, 0.05);
   }
   50% {
-    border-color: rgba(0, 242, 255, 0.5);
-    box-shadow: 0 0 20px rgba(0, 242, 255, 0.15);
+    border-color: rgba(92, 230, 255, 0.5);
+    box-shadow: 0 0 20px rgba(92, 230, 255, 0.15);
   }
 }
 
@@ -1287,7 +1287,7 @@ img, video {
 :focus-visible {
   outline: 2px solid var(--neon-cyan) !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 10px rgba(0, 242, 255, 0.4) !important;
+  box-shadow: 0 0 10px rgba(92, 230, 255, 0.4) !important;
 }
 
 button:focus-visible,
@@ -1326,7 +1326,7 @@ textarea:focus-visible,
   top: -100px;
   left: 16px;
   background: var(--neon-cyan);
-  color: #050508;
+  color: #040b12;
   font-weight: 700;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);

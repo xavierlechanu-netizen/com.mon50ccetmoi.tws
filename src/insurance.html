@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="/css/style.min.css" />
     <style>
       body {
-        background-color: #060913;
+        background-color: #040b12;
         color: #fff;
         padding: 20px;
         overflow-y: auto;
@@ -29,7 +29,7 @@
         align-items: center;
         gap: 15px;
         margin-bottom: 30px;
-        border-bottom: 1px solid rgba(255, 0, 85, 0.3);
+        border-bottom: 1px solid rgba(92, 230, 255, 0.3);
         padding-bottom: 15px;
       }
       .score-circle {
@@ -48,7 +48,7 @@
         width: 130px;
         height: 130px;
         border-radius: 50%;
-        background: #060913;
+        background: #040b12;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -65,25 +65,25 @@
         border-radius: 15px;
         padding: 20px;
         margin-bottom: 20px;
-        border-left: 4px solid #ff0055;
+        border-left: 4px solid #5ce6ff;
       }
       .quote-box {
         background: linear-gradient(
           135deg,
-          rgba(255, 0, 85, 0.2),
+          rgba(92, 230, 255, 0.2),
           rgba(0, 0, 0, 0)
         );
-        border: 1px solid #ff0055;
+        border: 1px solid #5ce6ff;
         border-radius: 15px;
         padding: 25px;
         text-align: center;
-        box-shadow: 0 10px 30px rgba(255, 0, 85, 0.1);
+        box-shadow: 0 10px 30px rgba(92, 230, 255, 0.1);
       }
       .btn-action {
         display: inline-block;
         margin-top: 15px;
         padding: 12px 30px;
-        background: #ff0055;
+        background: #5ce6ff;
         color: white;
         border: none;
         border-radius: 8px;
@@ -98,7 +98,7 @@
         align-items: center;
         gap: 5px;
         background: linear-gradient(135deg, #ffd700 0%, #fdb931 100%);
-        color: #1a1a1a;
+        color: #0b1b28;
         padding: 3px 8px;
         border-radius: 20px;
         font-size: 0.7rem;
@@ -110,6 +110,7 @@
         vertical-align: middle;
       }
     </style>
+    <link rel="stylesheet" href="/css/calme.css" />
   </head>
   <body>
     <div class="header-ins">
@@ -125,7 +126,7 @@
       >
         <i class="fa-solid fa-arrow-left"></i>
       </button>
-      <h1 style="margin: 0; font-size: 1.5rem; text-shadow: 0 0 10px #ff0055">
+      <h1 style="margin: 0; font-size: 1.5rem; text-shadow: 0 0 10px #5ce6ff">
         Assurance
       </h1>
     </div>
@@ -140,7 +141,7 @@
     <!-- Courtier partenaire : masqué tant que la convention n'est pas signée
          (réglage ENABLED dans js/partner-broker.js). Aucune donnée personnelle collectée. -->
     <div class="quote-box" id="partner-broker" hidden>
-      <h2 style="margin-top: 0; color: #ff0055">Trouver mon assurance</h2>
+      <h2 style="margin-top: 0; color: #5ce6ff">Trouver mon assurance</h2>
       <p>
         Pour assurer votre 50 cc, votre scooter ou votre voiture sans permis,
         nous vous mettons en relation avec un courtier indépendant :
@@ -149,7 +150,7 @@
       <p>
         Donnez-lui votre code partenaire :
         <strong id="pb-code" style="font-size: 1.4rem; color: #fff"></strong><br />
-        Avec ce code : <strong id="pb-benefit" style="color: #00d2ff"></strong>.
+        Avec ce code : <strong id="pb-benefit" style="color: #5ce6ff"></strong>.
       </p>
       <a id="pb-quote" class="btn-action" target="_blank" rel="noopener noreferrer"
         style="display: inline-block; text-decoration: none; margin: 6px">Demander un devis</a>

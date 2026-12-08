@@ -1,0 +1,70 @@
+/* Identité commune : noir bleuté de l'icône, un seul accent, titres en Outfit, sans néon ni capitales forcées. */
+
+/* Pages de texte (<body class="doc">) : colonne de lecture, accent réservé aux liens et au filet du titre */
+body.doc {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 28px 20px 72px;
+  background: #040b12;
+  color: #cfdae6;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+body.doc::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: url(/assets/icons/icon-192x192.png) center / cover;
+}
+body.doc h1, body.doc h2, body.doc h3 {
+  font-family: "Outfit", system-ui, sans-serif;
+  color: #eaf0ff;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+body.doc h1 { font-size: clamp(1.8rem, 7vw, 2.5rem); border: 0; padding: 0; margin: 24px 0 20px; }
+body.doc h1::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 16px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #5ce6ff, #1e90ff);
+}
+body.doc h2 { font-size: 1.3rem; margin: 40px 0 12px; }
+body.doc a { color: #5ce6ff; text-decoration: underline; text-underline-offset: 3px; }
+body.doc a:focus-visible { outline: 3px solid #5ce6ff; outline-offset: 3px; }
+body.doc .card { background: #0b1b28; border: 1px solid #17344a; border-radius: 16px; padding: 4px 20px 16px; }
+body.doc .card h2:first-child { margin-top: 18px; }
+body.doc .back-btn, body.doc .back-link {
+  display: inline-block;
+  margin: 0;
+  padding: 8px 18px;
+  background: transparent;
+  border: 1px solid #5ce6ff;
+  border-radius: 30px;
+  color: #5ce6ff;
+  font-weight: 600;
+  text-decoration: none;
+}
+body.doc .back-btn:hover, body.doc .back-link:hover { background: #0b1b28; }
+
+@media (max-width: 560px) {
+  /* Un tableau à deux colonnes ne tient pas sur un téléphone : une ligne sous l'autre */
+  body.doc table, body.doc tbody, body.doc tr, body.doc th, body.doc td { display: block; width: auto; }
+  body.doc th, body.doc td { border: 0; padding: 2px 0; }
+  body.doc tr { border-bottom: 1px solid #17344a; padding: 10px 0; }
+}
+
+/* Connexion et mot de passe */
+.login-title {
+  font-family: "Outfit", system-ui, sans-serif;
+  font-size: clamp(1.5rem, 7.5vw, 2rem);
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.2;
+}

@@ -1,0 +1,6 @@
+/* Portails et écrans de service : pas de capitales forcées, pas de lueurs, un seul bouton plein cyan */
+* { text-transform: none !important; text-shadow: none !important; letter-spacing: normal !important; }
+button, input, [class*="btn"], [class*="box"], [class*="card"], [class*="container"] { box-shadow: none !important; }
+/* texte foncé sur les boutons pleins : le blanc sur cyan ne se lit pas */
+.btn-auth:not([style*="transparent"]), .btn-home, .btn-submit, .btn-retry, .btn-garage-login, .btn:not(.btn-secondary) { background: #5ce6ff !important; color: #03121c !important; }
+.error-code { background: none !important; -webkit-text-fill-color: #eaf0ff !important; color: #eaf0ff !important; filter: none !important; }

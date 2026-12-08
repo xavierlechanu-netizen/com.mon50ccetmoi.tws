@@ -28,13 +28,13 @@
         padding: 24px 16px;
         box-sizing: border-box;
         font-family: "Inter", system-ui, sans-serif;
-        background: #050a15;
+        background: #040b12;
         color: #e2e8f0;
         display: flex;
         justify-content: center;
         align-items: flex-start;
         min-height: 100vh;
-        background-image: radial-gradient(circle at 50% -20%, rgba(0, 210, 255, 0.1) 0%, transparent 70%);
+        background-image: radial-gradient(circle at 50% -20%, rgba(92, 230, 255, 0.1) 0%, transparent 70%);
       }
       [hidden] {
         display: none !important;
@@ -45,7 +45,7 @@
         background: rgba(15, 23, 42, 0.6);
         backdrop-filter: blur(15px);
         border-radius: 16px;
-        border: 1px solid rgba(0, 210, 255, 0.2);
+        border: 1px solid rgba(92, 230, 255, 0.2);
         box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.1);
         padding: 32px;
         box-sizing: border-box;
@@ -59,7 +59,7 @@
         left: 0;
         width: 100%;
         height: 4px;
-        background: linear-gradient(90deg, #00d2ff, #ff0055);
+        background: linear-gradient(90deg, #5ce6ff, #5ce6ff);
       }
       #login-screen {
         max-width: 450px;
@@ -104,7 +104,7 @@
         transition: border-color 0.2s;
       }
       input:focus {
-        border-color: #00d2ff;
+        border-color: #5ce6ff;
       }
       .btn {
         display: block;
@@ -116,7 +116,7 @@
         font-weight: bold;
         cursor: pointer;
         color: #fff;
-        background: linear-gradient(135deg, #00d2ff, #0056b3);
+        background: linear-gradient(135deg, #5ce6ff, #0056b3);
       }
       .btn:disabled {
         opacity: 0.5;
@@ -124,7 +124,7 @@
       }
       .btn-pay {
         margin-top: 16px;
-        background: linear-gradient(135deg, #b700ff 0%, #ff0055 100%);
+        background: linear-gradient(135deg, #5ce6ff 0%, #5ce6ff 100%);
       }
       .btn-secondary {
         background: transparent;
@@ -208,10 +208,10 @@
         width: 100%;
       }
       .report-card:hover {
-        border-color: #ffb703;
+        border-color: #5ce6ff;
       }
       .report-card.selected {
-        border-color: #00ffcc;
+        border-color: #5ce6ff;
         background: rgba(0, 255, 204, 0.08);
       }
       .report-info strong {
@@ -226,14 +226,14 @@
         font-weight: 800;
         text-transform: uppercase;
         color: #000;
-        background: #ffb703;
+        background: #5ce6ff;
         border-radius: 10px;
         padding: 2px 8px;
       }
       .report-price {
         text-align: right;
         font-weight: 800;
-        color: #00ffcc;
+        color: #5ce6ff;
         white-space: nowrap;
       }
       .report-price small {
@@ -248,7 +248,7 @@
       }
       .note a,
       .help a {
-        color: #00d2ff;
+        color: #5ce6ff;
       }
       .help {
         font-size: 0.85rem;
@@ -269,10 +269,10 @@
         color: #ff6b6b;
       }
       .success {
-        color: #00ffcc;
+        color: #5ce6ff;
       }
       .info {
-        color: #00d2ff;
+        color: #5ce6ff;
       }
       .report-table {
         width: 100%;
@@ -330,6 +330,7 @@
       }
     </style>
     <script type="module" src="/js/error-tracking.js?v=1008000"></script>
+    <link rel="stylesheet" href="/css/calme.css" />
   </head>
   <body>
     <!-- Connexion -->

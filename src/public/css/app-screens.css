@@ -9,15 +9,15 @@
   right: 20px;
   z-index: 10000;
   background: rgba(15, 23, 42, 0.6);
-  color: #00d2ff;
+  color: #5ce6ff;
   padding: 10px 18px;
   border-radius: 20px;
   font-weight: 600;
   text-decoration: none;
   font-size: 0.9rem;
   backdrop-filter: blur(15px);
-  border: 1px solid rgba(0, 210, 255, 0.3);
-  box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
+  border: 1px solid rgba(92, 230, 255, 0.3);
+  box-shadow: 0 0 15px rgba(92, 230, 255, 0.2);
   transition: all 0.3s ease;
   animation: pulseNeon 2s ease infinite alternate;
 }
@@ -25,18 +25,18 @@
   transform: scale(1.05) translateY(-2px);
   background: rgba(15, 23, 42, 0.9);
   box-shadow:
-    0 0 25px rgba(0, 210, 255, 0.5),
+    0 0 25px rgba(92, 230, 255, 0.5),
     inset 0 1px 1px rgba(255, 255, 255, 0.2);
   color: #fff;
-  border-color: #00d2ff;
+  border-color: #5ce6ff;
 }
 @keyframes pulseNeon {
   0% {
-    box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
+    box-shadow: 0 0 15px rgba(92, 230, 255, 0.2);
   }
   100% {
-    box-shadow: 0 0 25px rgba(0, 210, 255, 0.5);
-    border-color: rgba(0, 210, 255, 0.6);
+    box-shadow: 0 0 25px rgba(92, 230, 255, 0.5);
+    border-color: rgba(92, 230, 255, 0.6);
   }
 }
 

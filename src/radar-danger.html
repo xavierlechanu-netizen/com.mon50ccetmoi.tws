@@ -21,8 +21,8 @@
 
     <style>
       :root {
-        --bg: #020204;
-        --cyan: #00f0ff;
+        --bg: #040b12;
+        --cyan: #5ce6ff;
         --gold: #ffb703;
         --red: #ff0055;
         --text: #e0e0e0;
@@ -102,15 +102,15 @@
       .fab-center {
         position: absolute; bottom: 100px; right: 320px;
         width: 44px; height: 44px;
-        background: rgba(0,240,255,0.15);
-        border: 1px solid rgba(0,240,255,0.4);
+        background: rgba(92, 230, 255,0.15);
+        border: 1px solid rgba(92, 230, 255,0.4);
         border-radius: 50%; color: var(--cyan);
         font-size: 1rem; cursor: pointer;
         display: flex; align-items: center; justify-content: center;
         box-shadow: 0 4px 20px rgba(0,0,0,0.4);
         transition: all .2s; z-index: 5;
       }
-      .fab-center:hover { background: rgba(0,240,255,0.25); transform: scale(1.1); }
+      .fab-center:hover { background: rgba(92, 230, 255,0.25); transform: scale(1.1); }
 
       /* PANEL SIGNALEMENT */
       .panel-signal {
@@ -197,11 +197,11 @@
         background: rgba(10, 10, 22, 0.88);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(0, 240, 255, 0.25);
+        border: 1px solid rgba(92, 230, 255, 0.25);
         border-radius: 20px;
         padding: 14px;
         z-index: 20;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.15);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(92, 230, 255, 0.15);
         transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       }
       .nav-search-row {
@@ -222,7 +222,7 @@
       }
       .nav-input-wrapper:focus-within {
         border-color: var(--cyan);
-        box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+        box-shadow: 0 0 12px rgba(92, 230, 255, 0.25);
       }
       .nav-icon-search {
         color: var(--cyan);
@@ -255,7 +255,7 @@
       .btn-calculate-route {
         background: linear-gradient(135deg, var(--cyan), #00a8ff);
         border: none;
-        color: #020204;
+        color: #040b12;
         width: 40px;
         height: 40px;
         border-radius: 12px;
@@ -265,12 +265,12 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+        box-shadow: 0 0 15px rgba(92, 230, 255, 0.3);
         transition: all 0.2s;
       }
       .btn-calculate-route:hover {
         transform: scale(1.05);
-        box-shadow: 0 0 22px rgba(0, 240, 255, 0.5);
+        box-shadow: 0 0 22px rgba(92, 230, 255, 0.5);
       }
       .nav-quick-chips {
         display: flex;
@@ -297,7 +297,7 @@
       .nav-quick-chips .chip:hover {
         border-color: var(--cyan);
         color: var(--cyan);
-        background: rgba(0, 240, 255, 0.08);
+        background: rgba(92, 230, 255, 0.08);
       }
 
       /* Route Preview Box */
@@ -358,7 +358,7 @@
       }
       .btn-start-nav {
         flex: 1;
-        background: linear-gradient(135deg, #00f0ff, #0088ff);
+        background: linear-gradient(135deg, #5ce6ff, #0088ff);
         border: none;
         color: #000;
         padding: 12px;
@@ -370,12 +370,12 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
-        box-shadow: 0 0 20px rgba(0, 240, 255, 0.35);
+        box-shadow: 0 0 20px rgba(92, 230, 255, 0.35);
         transition: all 0.2s;
       }
       .btn-start-nav:hover {
         transform: scale(1.02);
-        box-shadow: 0 0 30px rgba(0, 240, 255, 0.6);
+        box-shadow: 0 0 30px rgba(92, 230, 255, 0.6);
       }
       .btn-cancel-route {
         background: rgba(255, 255, 255, 0.06);
@@ -420,7 +420,7 @@
         display: flex;
         align-items: center;
         gap: 16px;
-        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7), 0 0 25px rgba(0, 240, 255, 0.25);
+        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7), 0 0 25px rgba(92, 230, 255, 0.25);
         animation: slideDown 0.4s ease;
       }
       @keyframes slideDown {
@@ -430,7 +430,7 @@
       .turn-maneuver-icon-wrap {
         width: 54px;
         height: 54px;
-        background: rgba(0, 240, 255, 0.12);
+        background: rgba(92, 230, 255, 0.12);
         border: 2px solid var(--cyan);
         border-radius: 16px;
         display: flex;
@@ -439,7 +439,7 @@
         color: var(--cyan);
         font-size: 1.6rem;
         flex-shrink: 0;
-        box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+        box-shadow: 0 0 15px rgba(92, 230, 255, 0.3);
       }
       .turn-instruction-body {
         flex: 1;
@@ -546,7 +546,7 @@
         font-weight: 900;
         line-height: 1;
         color: var(--cyan);
-        text-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+        text-shadow: 0 0 15px rgba(92, 230, 255, 0.4);
       }
       .speed-number.warning {
         color: var(--gold);
@@ -606,8 +606,8 @@
         gap: 8px;
       }
       .btn-hud-recenter {
-        background: rgba(0, 240, 255, 0.15);
-        border: 1px solid rgba(0, 240, 255, 0.4);
+        background: rgba(92, 230, 255, 0.15);
+        border: 1px solid rgba(92, 230, 255, 0.4);
         color: var(--cyan);
         width: 44px;
         height: 44px;
@@ -620,7 +620,7 @@
         transition: all 0.2s;
       }
       .btn-hud-recenter:hover {
-        background: rgba(0, 240, 255, 0.3);
+        background: rgba(92, 230, 255, 0.3);
       }
       .btn-hud-stop {
         background: rgba(255, 0, 85, 0.2);
@@ -642,7 +642,7 @@
       }
       .pac-container {
         background-color: #0e0f1a;
-        border: 1px solid rgba(0, 240, 255, 0.3);
+        border: 1px solid rgba(92, 230, 255, 0.3);
         border-radius: 12px;
         margin-top: 4px;
         box-shadow: 0 10px 30px rgba(0,0,0,0.8);
@@ -656,7 +656,7 @@
         cursor: pointer;
       }
       .pac-item:hover, .pac-item-selected {
-        background-color: rgba(0, 240, 255, 0.1);
+        background-color: rgba(92, 230, 255, 0.1);
       }
       .pac-item-query {
         color: var(--cyan);
