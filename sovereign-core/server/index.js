@@ -217,6 +217,8 @@ function createSovereignApp(options = {}) {
     // Envoi des SMS d'urgence (OVHcloud) ; null si non configuré : la route SOS répond alors 503.
     const smsClient = options.smsClient !== undefined ? options.smsClient : smsClientFromEnv();
     const sosHits = new Map();
+    // Clés SMS vérifiées chez OVHcloud au démarrage puis chaque heure (démarrage réel, plus bas)
+    const state = { sms: options.smsState || null };
     // Numéros alertés par pilote sur 24 h : uid → Map(numéro → date), pour qu'un compte ne vise pas n'importe qui
     const sosNumbers = new Map();
     // SMS envoyés par le serveur sur 24 h glissantes : [{ t, n, isNew }]
@@ -229,6 +231,7 @@ function createSovereignApp(options = {}) {
     // Limitation des tentatives d'authentification (anti force brute, OWASP ASVS v5.0.0-6.3)
     // Envois de la Boîte Noire : rares (un par accident), et chaque scellé coûte 5 ans de stockage
     const uploadLimit = { maxAttempts: 20, windowMs: 3600 * 1000, hits: new Map() };
+    const hazardLimit = { maxAttempts: HAZARDS_PER_DAY, windowMs: 24 * 3600 * 1000, hits: new Map() };
     // shortcut: verrou en mémoire (un seul processus API) ; index unique en base s'il y en a plusieurs
     const sealing = new Set();
     const authLimit = {
@@ -387,6 +390,7 @@ function createSovereignApp(options = {}) {
                 architecture: "mon50ccetmoi-sovereign-core",
                 googleDependencies: 0,
                 firebaseDependencies: 0,
+                sms: state.sms,
                 timestamp: new Date().toISOString()
             }));
             return;
@@ -620,6 +624,14 @@ function createSovereignApp(options = {}) {
                 typeof ecdsaSignature !== "string" || ecdsaSignature.length === 0) {
                 res.statusCode = 422;
                 res.end(JSON.stringify({ error: "Preuve non signée : graine de Merkle et signature ECDSA du boîtier obligatoires." }));
+                return;
+            }
+
+            // Seuls les octets bruts du boîtier : dans l'ancien format, l'heure et les valeurs n'étaient pas signées.
+            // shortcut: options.legacyFrames ne sert qu'aux anciens tests (trames fabriquées à la main), jamais en production
+            if (!options.legacyFrames && !payloads.every((f) => f && typeof f.raw === "string")) {
+                res.statusCode = 422;
+                res.end(JSON.stringify({ error: "Format de trames refusé : seules les trames brutes du boîtier sont acceptées." }));
                 return;
             }
 
@@ -868,7 +880,9 @@ function createSovereignApp(options = {}) {
                     res.end(JSON.stringify({ error: "Compte introuvable ou supprimé." }));
                     return;
                 }
-                if ((await store.countHazardsSince(authUser.uid, Date.now() - 24 * 3600 * 1000)) >= HAZARDS_PER_DAY) {
+                // Le compte en base d'abord, puis un compteur en mémoire : des envois simultanés lisent tous le même compte
+                if ((await store.countHazardsSince(authUser.uid, Date.now() - 24 * 3600 * 1000)) >= HAZARDS_PER_DAY ||
+                    isRateLimited(authUser.uid, hazardLimit)) {
                     res.statusCode = 429;
                     res.end(JSON.stringify({ error: `Limite de ${HAZARDS_PER_DAY} signalements par jour atteinte.` }));
                     return;
@@ -1022,7 +1036,7 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Authentification requise.", sent: 0 }));
                 return;
             }
-            const { lat, lng, accuracy, contacts, kind } = body;
+            const { lat, lng, accuracy, ageMin, contacts, kind } = body;
             const numbers = Array.isArray(contacts)
                 ? [...new Set(contacts.map(normalizeMobile).filter(Boolean))]
                 : [];
@@ -1104,12 +1118,15 @@ function createSovereignApp(options = {}) {
             const pseudo = String(user.username || "").replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 30) || "Un pilote";
             const where = `${lat.toFixed(5)},${lng.toFixed(5)}`;
             const precision = Number.isFinite(accuracy) && accuracy > 0 ? ` (precision ${Math.round(accuracy)} m)` : "";
+            // GPS perdu : l'appli envoie la dernière position connue et son âge, le proche doit le savoir
+            const label = Number.isInteger(ageMin) && ageMin > 0 && ageMin < 100000
+                ? `Derniere position connue, il y a ${ageMin} min` : "Position";
             const message = [
                 "ALERTE SOS mon50ccetmoi",
                 kind === "manual"
                     ? `${pseudo} a declenche une alerte et a besoin d'aide.`
                     : `${pseudo} a peut-etre chute et ne repond pas.`,
-                `Position${precision} : https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${where.replace(",", "/")}`,
+                `${label}${precision} : https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${where.replace(",", "/")}`,
                 "Appelez-le. Urgence : 112.",
             ].join("\n");
             try {
@@ -1613,13 +1630,19 @@ function createSovereignApp(options = {}) {
         });
     });
 
-    return { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, handleRequest };
+    return { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, handleRequest, state };
 }
 
 if (require.main === module) {
     const port = Number(process.env.PORT) || 8080;
-    const { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier } = createSovereignApp();
+    const { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, state } = createSovereignApp();
     nexusVerifier.start();
+    const { main: checkSmsKeys } = require("../scripts/verifier-cles-sms");
+    // Codes de sortie du script : 0 bonnes, 1 refusées, 2 non configurées, 3 OVHcloud injoignable
+    const refreshSms = () => checkSmsKeys().then((code) => { state.sms = ["ok", "refusees", "non-configure", "injoignable"][code]; })
+        .catch(() => { state.sms = "injoignable"; });
+    refreshSms();
+    setInterval(refreshSms, 3600 * 1000).unref();
     if (!nexusBrain.llmConfigured) {
         console.warn("[SovereignCore] NEXUS_LLM_URL absente : Nexus Atlas répond « Réessayez plus tard » au lieu de Mistral.");
     }

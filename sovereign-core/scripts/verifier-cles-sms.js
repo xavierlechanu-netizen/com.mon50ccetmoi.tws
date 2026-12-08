@@ -67,10 +67,16 @@ async function main() {
         return 1;
     }
     console.log(`REPONSE_INATTENDUE HTTP ${res.status} ${texte.slice(0, 120)}`);
-    return 1;
+    // Panne ou débordement chez OVHcloud : pas des clés refusées (sinon la veille crie pour rien)
+    return res.status >= 500 || res.status === 429 ? 3 : 1;
 }
 
-main().then((code) => process.exit(code), (e) => {
-    console.log(`INJOIGNABLE ${e.message}`);
-    process.exit(3);
-});
+// Utilisé aussi par l'API (route de santé, lue par la veille GitHub)
+module.exports = { main };
+
+if (require.main === module) {
+    main().then((code) => process.exit(code), (e) => {
+        console.log(`INJOIGNABLE ${e.message}`);
+        process.exit(3);
+    });
+}

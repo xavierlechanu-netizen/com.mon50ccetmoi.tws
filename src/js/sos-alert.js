@@ -53,7 +53,8 @@ export function sosText(pos, kind = "fall") {
   const debut = kind === "manual"
     ? "ALERTE SOS mon50ccetmoi : j'ai besoin d'aide."
     : "ALERTE SOS mon50ccetmoi : j'ai peut-être chuté et j'ai besoin d'aide.";
-  const ou = pos ? ` Ma position : ${mapLink(pos)}` : " Ma position n'a pas pu être obtenue.";
+  const quoi = pos && pos.ageMin ? `Ma dernière position connue (il y a ${pos.ageMin} min)` : "Ma position";
+  const ou = pos ? ` ${quoi} : ${mapLink(pos)}` : " Ma position n'a pas pu être obtenue.";
   return `${debut}${ou} Si je ne réponds pas, appelez le 112.`;
 }
 
@@ -91,19 +92,22 @@ export function smsHref(numbers, text, userAgent = "") {
   return `sms:${nums.join(",")}?body=${body}`;
 }
 
-/** Position actuelle : celle de l'appli si elle est récente, sinon une nouvelle mesure GPS (null si impossible). */
+/**
+ * Position de l'appli si elle est récente, sinon une nouvelle mesure GPS. Si la mesure échoue, la dernière
+ * position connue avec son âge (ageMin) : mieux qu'aucun SMS, mais jamais présentée comme actuelle.
+ */
 export function getSosPosition({ win = globalThis, timeoutMs = 8000 } = {}) {
   const cur = win.currentPosition;
-  if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lng) &&
-      (!cur.timestamp || Date.now() - cur.timestamp < FRESH_MS)) {
-    return Promise.resolve({ lat: cur.lat, lng: cur.lng, accuracy: cur.accuracy });
-  }
+  const known = cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lng) && cur.timestamp
+    ? { lat: cur.lat, lng: cur.lng, accuracy: cur.accuracy } : null;
+  if (known && Date.now() - cur.timestamp < FRESH_MS) return Promise.resolve(known);
+  const last = () => (known ? { ...known, ageMin: Math.round((Date.now() - cur.timestamp) / 60000) } : null);
   const geo = win.navigator && win.navigator.geolocation;
-  if (!geo) return Promise.resolve(null);
+  if (!geo) return Promise.resolve(last());
   return new Promise((resolve) => {
     geo.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      () => resolve(null),
+      () => resolve(last()),
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30000 }
     );
   });
@@ -124,7 +128,7 @@ export async function sendSosAuto({ position, contacts, kind }, { client = globa
     return { sent: 0, reason: "L'envoi automatique des SMS n'est pas activé sur ce téléphone." };
   }
   try {
-    const res = await client.sendSos({ lat: position.lat, lng: position.lng, accuracy: position.accuracy, contacts, kind });
+    const res = await client.sendSos({ lat: position.lat, lng: position.lng, accuracy: position.accuracy, ageMin: position.ageMin, contacts, kind });
     const sent = Number(res && res.sent) || 0;
     return sent > 0 ? { sent } : { sent: 0, reason: "Aucun SMS n'a pu partir." };
   } catch (e) {

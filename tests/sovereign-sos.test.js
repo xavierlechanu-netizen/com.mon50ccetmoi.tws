@@ -117,6 +117,18 @@ describe("Route POST /api/v1/sos", () => {
         expect(sms.calls[0].message).toContain("112");
     });
 
+    test("la santé dit l'état des clés SMS (lu par la veille GitHub)", async () => {
+        const app = makeApp(fakeSms());
+        app.state.sms = "refusees";
+        expect((await invoke(app, "GET", "/api/v1/health")).body).toMatchObject({ status: "OK", sms: "refusees" });
+    });
+
+    test("ancienne position : le SMS dit son âge", async () => {
+        const sms = fakeSms();
+        await invoke(makeApp(sms), "POST", "/api/v1/sos", { ...body, ageMin: 30 }, auth("pilote1"));
+        expect(sms.calls[0].message).toMatch(/Derniere position connue, il y a 30 min( \(precision \d+ m\))? : https:\/\//);
+    });
+
     test("OVHcloud n'accepte aucun numéro : échec (502), sent = 0", async () => {
         const sms = fakeSms({ validReceivers: [], invalidReceivers: ["+33612345678"], ids: [] });
         const r = await invoke(makeApp(sms), "POST", "/api/v1/sos", body, auth("pilote1"));

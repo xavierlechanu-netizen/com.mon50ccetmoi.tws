@@ -81,7 +81,7 @@ afterAll(async () => {
 describe("Serveur souverain sur PostgreSQL", () => {
   let app;
   beforeAll(() => {
-    app = createSovereignApp({ store: createPgStore({ pool }), wormDir });
+    app = createSovereignApp({ store: createPgStore({ pool }), wormDir, legacyFrames: true });
   });
 
   test("inscription, connexion et doublons (email ou pseudo déjà pris → 409)", async () => {

@@ -23,4 +23,7 @@ jobs:
           ok() { curl -fsS -m 15 --retry 2 --retry-delay 90 --retry-all-errors -o /dev/null "$1"; }
           ok https://mon50ccetmoi.com/ || { echo "::error::Le site ne répond plus"; panne=1; }
           ok https://api.mon50ccetmoi.com/api/v1/health || { echo "::error::L'API (SOS) ne répond plus"; panne=1; }
+          # Clés SMS du SOS : l'API les vérifie chaque heure chez OVHcloud (le crédit de SMS restant n'est pas vu)
+          sante="$(curl -fsS -m 15 https://api.mon50ccetmoi.com/api/v1/health || true)"
+          if grep -qE '"sms":"(refusees|non-configure)"' <<<"$sante"; then echo "::error::SOS : les SMS d'urgence ne partent plus (clés OVHcloud)"; panne=1; fi
           exit $panne

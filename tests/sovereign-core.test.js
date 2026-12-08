@@ -97,7 +97,7 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
     });
 
     test("3. Cycle complet Serveur Souverain : Register -> Login -> Upload Télémétrie ECDSA -> Purge RGPD", async () => {
-        const app = createSovereignApp({ wormDir: tmpWormDir });
+        const app = createSovereignApp({ wormDir: tmpWormDir, legacyFrames: true });
 
         // Healthcheck sans dépendance Google
         const health = await invokeRequest(app, "GET", "/api/v1/health");

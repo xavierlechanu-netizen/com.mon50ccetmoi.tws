@@ -376,7 +376,8 @@ function updatePosition(position) {
   const accuracy = position.coords.accuracy;
 
   const oldPos = currentPosition;
-  currentPosition = { lat, lng };
+  // Heure du relevé : sans elle, le SOS prendrait une vieille position pour la position actuelle
+  currentPosition = { lat, lng, accuracy, timestamp: position.timestamp || Date.now() };
   hideGpsBanner();
 
   // Premier FIX : log et welcome

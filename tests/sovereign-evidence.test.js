@@ -112,6 +112,7 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         wormDir,
         blackboxUnits: [{ serial: "BB50V1-P02", ecdsaPublicKey: device.pubHex, ownerUid }],
         users: [{ uid: ownerUid }],
+        legacyFrames: true,
         ...opts
     });
     const sealedCount = () => (fs.existsSync(path.join(wormDir, ownerUid)) ? fs.readdirSync(path.join(wormDir, ownerUid)).length : 0);
@@ -126,6 +127,14 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         expect([first.status, again.status]).toEqual([201, 201]);
         expect(again.body.sessionId).toBe(first.body.sessionId);
         expect(sealedCount()).toBe(1);
+    });
+
+    test("ancien format (heure et valeurs non signées) → 422 et rien n'est scellé", async () => {
+        const app = makeApp({ legacyFrames: false });
+        const { frames, seedHex, sig } = chainedBatch(device.privateKey);
+        const r = await upload(app, { hardwareId: "BB50V1-P02", payloads: frames, merkleSeedHex: seedHex, ecdsaSignature: sig });
+        expect(r.status).toBe(422);
+        expect(sealedCount()).toBe(0);
     });
 
     test("sans signature → 422 et rien n'est scellé", async () => {

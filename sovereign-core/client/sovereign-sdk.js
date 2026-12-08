@@ -193,7 +193,7 @@ export class SovereignClient {
     /**
      * Alerte SOS : SMS réels aux anges gardiens (OVHcloud). Renvoie { sent, requested, invalid } ;
      * lève une erreur si aucun SMS n'est parti (l'appli doit alors proposer le 112 et le SMS manuel).
-     * @param {{lat: number, lng: number, accuracy?: number, contacts: string[], kind?: "fall"|"manual"}} alerte
+     * @param {{lat: number, lng: number, accuracy?: number, ageMin?: number, contacts: string[], kind?: "fall"|"manual"}} alerte
      */
     async sendSos(alerte) {
         // Réseau mort après une chute : au bout de 15 s, l'appli propose le 112 et le SMS manuel

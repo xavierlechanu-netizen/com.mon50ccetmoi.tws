@@ -72,8 +72,17 @@ describe("Phase 1 — sécurité du serveur souverain", () => {
             wormDir,
             blackboxUnits: [{ serial: "BB50V1-P02", ecdsaPublicKey: device.pubHex, ownerUid }],
             users: [{ uid: ownerUid }, { uid: "someone-else" }],
+            legacyFrames: true,
             ...opts
         });
+
+    test("30 dangers par jour : des envois simultanés ne passent pas la limite", async () => {
+        const app = makeApp();
+        const headers = { Authorization: `Bearer ${ownerJwt()}` };
+        const res = await Promise.all(Array.from({ length: 50 }, () =>
+            invokeRequest(app, "POST", "/api/v1/hazards", { type: "pothole", lat: 45.3, lng: 4.2 }, headers)));
+        expect(res.filter((r) => r.status === 201)).toHaveLength(30);
+    });
 
     test("C2 : upload signé par le vrai boîtier → accepté et scellé", async () => {
         const app = makeApp();

@@ -62,6 +62,19 @@ describe("Position", () => {
     const ko = { navigator: { geolocation: { getCurrentPosition: (s, e) => e(new Error("refus")) } } };
     await expect(M.getSosPosition({ win: ko })).resolves.toBeNull();
   });
+
+  test("vieille position et GPS muet : envoyée avec son âge, jamais comme actuelle", async () => {
+    const win = {
+      currentPosition: { lat: 1, lng: 2, accuracy: 9, timestamp: Date.now() - 30 * 60000 },
+      navigator: { geolocation: { getCurrentPosition: (s, e) => e(new Error("tunnel")) } },
+    };
+    const pos = await M.getSosPosition({ win });
+    expect(pos).toEqual({ lat: 1, lng: 2, accuracy: 9, ageMin: 30 });
+    expect(M.sosText(pos)).toMatch(/dernière position connue \(il y a 30 min\)/);
+    const client = { token: "t", sendSos: jest.fn(async () => ({ sent: 1 })) };
+    await M.sendSosAuto({ position: pos, contacts: ["0612345678"] }, { client });
+    expect(client.sendSos.mock.calls[0][0].ageMin).toBe(30);
+  });
 });
 
 describe("Envoi automatique : succès seulement si le serveur le confirme", () => {
