@@ -1,71 +1,48 @@
 # Mon 50cc et moi 🏍️
 
-> **La Boîte Noire et l'Écosystème Connecté nouvelle génération pour les deux-roues.**
+Plateforme française pour la sécurité routière des conducteurs de cyclomoteurs (50 cc) et de voitures sans permis.
 
-**Mon 50cc et moi** est une solution complète (Hardware + Software) conçue pour révolutionner la sécurité, le suivi et l'assurance des jeunes conducteurs de scooters et motos 50cc. Le projet repose sur une architecture *Deep Tech* garantissant une inviolabilité physique et cryptographique des données.
+Site : https://mon50ccetmoi.com
 
----
+## L'application
 
-## 🏗 Architecture Globale
+- Web (PWA), avec une version Android (Trusted Web Activity, dossier `app/`).
+- Itinéraires sans autoroute.
+- Signalement des dangers et alerte SOS.
+- Assistant Nexus Atlas.
 
-Le système repose sur un paradigme **Edge-to-Mobile** à zéro coût télécom :
-1. **Boîtier Hardware (Edge)** : Enregistre la télémétrie GPS/IMU et chiffre les trames en AES-256 localement.
-2. **Smartphone (Mobile Gateway)** : L'application mobile (PWA/TWA) se connecte au boîtier via Bluetooth (BLE), récupère les preuves chiffrées, et utilise le réseau cellulaire du smartphone pour les transmettre au cloud.
-3. **Cloud (Firebase)** : Stocke les preuves chiffrées de manière immuable.
-4. **Portail Assureur** : Permet aux assurances partenaires de déchiffrer les preuves (Zero-Knowledge) avec l'autorisation de l'utilisateur pour reconstituer un accident via notre IA spécialisée.
+## La Boîte Noire (prototype, pas en vente)
 
----
+Firmware ESP-IDF pour ESP32-C3, dans `hardware/firmware/` :
 
-## 🔌 Spécifications Matérielles (Hardware V1)
+- trames chiffrées en AES-256-GCM, chaîne de Merkle SHA-256 ;
+- au choc d'au moins 3 G, les 30 secondes avant et après sont gardées et signées (ECDSA P-256) ;
+- à l'ouverture du boîtier, la clé de signature est détruite ;
+- liaison Bluetooth avec le téléphone (Secure Connections).
 
-Le boîtier électronique (PCB) a été conçu pour être compact, peu coûteux et indestructible.
+## Le serveur
 
-- **Microcontrôleur** : ESP32-WROOM-32 (WiFi + Bluetooth BLE).
-- **Module GPS** : Quectel L76-LB (Connecté sur UART `IO16` et `IO17`).
-- **Alimentation** : Directement connectée au 12V de la batterie de la moto (dissimulation sous la selle).
-- **Stockage Local** : Partition LittleFS/NVS sur la Flash interne de l'ESP32. Capacité de stockage hors-ligne d'environ 4h30 de conduite continue avant synchronisation BLE.
-- **Encapsulation (Potting)** : Le PCB est coulé dans une **résine époxy noire**. Cela garantit une étanchéité IP68, une résistance extrême aux vibrations des moteurs 2-temps, et agit comme une barrière physique anti-sabotage (*Tamper-Proof*).
+Dans `sovereign-core/` : Node.js 22 et PostgreSQL, sur un VPS OVHcloud en France. Les preuves de la Boîte Noire sont gardées 5 ans dans un stockage qui interdit leur modification (S3 Object Lock).
 
-*Note : Les fichiers de fabrication industriels (Gerber) sont disponibles dans `hardware/pcb_gerber/`.*
+Le site contient encore du code Firebase : voir `docs/PLAN_DEMENAGEMENT_GOOGLE.md`.
 
----
+## Vente
 
-## 💻 Spécifications Logicielles (Software)
+La vente aux particuliers est fermée pour le moment.
 
-### 1. Firmware (ESP-IDF 5.3, ESP32-C3)
-Un seul firmware : `hardware/firmware/` (le prototype Arduino `firmware_esp32/` a été retiré le 10/11/2026, aucun boîtier ne l'utilisait). Compilé par la CI à chaque modification ; voir `hardware/firmware/README.md` :
-- **Accident figé et signé** : au choc ≥ 3 G, fenêtre ±30 s gardée hors de l'anneau et signée ECDSA P-256 ; conservée jusqu'à l'acquittement du serveur.
-- **Chiffrement** : trames en AES-256-GCM, chaîne de Merkle SHA-256 ; clés propres à chaque boîtier.
-- **Batterie interne** : enregistrement et Bluetooth continuent après la coupure du 12 V.
-- **Ouverture** (résine + maillage de cuivre) : clé de signature détruite, accidents signés conservés.
-- **Pile BLE** : Secure Connections avec code d'appairage unique par boîtier.
+## Développement
 
-### 2. Application Mobile (PWA & Android TWA)
-- Application Web Progressive ultra-rapide (Vite + Vanilla JS).
-- Déployée en tant que *Trusted Web Activity* (TWA) sur le Google Play Store pour un poids plume (< 1 Mo).
-- **Fonctionnalités** : Carnet d'entretien, Radar Social (GPS Temps Réel), Roadbooks, et "Guardian Angel" (Alerte SMS automatique).
+```bash
+npm ci
+npm ci --prefix sovereign-core
+npm run dev     # http://localhost:5000
+npm test
+npm run lint
+npm run build
+```
 
-### 3. Backend & Base de données (Firebase)
-- Règles de sécurité `firestore.rules` strictes (OWASP A01).
-- **Immuabilité** : Les trames télémétriques (`blackbox_telemetry`) sont indélébiles et inaltérables, garantissant leur recevabilité légale.
+Mise en ligne : `sovereign-core/deploy/README.md`.
 
----
+## Licence
 
-## 🔐 Sécurité & Conformité (Privacy by Design)
-
-Le projet respecte les normes de sécurité de l'industrie :
-- **Zero-Knowledge Encryption** : Firebase ne stocke jamais les clés de déchiffrement. Tout s'opère côté client via l'API Web Crypto.
-- **RGPD & AI Act** : Les données de mobilité sont pseudonymisées. Les modules d'Intelligence Artificielle d'aide à la reconstitution d'accident agissent uniquement comme des outils d'assistance (aucune décision automatisée aveugle).
-- **OWASP Top 10** : Protection contre les XSS et sécurisation des points d'accès API.
-
----
-
-## 🚀 Modèles Économiques
-
-L'absence de carte SIM dans le boîtier supprime totalement les coûts récurrents télécoms (OPEX = 0). 
-Le modèle favorise :
-1. **Le B2B SaaS** : Partenariats avec les assurances pour la fourniture du logiciel d'analyse de fraude et la distribution des boîtiers.
-2. **Le B2C Freemium** : Vente du boîtier "one-shot" aux parents + Abonnement mensuel pure marge pour l'accès aux fonctions IA et à l'assistance juridique.
-
----
-*Projet propulsé par Antigravity - 2026*
+Tous droits réservés : voir `LICENSE`.
