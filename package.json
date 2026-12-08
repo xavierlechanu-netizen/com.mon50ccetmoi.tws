@@ -48,6 +48,7 @@
     "tar": "^8.1.3"
   },
   "jest": {
-    "testEnvironment": "jsdom"
+    "testEnvironment": "jsdom",
+    "roots": ["<rootDir>/tests"]
   }
 }

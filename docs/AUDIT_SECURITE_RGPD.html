@@ -36,7 +36,7 @@
         <ul>
             <li><strong>Crash Reporting & Monitoring en Temps Réel :</strong> Implémentation d'un module de télémétrie (<code>error-tracking.js</code>) qui capture silencieusement les erreurs JavaScript et les promesses non tenues. Les logs sont envoyés de manière sécurisée vers Firestore pour une résolution proactive.</li>
             <li><strong>Assurance Qualité (Tests Automatisés) :</strong> Une suite de tests (<code>tests/runner.html</code>) valide en continu les algorithmes critiques, garantissant l'intégrité de la détection de chute (Guardian Angel) et de la tarification B2B (Revolut).</li>
-            <li><strong>Performance & Éco-conception :</strong> Un processus de minification (<code>tools/minify.js</code>) réduit considérablement le poids des ressources critiques, améliorant les temps de chargement sur les réseaux mobiles lents.</li>
+            <li><strong>Performance & Éco-conception :</strong> Un processus de minification (Vite, au moment du build) réduit le poids des ressources.</li>
             <li><strong>Résilience PWA :</strong> L'application dispose d'une dégradation gracieuse avec une page de fallback (<code>offline.html</code>) dotée d'une recherche active de réseau et de reconnexion automatique.</li>
         </ul>
     </div>

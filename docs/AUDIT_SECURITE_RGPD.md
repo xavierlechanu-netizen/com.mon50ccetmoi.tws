@@ -20,7 +20,7 @@ Ces indicateurs démontrent la maturité technique du projet pour les partenaire
 
 - **Crash Reporting & Monitoring en Temps Réel :** Implémentation d'un module de télémétrie (`error-tracking.js`) qui capture silencieusement les erreurs JavaScript et les promesses non tenues. Les logs sont envoyés de manière sécurisée vers Firestore (`crash_reports`) pour une résolution proactive avant tout impact majeur.
 - **Assurance Qualité (Tests Automatisés) :** Une suite de tests (`tests/runner.html`) valide en continu les algorithmes critiques, garantissant l'intégrité de la détection de chute (Guardian Angel / G-Force) et de la tarification B2B (Revolut).
-- **Performance & Éco-conception :** Un processus de minification (`tools/minify.js`) réduit considérablement le poids des ressources critiques (CSS), améliorant l'empreinte carbone et les temps de chargement sur les réseaux lents.
+- **Performance & Éco-conception :** Un processus de minification (Vite, au moment du build) réduit le poids des ressources.
 - **Résilience PWA (Mode Hors-Ligne) :** L'application dispose d'une procédure de dégradation gracieuse avec une page de fallback (`offline.html`) dotée d'une recherche active de réseau (ping) et de reconnexion automatique.
 
 ---

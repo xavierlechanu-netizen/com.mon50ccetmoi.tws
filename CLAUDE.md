@@ -21,8 +21,7 @@ npm run dev                  # Serveur de développement local sur http://localh
 npm run build                # Exécute scripts/sanitize-encoding.js (UTF-8) puis vite build -> dist/
 
 # 2. Tests Unitaires & Qualité du Code
-npm test                     # Jest, hors règles Firebase (1 309 tests au 30/11/2026). Si des copies de travail traînent
-                             # sous .claude/worktrees, elles sont comptées aussi (et peuvent échouer)
+npm test                     # Jest, hors règles Firebase (Jest ne lit que le dossier tests/, pas les copies sous .claude/worktrees)
 npm run lint                 # Vérification statique ESLint 9
 
 # 3. Pile Souveraine Autonome (OVHcloud Ready)
@@ -83,7 +82,7 @@ git push repo2 origin/main:refs/heads/main   # Synchronise le dépôt miroir (co
 | `├── public/vendor/leaflet/` | Leaflet 1.9.4 auto-hébergé (plus de CDN unpkg). |
 | `├── js/sovereign.js` · `sovereign-session.js` | Branchement de l'appli sur le serveur souverain (`CONFIG.SOVEREIGN`) : `window.sovereignClient`, connexion en parallèle de Firebase, **jeton SOS** de 30 jours (n'ouvre que `/api/v1/sos`) utilisé par `sos-alert.js`. |
 | `├── js/app-features.js` | Fonctionnalités métier (Guardian Angel, roadbooks, météo vigilance, carnet d'entretien, points). |
-| `├── js/app-ui.js` | Interface utilisateur, démarrage cinématique (`runCinematicStartup`), mode parking, alerte chute SOS. |
+| `├── js/app-ui.js` | Interface utilisateur, mode parking, alerte chute SOS. |
 | `├── js/i18n.js` | Système multilingue (`window.t`, `window.updateI18N`, `window.updateUILabels`). |
 | `├── js/actionRegistry.js` | Registre d'actions ES Modules (`registerAction`, `getAction`) pour le délégateur d'événements sécurisé. |
 | `└── js/dom-security.js` | Bouclier anti-XSS Zero-Trust (surcharge `.innerHTML` via `DOMPurify` et délégation d'événements `data-action`). |

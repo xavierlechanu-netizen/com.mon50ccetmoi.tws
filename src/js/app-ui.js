@@ -3,65 +3,6 @@ import { registerAction } from './actionRegistry.js';
 import { getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
-// --- SYSTEM STARTUP ---
-function runCinematicStartup() {
-  const statusEl = document.getElementById("loader-status");
-  const needle = document.getElementById("gauge-needle");
-  const speedVal = document.getElementById("gauge-speed-val");
-  const gaugeFill = document.getElementById("gauge-fill-path");
-  const checkList = document.getElementById("system-check-list");
-
-  const steps = [
-    { text: "INITIALIZING KERNEL...", delay: 200 },
-    { text: "50CC ENGINE CHECK: OPTIMAL", delay: 800 },
-    { text: "STABLIZING SATELLITE LINK...", delay: 1400 },
-    { text: "CALIBRATING HUD SENSORS...", delay: 2000 },
-    { text: "SYSTEM READY - RIDE SAFE", delay: 3000 },
-  ];
-
-  steps.forEach((step) => {
-    setTimeout(() => {
-      if (statusEl) statusEl.textContent = step.text;
-    }, step.delay);
-  });
-
-  // Needle Sweep 0 -> 80 -> 0
-  setTimeout(() => {
-    if (needle) needle.style.transform = "rotate(40deg)"; // 120 -> 40 pour être proportionnel
-    if (gaugeFill) gaugeFill.style.strokeDashoffset = "220";
-
-    let speed = 0;
-    const interval = setInterval(() => {
-      speed += 2;
-      if (speedVal) speedVal.textContent = speed;
-      if (speed >= 80) {
-        clearInterval(interval);
-        setTimeout(() => {
-          if (needle) needle.style.transform = "rotate(-120deg)";
-          if (gaugeFill) gaugeFill.style.strokeDashoffset = "440";
-          const intervalDown = setInterval(() => {
-            speed -= 3;
-            if (speed <= 0) {
-              speed = 0;
-              clearInterval(intervalDown);
-            }
-            if (speedVal) speedVal.textContent = speed;
-          }, 20);
-        }, 200);
-      }
-    }, 15);
-  }, 500);
-
-  // Update check list (insertAdjacentHTML au lieu de innerHTML += pour la performance / OWASP A03)
-  setTimeout(() => {
-    if (checkList) checkList.insertAdjacentHTML("beforeend", "<div>> ENGINE_CHECK: OK</div>");
-  }, 1200);
-  setTimeout(() => {
-    if (checkList)
-      checkList.insertAdjacentHTML("beforeend", "<div>> NETWORK_ESTABLISHED: 5G_ULTRA</div>");
-  }, 2000);
-}
-
 window.showToast = function(message, type = 'success') {
   let container = document.getElementById('toast-container');
   if (!container) {
@@ -532,7 +473,6 @@ function handlePerfTracking(speedKmh) {
 }
 
 // --- Action Registry (ESM) ---
-registerAction('runCinematicStartup', runCinematicStartup);
 registerAction('triggerFallAlert', triggerFallAlert);
 registerAction('handleParkingMode', handleParkingMode);
 registerAction('handlePerfTracking', handlePerfTracking);

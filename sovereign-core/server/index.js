@@ -302,7 +302,8 @@ function createSovereignApp(options = {}) {
         const now = Date.now();
         const recent = (limit.hits.get(key) || []).filter((t) => now - t < limit.windowMs);
         recent.push(now);
-        limit.hits.set(key, recent);
+        // Seuls les derniers essais comptent : une adresse qui insiste ne grossit pas la mémoire
+        limit.hits.set(key, recent.slice(-(limit.maxAttempts + 1)));
         if (limit.hits.size > 50000) {
             for (const [k, v] of limit.hits) {
                 if (!v.some((t) => now - t < limit.windowMs)) limit.hits.delete(k);
@@ -370,7 +371,7 @@ function createSovereignApp(options = {}) {
         let body = {};
         if (rawBodyStr) {
             try {
-                body = JSON.parse(rawBodyStr);
+                body = JSON.parse(rawBodyStr) || {}; // « null » est un JSON valide
             } catch (e) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({ error: "Corps JSON invalide." }));
@@ -460,9 +461,10 @@ function createSovereignApp(options = {}) {
             const { email, password } = body;
             const cleanEmail = String(email || "").trim().toLowerCase();
             // Deux compteurs : par IP (balayage de comptes) et par email (attaque ciblée)
-            const limitedByIp = isRateLimited(`login-ip:${clientIp(req)}`);
-            const limitedByEmail = isRateLimited(`login-email:${cleanEmail}`);
-            if (limitedByIp || limitedByEmail) {
+            // IP d'abord : une adresse bloquée ne crée plus de compteurs. Aucun compte ne dépasse 255
+            // caractères : les adresses plus longues partagent un seul compteur (mémoire du serveur).
+            if (isRateLimited(`login-ip:${clientIp(req)}`) ||
+                isRateLimited(`login-email:${cleanEmail.length > 255 ? "trop-long" : cleanEmail}`)) {
                 rejectTooManyAttempts(res);
                 return;
             }
@@ -676,7 +678,8 @@ function createSovereignApp(options = {}) {
                     frameCount: inWindow.length
                 };
             }
-            const finalFrames = payloads;
+            // Trame brute : seuls les octets signés vont au coffre, rien de ce que le client ajoute à côté
+            const finalFrames = payloads.map((f) => (f && typeof f.raw === "string" ? { raw: f.raw } : f));
 
             // Même envoi répété (réseau coupé avant la réponse) : même preuve, 201, rien de plus au coffre
             const existing = await store.findTelemetrySession(authUser.uid, merkleVerification.finalHashHex);

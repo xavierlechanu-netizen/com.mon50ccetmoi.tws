@@ -143,6 +143,25 @@ describe("Phase 1 — sécurité du serveur souverain", () => {
         expect((await tryLogin("4.4.4.4")).status).toBe(429);
     });
 
+    test("E4 : une adresse IP bloquée ne compte plus contre les emails des autres", async () => {
+        const app = makeApp({ authMaxAttempts: 3 });
+        const tryLogin = (ip, email) => invokeRequest(app, "POST", "/api/v1/auth/login",
+            { email, password: "mauvais" }, { ip });
+        for (let i = 0; i < 3; i++) await tryLogin("9.9.9.9", `autre${i}@example.com`);
+        for (let i = 0; i < 5; i++) expect((await tryLogin("9.9.9.9", "victime@example.com")).status).toBe(429);
+        expect((await tryLogin("1.1.1.1", "victime@example.com")).status).toBe(401);
+    });
+
+    test("un corps « null » est refusé proprement (plus d'erreur 500)", async () => {
+        const app = makeApp();
+        const req = { method: "POST", url: "/api/v1/auth/register", socket: {}, headers: {} };
+        const status = await new Promise((resolve, reject) => {
+            const res = { statusCode: 200, setHeader() {}, end() { resolve(this.statusCode); } };
+            app.handleRequest(req, res, Buffer.from("null")).catch(reject);
+        });
+        expect(status).toBe(400);
+    });
+
     test("E4 : changer d'email avec un jeton volé → essais de mot de passe limités", async () => {
         const app = makeApp({ authMaxAttempts: 3 });
         const guess = () => invokeRequest(app, "PATCH", "/api/v1/rgpd/account",

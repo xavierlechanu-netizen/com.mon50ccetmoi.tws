@@ -265,8 +265,6 @@ window.startApp = function () {
 
   if (window.BVCManager) window.BVCManager.init();
 
-  if (typeof runCinematicStartup === "function") runCinematicStartup();
-
   updateUILabels();
   if (window.session && document.getElementById("mileage-hud")) {
     document.getElementById("mileage-hud").textContent =

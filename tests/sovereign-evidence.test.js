@@ -186,6 +186,24 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         )).toBe(true);
     });
 
+    test("trame brute : un champ ajouté à côté des octets signés n'entre pas au coffre", async () => {
+        const app = makeApp();
+        const seed = crypto.randomBytes(32);
+        const frame = Buffer.alloc(64);
+        frame.writeUInt32LE(1730000000, 0);
+        frame.writeUInt32LE(1, 25);
+        seed.copy(frame, 37, 0, 16); // empreinte précédente = début de la graine
+        const root = crypto.createHash("sha256").update(seed).update(frame).digest();
+        const raw = frame.toString("hex");
+        const r = await upload(app, {
+            hardwareId: "BB50V1-P02", payloads: [{ raw, gForce: 9.9 }], merkleSeedHex: seed.toString("hex"),
+            ecdsaSignature: crypto.sign("sha256", root, device.privateKey).toString("hex")
+        });
+        expect(r.status).toBe(201);
+        const sealed = app.wormVault.verifyAndReadEvidence(r.body.wormStoragePath, r.body.wormSha256Hex);
+        expect(sealed.data.frames).toEqual([{ raw }]);
+    });
+
     test("accident sans horodatage du choc → 400", async () => {
         const app = makeApp();
         const { frames, seedHex, sig } = chainedBatch(device.privateKey);
