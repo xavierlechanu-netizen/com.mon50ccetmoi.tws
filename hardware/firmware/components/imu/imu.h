@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 /**
- * Structure contenant les données calculées de la centrale inertielle MPU6050
- * Calibrée pleine échelle +-16G (2048.0 LSB/g — Rapport EXP-BB50-2026-REV3)
+ * Structure contenant les données calculées de la centrale inertielle ST LSM6DSOX
+ * (accéléromètre ±16 g, gyroscope ±2000 °/s)
  */
 typedef struct {
     float accel_g;          /* Accélération totale 3D en G (ex: 1.0 = repos) */
@@ -13,10 +13,13 @@ typedef struct {
     int16_t accel_x_mg;     /* Accélération longitudinale X en milli-G */
     int16_t accel_y_mg;     /* Accélération latérale Y en milli-G */
     int16_t accel_z_mg;     /* Accélération verticale Z en milli-G */
+    int16_t gyro_x_dps10;   /* Vitesse de rotation autour de X, en dixièmes de °/s */
+    int16_t gyro_y_dps10;
+    int16_t gyro_z_dps10;
 } imu_data_t;
 
 /**
- * Initialise le bus I2C et le capteur IMU (MPU6050 en +-16G + DLPF)
+ * Initialise le bus I2C et le capteur IMU (LSM6DSOX)
  */
 void imu_init(void);
 

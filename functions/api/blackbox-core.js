@@ -636,6 +636,7 @@ function decodeRawFrame(rawHex) {
         gForce: b.readUInt16LE(22) / 10,
         leanAngleDeg: b.readUInt8(24),
         accelMg: { x: b.readInt16LE(31), y: b.readInt16LE(33), z: b.readInt16LE(35) },
+        gyroDps: { x: b.readInt16LE(53) / 10, y: b.readInt16LE(55) / 10, z: b.readInt16LE(57) / 10 },
         prevHashHex: b.subarray(37, 53).toString("hex"),
         payload: b
     };

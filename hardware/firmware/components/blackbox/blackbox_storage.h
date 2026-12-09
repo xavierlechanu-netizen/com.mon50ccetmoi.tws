@@ -56,7 +56,10 @@ typedef struct __attribute__((packed)) {
     int16_t  accel_y_mg;            /**< [33..34] Accélération brute Y en milli-G (±16000 mg) */
     int16_t  accel_z_mg;            /**< [35..36] Accélération brute Z en milli-G (±16000 mg) */
     uint8_t  prev_hash_trunc[16];   /**< [37..52] 128 premiers bits de SHA-256(Hash_{N-1} || Trame_{N-1}) */
-    uint8_t  reserved[11];          /**< [53..63] Réservé pour extensions futures */
+    int16_t  gyro_x_dps10;          /**< [53..54] Gyroscope X en dixièmes de °/s (±20000) */
+    int16_t  gyro_y_dps10;          /**< [55..56] Gyroscope Y */
+    int16_t  gyro_z_dps10;          /**< [57..58] Gyroscope Z */
+    uint8_t  reserved[5];           /**< [59..63] Réservé pour extensions futures */
 } blackbox_frame_t;
 
 _Static_assert(sizeof(blackbox_frame_t) == 64,

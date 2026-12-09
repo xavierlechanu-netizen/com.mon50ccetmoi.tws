@@ -7,7 +7,8 @@ Firmware embarqué pour le boîtier IoT inviolable "Boîte Noire", destiné à �
 | Composant | Référence |
 |---|---|
 | MCU | ESP32-C3-MINI-1 (RISC-V 32-bit, BLE 5.0) |
-| GPS | Quectel L76-LB (UART, 9600 baud) |
+| GPS | Quectel LC76G, version (AB) seulement (UART, 115200 baud, 10 Hz) |
+| Mouvement | ST LSM6DSOX : accéléromètre ±16 g et gyroscope ±2000 °/s (I²C) |
 | Capteur Tamper | Vishay TEMD6200FX01 (Photodiode) + Tamper Mesh |
 | Flash | 4 Mo intégrée |
 

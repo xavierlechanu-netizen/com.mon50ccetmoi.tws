@@ -2,7 +2,7 @@
  * ============================================================================
  * gps_parser.h — Parseur NMEA complet (Boîte Noire V1)
  * ============================================================================
- * Parse les trames NMEA 0183 du module GPS Quectel L76-LB :
+ * Parse les trames NMEA 0183 du module GPS Quectel LC76G :
  *   - $GPGGA : Position, altitude, qualité du fix
  *   - $GPRMC : Position, vitesse, cap, date/heure
  *   - $GPGSA : DOP et satellites actifs

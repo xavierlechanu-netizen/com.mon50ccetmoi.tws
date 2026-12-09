@@ -8,9 +8,9 @@
  *   1. Vérification eFuse (boîtier brické ?)
  *   2. Initialisation Anti-Tamper (ISR sur GPIO 2 & 3)
  *   3. Initialisation stockage chiffré (AES-256-GCM + Merkle SHA-256 + ECDSA P-256)
- *   4. Initialisation GNSS Quectel L76-LB (UART1 @ 115200 bps / 10 Hz réel)
+ *   4. Initialisation GNSS Quectel LC76G (AB) (UART1 @ 115200 bps / 10 Hz)
  *   5. Initialisation BLE Dual-Mode (GATT Server Notify + Indicate + ACK_SEQ_ID)
- *   6. Initialisation Centrale Inertielle MPU6050 (+-16G)
+ *   6. Initialisation Centrale Inertielle LSM6DSOX (±16 g, ±2000 °/s)
  *   7. Boucle d'acquisition télémétrique 10 Hz + "Last-Gasp Write" sur coupure 12V
  *   8. Deep Sleep si alimentation externe coupée > 5 minutes
  * ============================================================================
@@ -43,17 +43,15 @@ static const char *TAG = "MAIN";
 
 /* ---- Constantes (Rapport EXP-BB50-2026-REV3) ---- */
 #define GPS_UART_NUM        UART_NUM_1
-#define GPS_BAUD_INITIAL    9600
-#define GPS_BAUD_FAST       115200      /* 115200 bps pour cadence 10 Hz sans latence UART */
+#define GPS_BAUD            115200      /* vitesse d'usine du LC76G */
 #define GPS_BUF_SIZE        1024
 #define TELEMETRY_PERIOD_MS 100         /* 10 Hz (1 point / 1,25 m à 45 km/h) */
 #define SHOCK_THRESHOLD_X10 30          /* 3.0G = Bascule en GATT Indicate + Flush Flash */
 #define DEEP_SLEEP_TIMEOUT  (5 * 60 * 1000000ULL)  /* 5 min en µs */
 #define BATTERY_LOW_MV      3000        /* LiFePO4 : en dessous, signer l'accident en cours sans attendre */
 
-/* Commandes PMTK Quectel L76-LB (avec checksum XOR NMEA) */
-#define PMTK_SET_BAUD_115200 "$PMTK251,115200*1F\r\n"
-#define PMTK_SET_NMEA_10HZ   "$PMTK220,100*2F\r\n"
+/* Quectel LC76G (AB) : une position toutes les 100 ms (somme de contrôle NMEA) */
+#define GPS_CMD_10HZ        "$PAIR050,100*22\r\n"
 
 static volatile bool s_power_fail_triggered = false;
 static TaskHandle_t s_event_export_task = NULL;
@@ -140,11 +138,11 @@ void app_main(void)
     }
 
     /* ================================================================
-     * ÉTAPE 4 : Initialisation du GNSS Quectel L76-LB (115200 bps / 10 Hz)
+     * ÉTAPE 4 : Initialisation du GNSS Quectel LC76G (115200 bps / 10 Hz)
      * ================================================================ */
     ESP_LOGI(TAG, "[4/6] Initialisation du module GNSS 10 Hz...");
+    gps_power_on();     /* avant la commande, sinon le module éteint ne la reçoit pas */
     init_gps_uart();
-    gps_power_on();
     gps_parser_init();
 
     /* ================================================================
@@ -162,9 +160,9 @@ void app_main(void)
     }
 
     /* ================================================================
-     * ÉTAPE 6 : Centrale Inertielle MPU6050 (+-16G)
+     * ÉTAPE 6 : Centrale Inertielle LSM6DSOX
      * ================================================================ */
-    ESP_LOGI(TAG, "[6/6] Initialisation Centrale Inertielle MPU6050 (+-16G)...");
+    ESP_LOGI(TAG, "[6/6] Initialisation Centrale Inertielle LSM6DSOX...");
     imu_init();
     ESP_LOGI(TAG, "  ✓ Boîte Noire opérationnelle. Acquisition 10 Hz.");
     ESP_LOGI(TAG, "═══════════════════════════════════════════════");
@@ -253,7 +251,7 @@ static void telemetry_task(void *pvParameters)
 
         frame.battery_mv = read_battery_mv();
 
-        /* ---- Lire le capteur inertiel (IMU MPU6050 +-16G) ---- */
+        /* ---- Lire le capteur inertiel (IMU LSM6DSOX) ---- */
         imu_data_t imu_data;
         imu_read_data(&imu_data);
         frame.g_force_x10    = (uint16_t)(imu_data.accel_g * 10.0f);
@@ -261,6 +259,9 @@ static void telemetry_task(void *pvParameters)
         frame.accel_x_mg     = imu_data.accel_x_mg;
         frame.accel_y_mg     = imu_data.accel_y_mg;
         frame.accel_z_mg     = imu_data.accel_z_mg;
+        frame.gyro_x_dps10   = imu_data.gyro_x_dps10;
+        frame.gyro_y_dps10   = imu_data.gyro_y_dps10;
+        frame.gyro_z_dps10   = imu_data.gyro_z_dps10;
 
         /* Mettre à jour les valeurs BLE */
         ble_comm_update_battery(frame.battery_mv);
@@ -335,13 +336,13 @@ static void init_nvs(void)
 }
 
 /* ============================================================================
- * Initialisation UART1 pour le GPS (Quectel L76-LB : 9600 -> 115200 bps @ 10 Hz)
+ * Initialisation UART1 pour le GPS (Quectel LC76G : 115200 bps @ 10 Hz)
  * ============================================================================
  */
 static void init_gps_uart(void)
 {
     uart_config_t uart_cfg = {
-        .baud_rate  = GPS_BAUD_INITIAL,
+        .baud_rate  = GPS_BAUD,
         .data_bits  = UART_DATA_8_BITS,
         .parity     = UART_PARITY_DISABLE,
         .stop_bits  = UART_STOP_BITS_1,
@@ -363,18 +364,12 @@ static void init_gps_uart(void)
         0, 0, NULL, 0
     ));
 
-    /* Prescription 1.3 (EXP-BB50-2026-REV3) :
-     * Reconfigurer le module Quectel L76-LB à 115200 bauds et cadence 10 Hz (100 ms) */
-    uart_write_bytes(GPS_UART_NUM, PMTK_SET_BAUD_115200, strlen(PMTK_SET_BAUD_115200));
+    /* shortcut: 1 s d'attente et pas de lecture de l'accusé $PAIR001, à vérifier sur la
+     * première vraie carte (sinon le GPS reste à 1 position par seconde). */
+    vTaskDelay(pdMS_TO_TICKS(1000));
+    uart_write_bytes(GPS_UART_NUM, GPS_CMD_10HZ, strlen(GPS_CMD_10HZ));
     uart_wait_tx_done(GPS_UART_NUM, pdMS_TO_TICKS(100));
-    vTaskDelay(pdMS_TO_TICKS(50));
-
-    ESP_ERROR_CHECK(uart_set_baudrate(GPS_UART_NUM, GPS_BAUD_FAST));
-    vTaskDelay(pdMS_TO_TICKS(50));
-
-    uart_write_bytes(GPS_UART_NUM, PMTK_SET_NMEA_10HZ, strlen(PMTK_SET_NMEA_10HZ));
-    uart_wait_tx_done(GPS_UART_NUM, pdMS_TO_TICKS(100));
-    ESP_LOGI(TAG, "  ✓ GNSS Quectel L76-LB configuré à 115200 bauds / 10 Hz.");
+    ESP_LOGI(TAG, "  ✓ GNSS Quectel LC76G : commande 10 Hz envoyée.");
 }
 
 /* ============================================================================
