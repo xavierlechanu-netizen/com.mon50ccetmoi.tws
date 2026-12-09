@@ -2,7 +2,7 @@
  * @jest-environment node
  *
  * Fausses données présentées comme réelles (corrigées le 7/11/2026) : ce test empêche leur
- * retour. (app-garage.js, neural-hud.js et neural-sync.js, jamais chargés, ont été retirés.) Pour une app de sécurité routière, une alerte météo, un diagnostic ou un verdict
+ * retour. (app-garage.js, neural-hud.js et neural-sync.js, jamais chargés, ont été retirés, puis v3-smartcity.js le 09/12/2026 : plus rien ne l'appelait.) Pour une app de sécurité routière, une alerte météo, un diagnostic ou un verdict
  * tiré au hasard est dangereux, et un motif de refus sur Google Play.
  */
 const fs = require("fs");
@@ -16,7 +16,6 @@ describe("Aucune fausse donnée présentée comme réelle", () => {
   test.each([
     ["weather-alert.js", "alertes météo (pluie, vent, verglas)"],
     ["meca-wizard.js", "diagnostic mécanique payant"],
-    ["v3-smartcity.js", "feux tricolores connectés, destination « devinée »"],
     ["pocket-lawyer.js", "verdict de stationnement"],
     ["silicon-valley.js", "rythme cardiaque"],
     ["social-radar.js", "pilotes fantômes"],
