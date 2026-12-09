@@ -36,8 +36,8 @@ function initFallbackMap() {
     mapEl.innerHTML = "";
     const leafletMap = L.map("map", {
       zoomControl: false,
-      attributionControl: false,
     }).setView([48.8566, 2.3522], 14);
+    leafletMap.attributionControl.setPrefix(false); // sans le lien « Leaflet », comme la carte principale
     window.leafletMap = leafletMap; // Rendre accessible globalement pour le suivi GPS
 
     L.tileLayer(

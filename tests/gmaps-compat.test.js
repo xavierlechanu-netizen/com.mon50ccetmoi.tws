@@ -188,3 +188,10 @@ describe("google.maps souverain (Leaflet + IGN)", () => {
     await expect(gm.importLibrary("routes")).rejects.toThrow();
   });
 });
+
+// Licence des fonds de carte : la source s'affiche aussi sur la carte de secours (audit du 09/12/2026)
+test("carte de secours : attribution affichée (« © IGN »)", () => {
+  const src = fs.readFileSync(path.resolve(__dirname, "../src/js/inline-app-1.js"), "utf8");
+  expect(src).not.toMatch(/attributionControl:\s*false/);
+  expect(src).toMatch(/attribution: "&copy; IGN"/);
+});
