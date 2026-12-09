@@ -27,7 +27,6 @@ test("sans réseau : l'appli rouvre, la carte du trajet s'affiche et le guidage 
   });
   await page.addInitScript(() => {
     localStorage.setItem("location_consent_accepted", "true");
-    localStorage.setItem("cnil_consent", "true");
   });
 
   // 1. En ligne : l'appli s'installe (service worker) et calcule Lille → Roubaix

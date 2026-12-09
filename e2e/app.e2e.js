@@ -13,7 +13,6 @@ async function openApp(page) {
   page.on("dialog", (d) => d.dismiss().catch(() => {}));
   await page.addInitScript(() => {
     localStorage.setItem("location_consent_accepted", "true");
-    localStorage.setItem("cnil_consent", "true");
   });
   await page.goto("/app.html", { waitUntil: "load" });
   await page.waitForTimeout(4000);

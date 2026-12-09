@@ -3,13 +3,6 @@ import { registerAction } from './actionRegistry.js';
 
 ﻿/* --- V3.0 SMART CITY & ZERO-CLICK DESTINY --- */
 
-// 1. ZERO-CLICK DESTINY (IA Quantique)
-window.initZeroClickDestiny = function () {
-  // Retiré le 7/11/2026 : se lançait à chaque démarrage, « devinait » une destination d'après
-  // l'heure (Lycée, Maison, Spot de rassemblement) et annonçait une connexion aux infrastructures
-  // de la ville qui n'existe pas.
-};
-
 window.cancelZeroClick = function () {
   clearInterval(window.zeroClickInterval);
   const zeroClickScreen = document.getElementById("zero-click-screen");
@@ -56,10 +49,3 @@ window.initV2XGreenWave = function () {
   }, 1000);
 };
 
-document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(() => {
-    if (localStorage.getItem("cnil_consent") === "true") {
-      window.initZeroClickDestiny();
-    }
-  }, 2000);
-});

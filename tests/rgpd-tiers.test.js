@@ -65,6 +65,14 @@ describe("Aucun appel à un tiers non nécessaire", () => {
     expect(firebase.hosting).toBeUndefined();
   });
 
+  test("consentement : aucune case cochée d'avance, le micro ne s'allume jamais tout seul (09/12/2026)", () => {
+    const rgpd = fs.readFileSync(path.join(SRC, "js/rgpd-cnil.js"), "utf8");
+    const voix = fs.readFileSync(path.join(SRC, "js/nexus-atlas-voice.js"), "utf8");
+    expect(rgpd).not.toMatch(/type="checkbox"[^>]*checked/);
+    expect(rgpd).not.toMatch(/location_consent_accepted/); // l'écran de localisation garde son « Refuser »
+    expect(voix).not.toMatch(/SpeechRecognition|\.start\(\)/);
+  });
+
   test("Firestore fermé (24/11/2026) : aucune règle à redéployer depuis le dépôt", () => {
     // Un « firebase deploy » avec d'anciennes règles rouvrirait les données encore gardées dans Firestore
     const firebase = JSON.parse(fs.readFileSync(path.join(ROOT, "firebase.json"), "utf8"));
