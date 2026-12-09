@@ -5,7 +5,7 @@
 Les fichiers `.gbr` et `.drl` présents dans cette archive, ainsi que le schéma `.kicad_sch` actuel, sont au stade de **PROTOTYPE NON ROUTÉ**.
 
 1. **Aucune Piste Cuivre :** Il n'y a pas de routage électrique réel (ni plans de masse, ni signaux, ni alimentation).
-2. **Empreintes (Footprints) :** Les composants placés sur le PCB sont des placeholders génériques. Ils doivent être remplacés par les véritables empreintes des modules finaux (ex: LMR16006, Quectel L76-LB, MPU6050, SMAJ18A).
+2. **Empreintes (Footprints) :** Les composants placés sur le PCB sont des placeholders génériques. Ils doivent être remplacés par les véritables empreintes des modules finaux (ex: LMR16006, Quectel LC76G, LSM6DSOX, SMAJ18A).
 
 ### ACTION REQUISE
 Avant toute commande de PCBA :

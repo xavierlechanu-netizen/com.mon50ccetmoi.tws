@@ -1,60 +1,54 @@
-# Cahier des Charges Matériel - Blackbox "mon50ccetmoi" v1.0
+# Cahier des charges du boîtier enregistreur mon50ccetmoi (v2.0, 09/12/2026)
 
-Ce document définit les spécifications techniques et mécaniques pour la fabrication de la **Blackbox v1.0** (Télémétrie sécurisée pour 50cc & VSP).
+Ce document remplace le cahier des charges v1.0 de septembre 2026. Il reprend la demande de devis envoyée aux fabricants (prototype : 1 à 20 pièces).
 
-## 1. Caractéristiques Principales & PCB
-- **Dimensions du PCB :** 60 mm x 40 mm.
-- **Épaisseur du PCB :** 1.6 mm.
-- **Couches et Finition :** 4 couches, finition **ENIG** (Or chimique).
-- **Hauteur maximale (hors batterie) :** 8.5 mm.
-- **Température de fonctionnement :** -20°C à +85°C.
-- **Points de test (Usine) :** Présence de *Test Points* (TP1, TP2, TP3, TP4, GND) sur la face inférieure du PCB pour faciliter le flashage et les tests automatisés avant encapsulation résine.
+## À quoi il sert
+Un petit boîtier monté sur un 50 cm³ ou une voiture sans permis. Il enregistre le trajet et les chocs, garde les données d'un accident et les envoie au téléphone par Bluetooth.
 
-## 2. Alimentation & Autonomie
-- **Batterie :** Batterie amovible **LiPo 1S (3.7 V)**, typiquement 1000 mAh (50 x 34 x 6 mm).
-- **Connecteur Batterie :** JST-PH 2.0.
-- **Charge :** Port **USB-C** (5 V) avec gestion par circuit BQ24075.
-- **Régulation :** Buck-boost TPS63070 pour fournir un 3.3V stable.
-- **Autonomie cible :** Plusieurs jours (selon l'usage et les cycles de deep-sleep).
+## Où on en est
+- Le logiciel du boîtier est écrit et se compile. Il n'a pas été essayé sur la carte finale, qui n'existe pas.
+- La carte électronique reste à concevoir : il n'y a pas de fichiers Gerber utilisables (voir `hardware/production/AVERTISSEMENT_GERBER.md`).
 
-## 3. Boîtier & Ingénierie Mécanique
-> [!IMPORTANT]
-> Le boîtier final doit garantir une étanchéité IP68 tout en permettant le remplacement de la batterie par l'utilisateur (via un outil spécifique fourni).
+## Électronique souhaitée
+- Module ESP32-C3-MINI-1 (Bluetooth).
+- GPS à 10 mesures par seconde avec son antenne. Le logiciel visait le Quectel L76-LB, annoncé arrêté par un distributeur en 2022. Remplaçant envisagé : Quectel LC76G, version (AB) seulement.
+- Capteur de mouvement 6 axes, obligatoire : accéléromètre 3 axes (forces G, jusqu'à ±16 g) et gyroscope 3 axes. Le logiciel visait le MPU6050, qui n'est plus fabriqué. Remplaçant envisagé : ST LSM6DSOX, relié en I²C (gyroscope jusqu'à ±2000 °/s).
+- Alimentation par le 12 V du véhicule, protégée contre l'inversion de polarité, les surtensions et les courts-circuits.
+- Batterie de secours, et détection immédiate de la coupure du 12 V.
+- Détection d'ouverture : boucle de cuivre et capteur de lumière.
+- **Prévenir avant tout changement de composant** : le logiciel devra être adapté.
 
-- **Dimensions du produit final :** 75 mm x 45 mm x 22 mm.
-- **Matériau :** Polycarbonate renforcé.
-- **Étanchéité (IP68) :** L'étanchéité totale face à la pluie, à l'immersion et au lavage est assurée par :
-  1. Un joint silicone IP68 entre le couvercle supérieur et la coque centrale.
-  2. Un second joint silicone IP68 pour refermer le logement de la batterie avec le couvercle inférieur.
-- **Visserie de sécurité :** Utilisation de **vis inox A2 de type Torx T6 avec téton central** (réf. type McMaster 91290A148) pour empêcher l'ouverture avec des outils standards. L'embout sécurisé est fourni uniquement aux partenaires agréés.
+## Boîtier et environnement
+- Épaisseur totale, batterie comprise : pas plus qu'un disque dur externe de poche, 20 mm au maximum, plus fin si possible.
+- Étanche à la pluie et à la boue : IP69 obligatoire (jet haute pression et chaud) et IP67 pour l'immersion, logement de batterie compris. Supporte les vibrations. Électronique : de -20 à +85 °C.
+- La batterie supporte moins : une cellule au lithium ne se recharge pas sous 0 °C. Indiquer ses limites et couper la charge hors de ces limites.
+- Le capteur de lumière doit rester utile une fois la résine coulée.
+- La carte électronique est enrobée de résine ; la batterie ne l'est jamais.
+- Pour la sécurité, seul un garage partenaire change la batterie.
+- Batterie remplaçable par un garage partenaire : dans un logement séparé, sans ouvrir ni couper la détection d'ouverture de l'électronique, avec un connecteur qui ne lâche pas aux vibrations, des vis de sécurité inox Torx T6 à téton central et une étanchéité conservée après remplacement.
 
-## 4. Sécurité Matérielle (Inviolabilité)
-> [!CAUTION]
-> L'intégrité de la Blackbox est la garantie de la confiance des assureurs. Les mesures anti-fraude suivantes sont obligatoires.
+## Programmation (faite par mon50ccetmoi)
+- Cartes livrées vierges et sans résine.
+- Points accessibles : UART0 (TX, RX), GND, 3V3, BOOT (GPIO9), EN.
+- Fournir la liste des broches utilisées (GPS, capteur, détection d'ouverture, mesure du 12 V et de la batterie, voyant).
 
-- **Encapsulation Résine :** Le PCB est encapsulé dans la résine pour protéger les composants critiques (notamment l'ESP32 et le module GNSS) et empêcher toute altération des sondes logiques, tout en laissant le connecteur JST accessible pour la batterie.
-- **Détection d'ouverture :** Le système intègre un mécanisme de détection d'ouverture entraînant l'effacement immédiat des clés cryptographiques (Zeroization).
-- **Sérialisation & Traçabilité :** 
-  - Chaque boîtier possède un numéro de série unique (ex: `SN : M5M-24-000123`).
-  - Le numéro est gravé au laser sous la résine sur une étiquette inviolable.
-  - Un QR code unique est imprimé sur le boîtier externe pour faciliter l'activation et la traçabilité par les garages partenaires.
-- **Firmware :** Chiffrement matériel et signature du firmware gérés par l'ESP32-C3 (Secure Boot).
+## Réponses demandées au fabricant, par écrit
+1. Conception de la carte, fabrication, assemblage et boîtier : lesquels sont assurés ?
+2. Prix de la conception, prix par pièce (port et taxes compris) et délai.
+3. Les plans (schéma, carte, Gerber, liste des composants) seront-ils la propriété de mon50ccetmoi ?
+4. Batterie : une LiPo plate est envisagée. Est-elle sûre ici, ou une LiFePO4 plate est-elle conseillée ?
+5. Le logement respecte-t-il la règle européenne sur les batteries amovibles (règlement 2023/1542, article 11) ?
+6. La procédure de remplacement de la batterie pour les garages sera-t-elle fournie (joints neufs, serrage des vis, contrôle d'étanchéité) ?
+7. Marquage CE (radio) : que prend le fabricant en charge, à quel prix ?
+8. Après la programmation, peut-il mettre la résine ?
+9. Certifications et références en Europe.
 
-## 5. Certification SRA (Sécurité et Réparation Automobiles)
-> [!IMPORTANT]
-> Le boîtier est conçu en vue d'une homologation SRA (catégorie traceur/antivol électronique). Les partenaires de fabrication doivent respecter des normes strictes de robustesse.
+## Points de l'ancien cahier v1.0 non repris dans la demande de devis (à décider)
+Ces points n'étaient pas dans la demande de devis du 08/12/2026. Ils ne sont **pas** des exigences tant qu'ils n'ont pas été confirmés :
+- numéro de série unique gravé et code QR par boîtier (traçabilité par les garages) ;
+- démarrage sécurisé et signature du firmware par l'ESP32-C3 ;
+- effacement immédiat des clés à l'ouverture (déjà prévu côté firmware) ;
+- homologation SRA (catégorie traceur/antivol) ;
+- charge par port USB-C : à revoir, car la batterie est maintenant changée par un garage et le boîtier est alimenté par le 12 V du véhicule.
 
-Pour garantir l'agrément SRA, le produit final respecte les exigences suivantes :
-- **Autonomie de secours :** L'alimentation autonome (batterie LiPo) permet de continuer le traçage et l'enregistrement même si la batterie principale du véhicule est arrachée.
-- **Résistance à la neutralisation :** Les vis Torx à téton central (inviolables) et l'encapsulation en résine du circuit rendent la désactivation ou la compromission matérielle du traceur quasiment impossible sur le terrain.
-- **Détection d'effraction :** L'IMU (MPU6050) agit comme détecteur de soulèvement et de remorquage, enregistrant l'incident même contact coupé.
-- **Marquage inaltérable :** Le numéro de série (gravure laser sous résine) répond aux exigences d'identification indélébile de la norme.
-
-## 6. Livrables et Assemblage (Vue Éclatée)
-L'assemblage en usine doit respecter la structure suivante :
-1. Couvercle inférieur (accès batterie).
-2. Joint silicone IP68 inférieur.
-3. Logement batterie avec batterie LiPo remplaçable branchée au PCB.
-4. **PCB encapsulé dans la résine.**
-5. Joint silicone IP68 supérieur.
-6. Couvercle supérieur vissé avec les vis Torx sécurisées.
+L'ancien texte reste consultable dans l'historique git (version du 08/09/2026).

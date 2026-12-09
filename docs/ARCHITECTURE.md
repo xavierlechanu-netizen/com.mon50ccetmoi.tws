@@ -326,7 +326,7 @@ Voici les références exactes recommandées pour constituer le premier prototyp
 | Catégorie | Composant / Référence | Rôle & Caractéristiques |
 |---|---|---|
 | Cerveau & BLE | ESP32-C3-MINI-1 ou nRF52840 | MCU RISC-V 32-bit, BLE 5.0, Chiffrement AES-128/256 matériel, petit format QFN. |
-| Module GPS | Quectel L76-LB ou u-blox EVA-M8M | Sensibilité élevée, format ultra-compact (9.7 x 10.1 mm). |
+| Module GPS | Quectel LC76G (version AB) | GPS à 10 mesures par seconde. Remplace le L76-LB, annoncé arrêté. |
 | Power Path (Ideal Diode) | TI TPS44000 ou LTC4412 | Commutation instantanée 12V ➔ LiPo sans coupure. |
 | Convertisseur Buck (12V) | TI LMR16006 | Entrée jusqu'à 60V (supporte les surtensions du 50 cc). |
 | Chargeur LiPo | Microchip MCP73831 | Chargeur ultra-compact 4.2V programmable par résistance. |
