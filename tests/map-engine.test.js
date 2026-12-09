@@ -12,7 +12,7 @@ function loadEngine() {
     .replace(/^export (const|function|async function) /gm, "$1 ");
   const names = ["readLatLng", "distanceMeters", "bearingDeg", "decodePolyline", "isNearPath", "formatDistance",
     "formatDuration", "prettyRoadName", "maneuverFromTurn", "buildSteps", "computeRoute", "enFrance", "paysServi", "isForbiddenFor50cc", "geocodeAddress",
-    "reverseGeocode", "completeAddress", "findNearbyGarages", "SPEED_CAP_MS", "OVERPASS_ENDPOINTS"];
+    "reverseGeocode", "completeAddress", "SPEED_CAP_MS"];
   // eslint-disable-next-line no-new-func
   return new Function(`${src}\nreturn { ${names.join(", ")} };`)();
 }
@@ -396,33 +396,5 @@ describe("Services IGN (réseau simulé)", () => {
     });
     const items = await E.completeAddress("clermont", {}, f);
     expect(items.map((i) => i.label)).toEqual(["Clermont-Ferrand, 63000", "Clermont, 60600", "Clermont, 72140 Crissé"]);
-  });
-
-  test("garages OpenStreetMap : nom obligatoire, adresse composée", async () => {
-    const f = fakeFetch({ elements: [
-      { type: "node", id: 1, lat: 48.85, lon: 2.35, tags: { name: "Scoot Service", "addr:housenumber": "12", "addr:street": "Rue X", "addr:city": "Paris" } },
-      { type: "way", id: 2, center: { lat: 48.86, lon: 2.36 }, tags: { name: "Moto Atelier" } },
-      { type: "node", id: 3, lat: 48.87, lon: 2.37, tags: {} },
-    ] });
-    const list = await E.findNearbyGarages({ lat: 48.85, lng: 2.35 }, 3000, f);
-    expect(list.map((g) => g.name)).toEqual(["Scoot Service", "Moto Atelier"]);
-    expect(list[0].vicinity).toBe("12 Rue X, Paris");
-    expect(list[1].lat).toBe(48.86);
-    expect(f.calls[0].init.method).toBe("POST");
-  });
-
-  test("garages : si le premier serveur Overpass est saturé, le second prend le relais", async () => {
-    const urls = [];
-    const f = async (url) => {
-      urls.push(url);
-      if (urls.length === 1) return { ok: false, status: 502, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ elements: [{ type: "node", id: 9, lat: 1, lon: 2, tags: { name: "Relais" } }] }) };
-    };
-    const list = await E.findNearbyGarages({ lat: 1, lng: 2 }, 1000, f);
-    expect(list[0].name).toBe("Relais");
-    expect(urls[0]).not.toBe(urls[1]);
-
-    const down = async () => ({ ok: false, status: 504, json: async () => ({}) });
-    await expect(E.findNearbyGarages({ lat: 1, lng: 2 }, 1000, down)).rejects.toThrow("HTTP 504");
   });
 });

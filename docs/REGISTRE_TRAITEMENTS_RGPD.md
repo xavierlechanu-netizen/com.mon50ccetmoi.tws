@@ -25,7 +25,7 @@ demandé par la CNIL. Il ne remplace pas l'avis d'un juriste ou d'un DPO.
 | Kolecto | Factures électroniques | France | Sans transfert | **à vérifier** |
 | Amen | Envoi des e-mails (bienvenue) | France | Sans transfert | **à vérifier** |
 | Notion | Rapports d'erreur — **à l'arrêt** | États-Unis | DPF | **à vérifier** |
-| IGN, OpenStreetMap (Overpass, Nominatim), Open-Meteo | Cartes, itinéraires, adresses, garages, météo — positions sans identité, IP du visiteur | France, Allemagne, Royaume-Uni, Suisse | Adéquation (R.-U., Suisse) | Services publics / conditions d'usage (pas de DPA) |
+| IGN, OpenStreetMap (Nominatim), Open-Meteo | Cartes, itinéraires, adresses, météo — positions sans identité, IP du visiteur | France, Allemagne, Royaume-Uni, Suisse | Adéquation (R.-U., Suisse) | Services publics / conditions d'usage (pas de DPA) |
 | Météo-France | Vigilance (appelée par notre serveur) | France | Aucune donnée personnelle envoyée | — |
 | FreeTSA, OpenTimestamps | Horodatage (empreinte seule) — **à l'arrêt** | Allemagne / Bitcoin | Aucune donnée personnelle | — |
 

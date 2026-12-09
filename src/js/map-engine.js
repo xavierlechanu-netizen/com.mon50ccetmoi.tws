@@ -4,7 +4,6 @@
  *   Itinéraires   : IGN Géoplateforme (moteur bdtopo-pgr), autoroutes interdites ; hors de France, notre Valhalla
  *   Géocodage     : IGN Géoplateforme (adresses BAN + lieux)
  *   Autocomplétion: IGN Géoplateforme
- *   Lieux proches : OpenStreetMap via Overpass
  *
  * Aucune clé API. Ce module ne touche pas au DOM : il est testé dans tests/map-engine.test.js.
  */
@@ -15,10 +14,6 @@ export const IGN_TILES =
   `${IGN_BASE}/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
   "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png" +
   "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
-export const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
-  "https://lz4.overpass-api.de/api/interpreter",
-];
 
 const EARTH_RADIUS_M = 6378137; // même rayon que Google Maps (computeDistanceBetween)
 
@@ -626,55 +621,4 @@ async function completeTowns(text, fetchFn) {
   } catch {
     return [];
   }
-}
-
-/** Garages deux-roues autour d'un point (OpenStreetMap). */
-export async function findNearbyGarages(point, radiusM = 5000, fetchFn = globalThis.fetch) {
-  const p = readLatLng(point);
-  if (!p) return [];
-  const r = Math.min(Math.max(Math.round(radiusM), 100), 50000);
-  const around = `(around:${r},${p.lat},${p.lng})`;
-  const query = `[out:json][timeout:10];(nwr["shop"~"^(motorcycle|motorcycle_repair)$"]${around};nwr["craft"="motorcycle_repair"]${around};);out center tags 40;`;
-  // Overpass est un service gratuit souvent saturé : délai court et second serveur officiel en secours.
-  let data = null;
-  let lastError = null;
-  for (const url of OVERPASS_ENDPOINTS) {
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
-    try {
-      const resp = await fetchFn(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: ctrl ? ctrl.signal : undefined,
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status} sur Overpass`);
-      data = await resp.json();
-      break;
-    } catch (e) {
-      lastError = e.name === "AbortError" ? new Error("Overpass trop lent (12 s)") : e;
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
-  if (!data) throw lastError || new Error("Overpass indisponible");
-  return (data.elements || [])
-    .map((el) => {
-      const lat = el.lat !== undefined ? el.lat : el.center && el.center.lat;
-      const lng = el.lon !== undefined ? el.lon : el.center && el.center.lon;
-      const t = el.tags || {};
-      if (typeof lat !== "number" || !t.name) return null;
-      const street = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
-      return {
-        placeId: `osm-${el.type}-${el.id}`,
-        name: t.name,
-        vicinity: [street, t["addr:city"]].filter(Boolean).join(", "),
-        phone: t.phone || t["contact:phone"] || "",
-        website: t.website || t["contact:website"] || "",
-        openingHours: t.opening_hours || "",
-        lat,
-        lng,
-      };
-    })
-    .filter(Boolean);
 }

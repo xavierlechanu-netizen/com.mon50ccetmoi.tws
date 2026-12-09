@@ -22,7 +22,6 @@ import {
   geocodeAddress,
   reverseGeocode,
   completeAddress,
-  findNearbyGarages,
   IGN_TILES,
   PAYS_SERVIS,
   enFrance,
@@ -824,29 +823,6 @@ class Autocomplete {
 
 class PlacesService {
   constructor(map) { this._map = map; }
-  /** Garages deux-roues autour d'un point (OpenStreetMap). */
-  nearbySearch(request = {}, callback) {
-    findNearbyGarages(request.location, request.radius || 5000).then(
-      (list) => {
-        const results = list.map((g) => ({
-          place_id: g.placeId,
-          name: g.name,
-          vicinity: g.vicinity,
-          formatted_phone_number: g.phone,
-          website: g.website,
-          opening_hours: g.openingHours ? { weekday_text: [g.openingHours] } : undefined,
-          geometry: { location: new LatLng(g.lat, g.lng) },
-          types: ["car_repair"],
-          source: "openstreetmap",
-        }));
-        callback(results, results.length ? PlacesServiceStatus.OK : PlacesServiceStatus.ZERO_RESULTS);
-      },
-      (err) => {
-        console.warn("[Carte] Recherche de garages indisponible :", err.message);
-        callback([], PlacesServiceStatus.UNKNOWN_ERROR);
-      },
-    );
-  }
   textSearch(request = {}, callback) {
     geocodeAddress(request.query || "", { near: request.location, photonUrl: photonUrl() }).then(
       (places) => callback(places.map(placeToGeocoderResult), places.length ? PlacesServiceStatus.OK : PlacesServiceStatus.ZERO_RESULTS),
