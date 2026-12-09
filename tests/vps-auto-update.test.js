@@ -92,11 +92,18 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
     expect(published()).toBe(0);
   });
 
-  test("publication échouée : le dit dans le journal", () => {
-    fs.writeFileSync(path.join(dir, "publier.sh"), "#!/usr/bin/env bash\nexit 3\n", { mode: 0o755 });
-    commit(origin, "src/index.html", "v2", "nouvelle page");
+  test("publication échouée : le dit dans le journal, puis réessaie au passage suivant", () => {
+    const publier = path.join(dir, "publier.sh");
+    const bonne = fs.readFileSync(publier, "utf8");
+    fs.writeFileSync(publier, "#!/usr/bin/env bash\nexit 3\n", { mode: 0o755 });
+    commit(origin, "sovereign-core/server/index.js", "x", "serveur");
     const r = run();
     expect(r.status).not.toBe(0);
     expect(r.stderr).toMatch(/publication du site échouée/);
+    fs.writeFileSync(publier, bonne, { mode: 0o755 }); // la panne est passée
+    const r2 = run();
+    expect(r2.status).toBe(0);
+    expect(published()).toBe(1);
+    expect(r2.stdout).toMatch(/code de l'API a changé/); // l'alerte n'est pas perdue
   });
 });
