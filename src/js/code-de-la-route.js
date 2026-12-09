@@ -295,7 +295,7 @@ chatContainer.innerHTML = '';
   }
 
   setTimeout(() => {
-    addMessage("nexus", `Salut ! Je suis <strong>Nexus Atlas</strong>, ton coach IA de sécurité routière propulsé par Gemini. Mon but : m'assurer que tu roules en 50cc ou VSP en toute sécurité.${meteoInfo}<br><br>👇 Tape <strong>OUI</strong> (ou parle via le micro) pour commencer l'examen !`);
+    addMessage("nexus", `Salut ! Je suis <strong>Nexus Atlas</strong>, ton coach IA de sécurité routière. Mon but : m'assurer que tu roules en 50cc ou VSP en toute sécurité.${meteoInfo}<br><br>👇 Tape <strong>OUI</strong> (ou parle via le micro) pour commencer l'examen !`);
   }, 100);
 });
 
