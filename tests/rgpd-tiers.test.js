@@ -65,6 +65,13 @@ describe("Aucun appel à un tiers non nécessaire", () => {
     expect(firebase.hosting).toBeUndefined();
   });
 
+  test("Firestore fermé (24/11/2026) : aucune règle à redéployer depuis le dépôt", () => {
+    // Un « firebase deploy » avec d'anciennes règles rouvrirait les données encore gardées dans Firestore
+    const firebase = JSON.parse(fs.readFileSync(path.join(ROOT, "firebase.json"), "utf8"));
+    expect(firebase.firestore).toBeUndefined();
+    expect(fs.existsSync(path.join(ROOT, "firestore.rules"))).toBe(false);
+  });
+
   test("météo et région : position arrondie à ~1 km avant l'envoi (minimisation)", () => {
     const features = fs.readFileSync(path.join(SRC, "js/app-features.js"), "utf8");
     const safeRide = fs.readFileSync(path.join(SRC, "js/safe-ride.js"), "utf8");

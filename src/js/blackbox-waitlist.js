@@ -7,7 +7,7 @@
  * le 24/11/2026 ; avant, dans Firestore. Mêmes contrôles côté client et sur le serveur.
  */
 
-// Même motif que dans firestore.rules (adresse déjà mise en minuscules).
+// Même motif que sur le serveur (route /api/v1/waitlist de sovereign-core/server/index.js), adresse déjà en minuscules.
 export const WAITLIST_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
 export const WAITLIST_COLLECTION = "blackbox_waitlist";
 

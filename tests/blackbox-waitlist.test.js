@@ -9,7 +9,7 @@ const vm = require("vm");
 
 const SRC = path.resolve(__dirname, "../src/js/blackbox-waitlist.js");
 const PAGE = path.resolve(__dirname, "../src/marketplace.html");
-const RULES = path.resolve(__dirname, "../firestore.rules");
+const SERVER = path.resolve(__dirname, "../sovereign-core/server/index.js");
 
 function loadModule() {
   const code = fs.readFileSync(SRC, "utf8").replace(/export\s+/g, "")
@@ -49,9 +49,9 @@ describe("Liste d'attente Boîte Noire", () => {
     }
   });
 
-  test("le motif du site est le même que celui des règles Firestore", () => {
-    const rules = fs.readFileSync(RULES, "utf8");
-    expect(rules).toContain("matches('^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$')");
+  test("le motif du site est le même que celui du serveur", () => {
+    const server = fs.readFileSync(SERVER, "utf8");
+    expect(server).toContain(String.raw`/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)`);
     expect(M.WAITLIST_EMAIL_RE.source).toBe("^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$");
   });
 

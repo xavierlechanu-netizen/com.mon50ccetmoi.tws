@@ -10,9 +10,8 @@
     "prebuild": "node scripts/sanitize-encoding.js",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "jest --testPathIgnorePatterns=firestore.rules.test.js",
+    "test": "jest",
     "lint": "eslint src/**/*.js sovereign-core/server",
-    "test:rules": "jest tests/firestore.rules.test.js",
     "firmware:build": "cd hardware/firmware && idf.py build",
     "firmware:flash": "cd hardware/firmware && idf.py flash",
     "firmware:monitor": "cd hardware/firmware && idf.py monitor",
@@ -22,7 +21,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "1.65.2",
     "embedded-postgres": "^19.0.0-beta.20",
     "eslint": "^10.16.0",

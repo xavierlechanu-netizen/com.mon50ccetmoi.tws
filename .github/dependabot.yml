@@ -21,9 +21,6 @@ updates:
       # SDK Firebase du navigateur : remplacé par le serveur souverain OVH, pas de migration en v13
       - dependency-name: firebase
         update-types: ["version-update:semver-major"]
-      # La v6 exige firebase 13 et Node 24
-      - dependency-name: "@firebase/rules-unit-testing"
-        update-types: ["version-update:semver-major"]
 
   # Fonctions serveur Firebase (transitoires)
   - package-ecosystem: npm
