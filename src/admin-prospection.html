@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <!-- Zero-Trust DOM Security -->
+    <script src="/vendor/dompurify/purify.min.js"></script>
+    <script type="module" src="/js/dom-security.js"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prospection des garages - Admin - mon50ccetmoi</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" href="assets/icons/icon-192x192.png" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" referrerpolicy="no-referrer" />
+    <style>
+      :root { --fond: #040b12; --carte: #0b1b28; --texte: #e3e3e3; --doux: #9aa0a6; --bord: #2a2d33; --ok: #2ecc71; --non: #ff5c5c; --doute: #f5b041; --accent: #5ce6ff; }
+      body { margin: 0; background: var(--fond); color: var(--texte); font-family: system-ui, sans-serif; }
+      main { max-width: 980px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 1.3rem; margin: 8px 0 4px; }
+      p.aide { color: var(--doux); margin: 0 0 16px; font-size: .9rem; line-height: 1.4; }
+      .lien { display: inline-block; padding: 10px 16px; margin: 0 8px 8px 0; border: 1px solid var(--accent); border-radius: 30px; color: var(--accent); text-decoration: none; }
+      .compteurs, .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+      .compteurs span { padding: 6px 10px; border-radius: 8px; background: var(--carte); border: 1px solid var(--bord); font-size: .85rem; }
+      .compteurs .relance { border-color: var(--doute); color: var(--doute); }
+      button, select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); cursor: pointer; font: inherit; }
+      .filtres button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+      form, .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+      form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+      input, textarea { box-sizing: border-box; width: 100%; padding: 8px; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: 8px; font: inherit; }
+      textarea { min-height: 70px; margin-top: 8px; }
+      form .large { grid-column: 1 / -1; }
+      .nom { font-weight: bold; margin-bottom: 4px; }
+      .meta { color: var(--doux); font-size: .85rem; margin-bottom: 8px; word-break: break-word; }
+      .ligne { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .alerte { color: var(--doute); font-size: .85rem; }
+      .danger { border-color: var(--non); color: var(--non); }
+      #etat { color: var(--doux); margin: 8px 0 14px; }
+    </style>
+    <script type="module" src="/js/config.js"></script>
+    <script type="module" src="/js/auth.js?v=50018"></script>
+  </head>
+  <body>
+    <main id="contenu" hidden>
+      <a class="lien" href="admin-nexus.html"><i class="fa-solid fa-arrow-left"></i> Carnet de Nexus Atlas</a>
+      <a class="lien" href="app.html">Retour à l'appli</a>
+      <h1><i class="fa-solid fa-handshake"></i> Prospection des garages</h1>
+      <p class="aide">
+        Suivi des garages que vous contactez pour le réseau. Les données restent sur cet appareil, dans ce navigateur :
+        elles ne sont jamais envoyées au serveur et n'apparaissent pas sur vos autres appareils.
+        N'enregistrez que les coordonnées professionnelles affichées par le garage. S'il refuse, choisissez « Ne plus écrire ».
+      </p>
+      <div class="compteurs" id="compteurs"></div>
+
+      <form id="formulaire" autocomplete="off">
+        <input name="garage" placeholder="Nom du garage" maxlength="120" required aria-label="Nom du garage" />
+        <input name="commune" placeholder="Commune" maxlength="80" aria-label="Commune" />
+        <select name="canal" aria-label="Canal"></select>
+        <input name="contact" placeholder="Contact professionnel public" maxlength="160" aria-label="Contact professionnel public" />
+        <textarea class="large" name="notes" placeholder="Notes (source de la page, ce que vous avez dit)" maxlength="1000" aria-label="Notes"></textarea>
+        <button type="submit" class="large">Ajouter ce garage</button>
+      </form>
+
+      <div class="ligne" style="margin-bottom:14px">
+        <div class="filtres" id="filtres" style="margin:0"></div>
+        <button type="button" id="export">Exporter en CSV</button>
+      </div>
+      <div id="etat"></div>
+      <div id="liste"></div>
+    </main>
+    <script type="module" src="/js/admin-prospection.js"></script>
+  </body>
+</html>
