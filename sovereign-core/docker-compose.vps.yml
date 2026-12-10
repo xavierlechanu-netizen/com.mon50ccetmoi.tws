@@ -146,9 +146,9 @@ services:
       context: ..
       dockerfile: sovereign-core/brouter/Dockerfile
     restart: unless-stopped
-    mem_limit: 768m
-    memswap_limit: 768m
-    cpus: 1
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2 # sur 1 processeur, 2 Saint-Étienne → Paris en même temps : 54 s chacun, au-delà des 45 s de l'appli (10/12/2026)
     volumes:
       - ${BROUTER_SEGMENTS:-/srv/mon50cc/brouter/segments4}:/segments4:ro
     networks:

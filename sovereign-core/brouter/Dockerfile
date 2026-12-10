@@ -19,7 +19,8 @@ COPY sovereign-core/brouter/mon50cc-securite.brf /opt/brouter/profiles2/
 
 USER brouter
 EXPOSE 17777
-# 2 calculs à la fois au plus, 60 s maximum chacun ; 512 Mo suffisent (essai du 02/12/2026, 160 km).
+# 4 calculs à la fois au plus, 60 s maximum chacun. Avec 2, une 3e demande tuait la plus ancienne au bout
+# de 2 s (« thread-priority-watchdog », HTTP 400) : l'appli passait sur l'IGN (essai du 10/12/2026).
 # RGPD : BRouter écrit chaque trajet (adresse IP, départ, arrivée) sur sa sortie standard : jetée.
 # Ses erreurs (sortie d'erreur) restent dans le journal Docker.
-CMD ["sh", "-c", "exec java -Xmx512m -DmaxRunningTime=60 -cp /opt/brouter/brouter.jar btools.server.RouteServer /segments4 /opt/brouter/profiles2 /opt/brouter/custom 17777 2 0.0.0.0 > /dev/null"]
+CMD ["sh", "-c", "exec java -Xmx768m -DmaxRunningTime=60 -cp /opt/brouter/brouter.jar btools.server.RouteServer /segments4 /opt/brouter/profiles2 /opt/brouter/custom 17777 4 0.0.0.0 > /dev/null"]
