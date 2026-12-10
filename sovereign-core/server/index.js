@@ -1107,9 +1107,13 @@ function createSovereignApp(options = {}) {
             sosHits.set(authUser.uid, today);
             const logEntry = { t: now, n: toSend.length, isNew: isNewAccount, numbers: toSend };
             sosSmsLog.push(logEntry);
+            // Numéros nouveaux du jour : rendus si rien n'est parti, sinon corriger un numéro après une panne bloque le SOS
+            const added = numbers.filter((n) => !recentNumbers.has(n));
             const uncount = () => {
                 sosHits.set(authUser.uid, (sosHits.get(authUser.uid) || []).filter((t) => t !== now));
                 sosSmsLog = sosSmsLog.filter((e) => e !== logEntry);
+                const kept = sosNumbers.get(authUser.uid);
+                added.forEach((n) => { if (kept && kept.get(n) === now) kept.delete(n); });
             };
             numbers.forEach((n) => recentNumbers.set(n, now));
             sosNumbers.set(authUser.uid, recentNumbers);

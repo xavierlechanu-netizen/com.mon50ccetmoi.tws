@@ -136,6 +136,18 @@ describe("Route POST /api/v1/sos", () => {
         expect(r.body.sent).toBe(0);
     });
 
+    test("après une panne, corriger un numéro ne bloque pas l'alerte (3 numéros par jour au plus)", async () => {
+        let panne = true;
+        const sms = { async send(j) { if (panne) throw new Error("réseau"); return { validReceivers: j.receivers, invalidReceivers: [] }; } };
+        const app = makeApp(sms);
+        const avec = (contacts) => invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts, kind: "manual" }, auth("pilote1"));
+        expect((await avec(["0611111111", "0622222222", "0633333333"])).status).toBe(502);
+        panne = false;
+        expect((await avec(["0611111111", "0622222222", "0644444444"])).body.sent).toBe(3);
+        // Après un envoi réussi, la limite reste : un 4e numéro différent est refusé
+        expect((await avec(["0655555555"])).body.error).toMatch(/numéros différents/);
+    });
+
     test("panne d'OVHcloud : échec (502) et consigne d'appeler le 112", async () => {
         const r = await invoke(makeApp(fakeSms(new Error("réseau"))), "POST", "/api/v1/sos", body, auth("pilote1"));
         expect(r.status).toBe(502);
