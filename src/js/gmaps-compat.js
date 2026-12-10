@@ -634,7 +634,7 @@ function toDirectionsResult(route, request) {
       bounds,
       overview_path: overview,
       summary: steps.length ? steps.reduce((a, b) => (b.distance.value > a.distance.value ? b : a)).instructions.replace(/^.* sur /, "") : "",
-      warnings: [],
+      warnings: route.repliSecurite ? [MESSAGE_REPLI_SECURITE] : [],
       legs: [{
         distance: { text: formatDistance(route.distanceMeters), value: route.distanceMeters },
         duration: { text: formatDuration(route.durationSec), value: route.durationSec },
@@ -647,6 +647,8 @@ function toDirectionsResult(route, request) {
     }],
   };
 }
+
+const MESSAGE_REPLI_SECURITE = "Itinéraire sécurité indisponible pour ce trajet : celui-ci évite les autoroutes, mais pas les routes dangereuses.";
 
 async function resolvePoint(p) {
   if (typeof p === "string") {

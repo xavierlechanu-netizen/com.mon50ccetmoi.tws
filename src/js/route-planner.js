@@ -65,6 +65,7 @@ export function routeFromDirections(result, { avoidCityCenters = false } = {}) {
   const raw = route?.legs?.[0];
   if (!raw) return null;
   return {
+    warnings: route.warnings || [],
     path: route.overview_path || [],
     leg: {
       distance: raw.distance,
@@ -287,6 +288,7 @@ function showRoute(ticket, route, destination, { reroute = false } = {}) {
   // Recalcul : dit après « Recalcul de l'itinéraire en cours. », sans le couper
   if (reroute) announce(rerouteMessage(distText, etaText));
   else speak(departureMessage(distText, etaText, { rodage: !!window.isRodageActive }));
+  if (!reroute && route.warnings?.length) window.showToast?.(route.warnings[0], "info");
 
   // Guidage pendant le trajet : virages, temps restant, recalcul, arrivée
   startGuidance(route, {

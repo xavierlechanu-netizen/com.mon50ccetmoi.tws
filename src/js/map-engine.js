@@ -473,6 +473,8 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
       return await computeSafeRoute(o, d, opts, fetchFn);
     } catch (e) {
       console.warn("[Carte] Itinéraire sécurité indisponible, repli :", e.message);
+      // L'écran doit le dire : l'IGN ou Valhalla évitent les autoroutes, pas les routes dangereuses.
+      return { ...(await computeRoute(o, d, { ...opts, brouterUrl: null }, fetchFn)), repliSecurite: true };
     }
   }
   if (mode === "DRIVING" && opts.valhallaUrl && !(enFrance(o) && enFrance(d))) {

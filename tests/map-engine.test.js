@@ -206,6 +206,7 @@ describe("Services IGN (réseau simulé)", () => {
       const f = async (url) => { calls.push(String(url)); return url.includes("/brouter") ? brouter : { ok: true, status: 200, json: async () => ign }; };
       const r = await E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.37, lng: 4.21 }, { brouterUrl: "https://api.test/brouter" }, f);
       expect(r.engine).toBeUndefined();
+      expect(r.repliSecurite).toBe(true); // l'écran prévient que ce n'est pas l'itinéraire sécurité
       expect(r.distanceMeters).toBe(1000);
       expect(calls[1]).toContain("data.geopf.fr/navigation/itineraire");
       expect(decodeURIComponent(calls[1])).toContain("autoroute");
