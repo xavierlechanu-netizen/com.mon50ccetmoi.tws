@@ -40,12 +40,13 @@ describe("Recherche juridique", () => {
     expect(first.content).toMatch(/quatrième classe/);
   });
 
-  test("sans pays nommé, jamais de loi étrangère ; un pays nommé reste possible", () => {
+  test("jamais de loi étrangère : la base ne couvre que la France", () => {
     for (const q of ["Quelle amende sans casque ?", "Puis-je rouler sur autoroute ?", "assurance obligatoire pour un scooter"]) {
-      for (const t of titles(q)) expect([q, /🇫🇷|🇪🇺/u.test(t)]).toEqual([q, true]);
+      for (const t of titles(q)) expect([q, /🇫🇷/u.test(t)]).toEqual([q, true]);
     }
     expect(titles("Quelle amende sans casque ?")[0]).toMatch(/🇫🇷/u);
-    expect(titles("immatriculation en indonésie").join()).toMatch(/STNK/);
+    for (const t of titles("casque en indonésie")) expect(t).toMatch(/🇫🇷/u);
+    expect(Object.keys(w.LegalDatabase).filter((k) => k !== "search")).toEqual(["france"]);
   });
 });
 
