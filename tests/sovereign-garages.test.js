@@ -17,6 +17,7 @@ const PILOTE = "11111111-1111-4111-8111-111111111111";
 const AUTRE = "22222222-2222-4222-8222-222222222222";
 const GARAGE = "44444444-4444-4444-8444-444444444444";
 const PAS_CERTIFIE = "55555555-5555-4555-8555-555555555555";
+const BANNI = "66666666-6666-4666-8666-666666666666";
 
 const token = (uid) => signSovereignJwt({ uid, role: "user", username: uid.slice(0, 8) });
 
@@ -40,6 +41,7 @@ function setup({ vault = fakeVault() } = {}) {
       { uid: AUTRE, username: "Autre" },
       { uid: GARAGE, username: "GaragePetitFontenay", isCertifiedGarage: true },
       { uid: PAS_CERTIFIE, username: "PasCertifie" },
+      { uid: BANNI, username: "GarageSuspendu", isCertifiedGarage: true, isBanned: true },
     ],
   });
   return { app: createSovereignApp({ store, smsClient: null, wormVault: vault }), store, vault };
@@ -82,6 +84,14 @@ describe("Espace garage", () => {
     expect(carte.status).toBe(200);
     expect(carte.body.garages).toEqual([FICHE]);
     expect(JSON.stringify(carte.body)).not.toContain(GARAGE);
+  });
+
+  test("un garage suspendu ne scelle plus rien, même avec une session encore valable", async () => {
+    const { app, vault } = setup();
+    expect((await call(app, "GET", "/api/v1/garage/dashboard", { uid: BANNI })).status).toBe(403);
+    const r = await call(app, "POST", "/api/v1/garage/maintenance", { uid: BANNI, body: { pilotUid: PILOTE, category: "Vidange", km: 9000 } });
+    expect(r.status).toBe(403);
+    expect(vault.sealed).toHaveLength(0);
   });
 
   test("le garage n'écrit dans le carnet qu'avec le code du pilote, à usage unique", async () => {

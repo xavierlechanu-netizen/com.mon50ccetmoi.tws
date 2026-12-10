@@ -95,16 +95,16 @@ function rgpdMailto(subject) {
   return "mailto:contact@mon50ccetmoi.com?subject=" + encodeURIComponent(subject);
 }
 
-// Profil enregistré sur le serveur (Firestore, users/{uid}) : son propriétaire peut le lire.
-async function readServerProfile() {
+// Tout ce que notre serveur (VPS) garde du compte : points, carnet, garages, historique (GET /api/v1/rgpd/account).
+// Avant le 10/12/2026 l'export lisait Firebase, fermé depuis le 24/11 : il ne contenait rien du serveur.
+async function readServerData() {
+  if (!sovereignSession.hasAccount()) {
+    return { indisponible: "Reconnectez-vous avec votre email et votre mot de passe pour inclure les données du serveur, ou demandez-les à contact@mon50ccetmoi.com." };
+  }
   try {
-    const user = window.auth && window.auth.currentUser;
-    if (!user || !window.db) return null;
-    const snap = await window.db.collection("users").doc(user.uid).get();
-    if (!snap.exists) return null;
-    return JSON.parse(JSON.stringify(snap.data())); // dates Firestore → objets simples
+    return await sovereignSession.client.exportMyDataRgpd();
   } catch (e) {
-    return { indisponible: "Profil serveur illisible pour le moment : demandez-le à contact@mon50ccetmoi.com." };
+    return { indisponible: "Serveur injoignable pour le moment : réessayez, ou demandez vos données à contact@mon50ccetmoi.com." };
   }
 }
 
@@ -153,7 +153,7 @@ window.exportMyData = async function () {
         }
       })(),
       odometer: localStorage.getItem("total_km") || "0",
-      profil_serveur: await readServerProfile(),
+      donnees_serveur: await readServerData(),
       autres_donnees:
         "Signalements, messages, alertes et rapports enregistrés sur nos serveurs : copie complète " +
         "sur simple demande à contact@mon50ccetmoi.com (réponse sous un mois).",
@@ -171,9 +171,9 @@ window.exportMyData = async function () {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    alert(
-      "✅ Export terminé : vos données de ce téléphone et votre profil ont été téléchargés.",
-    );
+    alert(exportData.donnees_serveur?.indisponible
+      ? `Export de ce téléphone téléchargé, SANS les données du serveur. ${exportData.donnees_serveur.indisponible}`
+      : "✅ Export terminé : les données de ce téléphone et celles du serveur ont été téléchargées.");
   } catch (e) {
     console.error("Erreur export:", e);
     alert("Erreur lors de l'export.");

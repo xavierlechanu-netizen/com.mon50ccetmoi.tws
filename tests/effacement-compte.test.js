@@ -194,6 +194,14 @@ describe("Branchement dans l'appli", () => {
     expect(fn.indexOf("localStorage.clear()")).toBeGreaterThan(fn.indexOf('resultat.statut === "erreur"'));
   });
 
+  test("« Exporter mes données » prend les données du serveur du VPS, plus Firebase (fermé le 24/11/2026)", () => {
+    const rgpd = src("rgpd-cnil.js");
+    expect(rgpd).toContain("sovereignSession.client.exportMyDataRgpd()");
+    expect(rgpd).not.toMatch(/db\.collection\("users"\)/);
+    // Sans les données du serveur, l'appli ne dit pas que tout a été téléchargé
+    expect(rgpd).toContain("SANS les données du serveur");
+  });
+
   test("l'ancien window.requestAccountDeletion (qui n'effaçait rien) a disparu", () => {
     expect(src("app-ui.js")).not.toMatch(/window\.requestAccountDeletion\s*=/);
   });

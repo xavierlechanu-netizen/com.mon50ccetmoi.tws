@@ -1478,7 +1478,6 @@ function createSovereignApp(options = {}) {
                     notes: [
                         "Les trames de la Boîte Noire scellées comme preuves sont gardées 5 ans dans un coffre inaltérable (OVHcloud, Gravelines). Une copie peut être demandée à contact@mon50ccetmoi.com.",
                         "Les numéros des anges gardiens ne sont pas conservés par ce serveur : ils restent dans votre téléphone et ne sont transmis à OVHcloud qu'au moment d'une alerte SOS.",
-                        "Les données encore gérées par l'ancienne plateforme (Firebase) s'exportent depuis l'application : Sécurité & RGPD > Exporter mes données.",
                     ],
                 }, null, 2));
                 return;

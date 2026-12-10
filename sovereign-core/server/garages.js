@@ -77,6 +77,8 @@ function createGaragesService({ store, wormVault, now = () => Date.now() }) {
         if (!user.isCertifiedGarage) {
             throw new GarageError(403, "Espace réservé aux garages certifiés (droit d'entrée de 50 € TTC).");
         }
+        // Sa session vit encore 1 h après la suspension : il ne doit plus sceller de preuves indélébiles
+        if (user.isBanned) throw new GarageError(403, "Ce compte est suspendu. Écrivez à contact@mon50ccetmoi.com.");
         return user;
     }
 
