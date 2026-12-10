@@ -97,7 +97,12 @@ function mapUnit(r) {
 const HAZARD_HIDE_AT = -2;
 
 function createPgStore({ connectionString, pool } = {}) {
-    const db = pool || new Pool({ connectionString, max: 10, idleTimeoutMillis: 30000 });
+    let db = pool;
+    if (!db) {
+        db = new Pool({ connectionString, max: 10, idleTimeoutMillis: 30000 });
+        // Sans écouteur, une connexion inactive coupée par la base (redémarrage, 57P01) arrête tout le processus.
+        db.on("error", (e) => console.error("[PostgreSQL] connexion perdue :", e.message));
+    }
 
     return {
         kind: "postgres",

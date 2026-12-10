@@ -63,6 +63,7 @@ function call(app, method, url, body = null, headers = {}) {
 beforeAll(async () => {
   await startPostgres();
   pool = new Pool({ host: "127.0.0.1", port: PORT, user: "postgres", password: "test", database: "mon50cc_test" });
+  pool.on("error", () => {}); // connexion inactive coupée : le pool en rouvre une à la requête suivante
   await pool.query(schemaWithoutPostgis());
   // Comme au démarrage du serveur : migrations db/migrations (deux fois : elles doivent être rejouables)
   await createPgStore({ pool }).migrate();
@@ -722,5 +723,21 @@ const carnet = (await call(app, "GET", "/api/v1/maintenance", null, auth(pilote)
     expect(restes.rows.map((r) => r.session_id)).toEqual([recente.session_id]);
     const carnet = await pool.query("SELECT category FROM maintenance_logs WHERE pilot_uid = $1", [uid]);
     expect(carnet.rows.map((r) => r.category)).toEqual(["Pneus"]);
+  });
+});
+
+describe("Connexion coupée par PostgreSQL", () => {
+  test("l'API ne s'arrête pas et la requête suivante passe (redémarrage de la base, 57P01)", async () => {
+    const store = createPgStore({ connectionString: `postgres://postgres:test@127.0.0.1:${PORT}/mon50cc_test` });
+    try {
+      const { rows: [{ pid }] } = await store.pool.query("SELECT pg_backend_pid() AS pid");
+      // La connexion reste ouverte et inactive dans le pool : on la coupe comme le ferait un redémarrage de la base.
+      await pool.query("SELECT pg_terminate_backend($1)", [pid]);
+      await new Promise((r) => setTimeout(r, 300));
+      const { rows: [{ ok }] } = await store.pool.query("SELECT 1 AS ok");
+      expect(ok).toBe(1);
+    } finally {
+      await store.pool.end();
+    }
   });
 });
