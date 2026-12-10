@@ -139,7 +139,7 @@ overlay.innerHTML = `
             <button data-action="PocketLawyer.readContract()" style="margin-bottom: 15px; background: #cca300; border: none; color: #000; font-weight: bold; padding: 10px 20px; border-radius: 20px; cursor: pointer;"><i class="fa-solid fa-file-contract"></i> Lire mon contrat d'assurance (PDF)</button>
             <button data-action="PocketLawyer.startGPSScan()" style="margin-bottom: 15px; background: transparent; border: 1px solid #cca300; color: #cca300; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-location-dot"></i> Vérifier mon stationnement</button>
             <button data-action="PocketLawyer.appealBan()" style="margin-bottom: 15px; background: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; color: #e74c3c; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-scale-balanced"></i> Contester un Bannissement Temporaire (Vérification Humaine)</button>
-            <button data-action="PocketLawyer.reportInsurer()" style="margin-bottom: 15px; background: rgba(255,51,51,0.1); border: 1px solid #ff3333; color: #ff3333; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-bullhorn"></i> Signaler un litige assureur (+15 mon50cc)</button>
+            <button disabled title="Bientôt disponible" style="margin-bottom: 15px; background: rgba(255,51,51,0.1); border: 1px solid #ff3333; color: #ff3333; padding: 10px 20px; border-radius: 20px; cursor: not-allowed; opacity: 0.5;"><i class="fa-solid fa-bullhorn"></i> Signaler un litige assureur · Bientôt disponible</button>
             <button data-action="window.open('https://www.legifrance.gouv.fr/', '_blank')" style="margin-bottom: 30px; background: rgba(0, 51, 153, 0.2); border: 1px solid #0055ff; color: #88bbff; padding: 10px 20px; border-radius: 20px; cursor: pointer; transition: 0.2s;"><i class="fa-solid fa-book-section"></i> Base Légifrance (Textes Officiels)</button>
             
             <style>
@@ -159,86 +159,6 @@ overlay.innerHTML = `
         lawyerInput.focus();
       }
     }, 50);
-  },
-
-  reportInsurer: function () {
-    const insurerName = prompt("Quel est le nom de l'assureur concerné ?");
-    if (!insurerName) return;
-
-    const problem = prompt(
-      "Décrivez brièvement le problème (ex: refus de prise en charge, résiliation abusive, etc.) :",
-    );
-    if (!problem) return;
-
-    // Sanitization anti-XSS (A03 OWASP)
-    const sanitize = (str) => {
-      const div = document.createElement("div");
-      div.textContent = str;
-      return div.innerHTML;
-    };
-    const safeInsurerName = sanitize(insurerName);
-    const safeProblem = sanitize(problem);
-
-    // Envoi à Firebase
-    try {
-      if (typeof firebase !== "undefined") {
-        firebase
-          .firestore()
-          .collection("insurer_reports")
-          .add({
-            insurer: insurerName.toUpperCase(),
-            description: problem,
-            date: firebase.firestore.FieldValue.serverTimestamp(),
-            user: window.session ? window.session.username : "Anonyme",
-          });
-      }
-    } catch (e) {
-      console.warn("Firebase non disponible, signalement simulé en local.");
-    }
-
-    // Récompense pour encourager la communauté
-    let ptsAdded = false;
-    if (typeof window.testAddPoints === "function") {
-      window.testAddPoints(15);
-      ptsAdded = true;
-    } else {
-      if (
-        window.session &&
-        window.session.uid &&
-        typeof firebase !== "undefined"
-      ) {
-        firebase
-          .firestore()
-          .collection("users")
-          .doc(window.session.uid)
-          .set(
-            {
-              bvcPoints: firebase.firestore.FieldValue.increment(15),
-            },
-            { merge: true },
-          )
-          .catch(function (e) {
-            console.error(e);
-          });
-      }
-      ptsAdded = true;
-    }
-
-    this.addBotMessage(
-      `<strong>Signalement enregistré !</strong><br>Merci d'avoir signalé <em>${safeInsurerName}</em>. Votre retour aide toute la communauté à éviter les mauvaises expériences.<br><span style="color:#00e676;">+15 Pts mon50cc offerts pour votre contribution citoyenne.</span>`,
-    );
-
-    if (
-      insurerName.toLowerCase().includes("euro assurance") ||
-      insurerName.toLowerCase().includes("euroassurence")
-    ) {
-      const self = this;
-      setTimeout(function () {
-        self.addBotMessage(
-          "⚠️ <strong>Note de l'Avocat :</strong> Nous avons reçu de nombreux signalements concernant cet assureur. Sachez qu'il est désormais classé \"Partenaire non recommandé\" sur notre plateforme B2B et soumis à des frais de vérification renforcée (10 000 €).",
-        );
-      }, 3000);
-    }
   },
 
   devClearReports: async function () {
@@ -662,7 +582,6 @@ registerAction('PocketLawyer.closeLawyer', () => window.PocketLawyer.closeLawyer
 registerAction('PocketLawyer.sendMessage', () => window.PocketLawyer.sendMessage());
 registerAction('PocketLawyer.startGPSScan', () => window.PocketLawyer.startGPSScan());
 registerAction('PocketLawyer.appealBan', () => window.PocketLawyer.appealBan());
-registerAction('PocketLawyer.reportInsurer', () => window.PocketLawyer.reportInsurer());
 registerAction('PocketLawyer.generateLetter', () => window.PocketLawyer.generateLetter());
 registerAction('toggleLawyer', () => window.PocketLawyer.toggleLawyer());
 registerAction('openLawyer', () => window.PocketLawyer.openLawyer());
