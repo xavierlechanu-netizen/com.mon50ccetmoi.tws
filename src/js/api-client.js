@@ -17,7 +17,7 @@ export class AuthRequiredError extends Error {
   }
 }
 
-// ─── Paiements sur le serveur souverain (interrupteur CONFIG.BACKEND_MODE.paiements) ───
+// ─── Paiements et espace assureur sur le serveur souverain (interrupteur CONFIG.BACKEND_MODE.paiements) ───
 // Mêmes noms et mêmes réponses que les anciennes Cloud Functions : les écrans d'achat ne changent pas.
 // Réponse de la commande : { order_id, order_token, amount, currency, status, case_id, mode }.
 const SOVEREIGN_PAYMENT_ROUTES = {
@@ -25,6 +25,13 @@ const SOVEREIGN_PAYMENT_ROUTES = {
   checkPaymentStatus: (o) => ({
     method: "GET",
     endpoint: `/payments/orders?case_id=${encodeURIComponent(String((o.query && o.query.case_id) || ""))}`,
+  }),
+  // Espace assureur (assureur.html) : entreprise vérifiée par SIREN, dossier retrouvé par son code
+  getInsurerProfile: () => ({ method: "GET", endpoint: "/insurer/profile" }),
+  registerInsurerProfile: (o) => ({ method: "POST", endpoint: "/insurer/profile", body: o.body || {} }),
+  getLitigationCase: (o) => ({
+    method: "GET",
+    endpoint: `/insurer/cases/${encodeURIComponent(String((o.query && o.query.code) || ""))}`,
   }),
 };
 
@@ -44,7 +51,7 @@ async function sovereignFetch(request, functionName, timeoutMs) {
   const session = typeof sovereignSession !== "undefined" ? sovereignSession : null;
   if (!session || !session.hasAccount()) {
     // Pas de session sur le serveur souverain (compte pas encore importé, ou connexion trop ancienne)
-    throw new AuthRequiredError("Reconnectez-vous pour payer : votre session a expiré.");
+    throw new AuthRequiredError("Reconnectez-vous : votre session a expiré.");
   }
   let timer;
   const timeout = new Promise((_, reject) => {
@@ -60,7 +67,7 @@ async function sovereignFetch(request, functionName, timeoutMs) {
       timeout,
     ]);
   } catch (e) {
-    if (e && e.status === 401) throw new AuthRequiredError("Reconnectez-vous pour payer : votre session a expiré.");
+    if (e && e.status === 401) throw new AuthRequiredError("Reconnectez-vous : votre session a expiré.");
     throw e;
   } finally {
     clearTimeout(timer);

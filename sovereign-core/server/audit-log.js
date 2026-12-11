@@ -41,10 +41,11 @@ const AUDIT_ACTIONS = Object.freeze({
     EVIDENCE_SEALED: "evidence.sealed",
     SOS_SENT: "sos.sent",
     ADMIN_BLACKBOX_PROVISION: "admin.blackbox_provision",
+    // Console des boîtiers : changement d'état, attribution, retrait, infos (blackbox-admin.js)
+    ADMIN_BLACKBOX_UPDATE: "admin.blackbox_update",
     FACTORY_UNIT_REGISTERED: "factory.unit_registered",
     ADMIN_AUDIT_READ: "admin.audit_read",
-    // Réservé au portail assureur, quand il passera sur le serveur souverain (toute consultation
-    // d'un rapport de sinistre par un assureur devra être notée avec cette action).
+    // Portail assureur : chaque recherche d'un dossier par son code (réussie ou refusée)
     B2B_REPORT_ACCESS: "b2b.report_access",
     // Paiements Revolut (payments.js) : commande créée, payée et livrée, refusée ; lecture par l'admin
     PAYMENT_ORDER_CREATED: "payment.order_created",

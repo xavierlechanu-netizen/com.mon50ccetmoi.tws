@@ -1,7 +1,7 @@
 /**
- * Parcours complet du portail assureur (src/assureur.html + src/js/assureur.js), avec Firebase et
- * Revolut simulés : connexion, entreprise (SIREN), recherche du dossier, paiement, rapport scellé.
- * Point clé : le rapport ne s'affiche qu'une fois le paiement confirmé par le serveur.
+ * Parcours complet du portail assureur (src/assureur.html + src/js/assureur.js), avec le serveur
+ * souverain simulé : connexion, entreprise (SIREN), recherche du dossier et aperçu.
+ * Vente des rapports fermée : aucune offre ni paiement sur la page (11/12/2026).
  */
 const fs = require("fs");
 const path = require("path");
@@ -30,11 +30,10 @@ const $ = (id) => document.getElementById(id);
 const visible = (id) => !$(id).hidden;
 const flush = () => jest.advanceTimersByTimeAsync(0);
 
-function setup({ profile = AXA, preview, sealed } = {}) {
+function setup({ profile = AXA, preview } = {}) {
   document.body.innerHTML = BODY;
   const actions = {};
   let authCallback = () => {};
-  const server = { paid: false };
 
   const auth = {
     currentUser: null,
@@ -49,43 +48,27 @@ function setup({ profile = AXA, preview, sealed } = {}) {
     }),
   };
 
-  const permissionDenied = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
-  const db = {
-    collection: (name) => ({
-      doc: (id) => ({
-        get: async () => {
-          if (name === "litigation_proposals") {
-            // Règles Firestore : lisible seulement après paiement (unlocked_for)
-            if (!server.paid || !sealed || id !== CODE) throw permissionDenied;
-            return { exists: true, data: () => ({ ...sealed, unlocked_for: [USER.uid] }) };
-          }
-          const data = name === "litigation_previews" && id === CODE ? preview : undefined;
-          return { exists: Boolean(data), data: () => data };
-        },
-      }),
-    }),
-  };
-
-  const callables = {
-    getInsurerProfile: jest.fn(async () => ({ data: profile })),
-    registerInsurerProfile: jest.fn(async ({ siren }) => ({ data: { name: "ENTREPRISE VÉRIFIÉE", siren } })),
-  };
-  const firebase = { app: () => ({ functions: () => ({ httpsCallable: (n) => callables[n] }) }) };
-  const authFetch = jest.fn(async () => ({ order_token: "tok_123", order_id: "ord_1" }));
-
-  let popup = null;
-  window.RevolutCheckout = jest.fn(async () => ({ payWithPopup: (opts) => { popup = opts; } }));
-  window.confirm = jest.fn(() => true);
+  // Serveur souverain : dossier inconnu ou expiré = 404
+  const notFound = Object.assign(new Error("Dossier introuvable ou expiré."), { status: 404 });
+  const authFetch = jest.fn(async (name, opts = {}) => {
+    if (name === "getInsurerProfile") return profile;
+    if (name === "registerInsurerProfile") return { name: "ENTREPRISE VÉRIFIÉE", siren: opts.body.siren };
+    if (name === "getLitigationCase") {
+      if (!preview || opts.query.code !== CODE) throw notFound;
+      return preview;
+    }
+    throw new Error(`appel inattendu : ${name}`);
+  });
 
   const comptes = createComptes({ mode: "FIREBASE", firebaseAuth: auth, sovereign: null });
-  new Function("db", "auth", "firebase", "registerAction", "authFetch", "comptes", "onAuthChange", "comptesErrorMessage",
+  new Function("registerAction", "authFetch", "comptes", "onAuthChange", "comptesErrorMessage",
     `${REPORTS}\n${PORTAL}`)(
-    db, auth, firebase, (name, fn) => { actions[name] = fn; }, authFetch,
+    (name, fn) => { actions[name] = fn; }, authFetch,
     comptes, (cb) => comptes.onAuthChange(cb), comptesErrorMessage,
   );
   authCallback(null); // Firebase signale l'état de connexion au chargement
 
-  return { actions, auth, callables, authFetch, server, popup: () => popup };
+  return { actions, auth, authFetch };
 }
 
 async function signIn(ctx) {
@@ -103,20 +86,11 @@ async function search(ctx, code = CODE) {
 
 const PREVIEW = {
   caseCode: CODE,
-  dateLabel: "07/11/2026 18:42",
-  severityLabel: "Choc modéré",
-  recommendedReport: "INTERMEDIAIRE",
-  expiresAt: Date.now() + 3600 * 1000,
+  impactAt: "2026-11-07T17:42:00.000Z",
+  signedByUnit: true,
+  frameCount: 600,
+  paid: false,
 };
-const SEALED = {
-  caseCode: CODE,
-  dateLabel: "07/11/2026 18:42",
-  paid_tiers: { insurer9: "EXPERT" },
-  telemetry: { maxG_force: 4.8, maxSpeed_kmh: 42.5, maxLeanAngle_deg: 31, gpsIncident: { lat: 48.85, lng: 2.35 } },
-  ai: { severityScore: 55, reportLabel: "Rapport Impact" },
-  evidence_sha256: "ab".repeat(32),
-};
-
 beforeEach(() => jest.useFakeTimers({ now: new Date("2026-11-08T10:00:00Z") }));
 afterEach(() => jest.useRealTimers());
 
@@ -173,155 +147,52 @@ describe("Recherche du dossier", () => {
     expect(visible("case-preview")).toBe(false);
   });
 
-  test("dossier introuvable", async () => {
+  test("dossier introuvable ou expiré (le serveur répond 404 dans les deux cas)", async () => {
     const ctx = setup({ preview: PREVIEW });
     await signIn(ctx);
     await search(ctx, "LITIGE-ZZZZ-ZZZZ-ZZZZ-ZZZZ");
-    expect($("search-status").textContent).toMatch(/introuvable/);
-  });
-
-  test("code expiré", async () => {
-    const ctx = setup({ preview: { ...PREVIEW, expiresAt: Date.now() - 1 } });
-    await signIn(ctx);
-    await search(ctx);
-    expect($("search-status").textContent).toMatch(/expiré/);
+    expect($("search-status").textContent).toMatch(/introuvable ou expiré/);
     expect(visible("case-preview")).toBe(false);
   });
 
-  test("dossier trouvé : aperçu, trois offres HT/TTC, niveau conseillé présélectionné", async () => {
+  test("dossier trouvé : aperçu seulement, aucune offre ni paiement", async () => {
     const ctx = setup({ preview: PREVIEW });
     await signIn(ctx);
     await search(ctx, "litige-ab2c-d3ef-gh4j-k5lm");
     expect($("input-case-code").value).toBe(CODE);
     expect(visible("case-preview")).toBe(true);
-    expect($("preview-severity").textContent).toBe("Choc modéré");
-    expect($("preview-recommended").textContent).toBe("Rapport Approfondi");
+    expect($("preview-severity").textContent).toBe("Accident signé par le boîtier, scellé sur notre serveur");
+    expect($("preview-date").textContent).toBe(new Date(PREVIEW.impactAt).toLocaleString("fr-FR"));
+    expect($("case-preview").textContent).toMatch(/La vente des rapports n'est pas encore ouverte/);
+    expect(document.querySelector("#case-preview button")).toBeNull();
+  });
 
-    const cards = [...document.querySelectorAll("#report-options .report-card")];
-    expect(cards.map((c) => c.textContent.replace(/\s+/g, " ").trim())).toEqual([
-      "Rapport Standard49,99 € HT59,99 € TTC",
-      "Rapport ApprofondiConseillé89,99 € HT107,99 € TTC",
-      "Expertise complète199,99 € HT239,99 € TTC",
-    ]);
-    expect(document.querySelector(".report-card.selected").textContent).toMatch(/Approfondi/);
-    expect($("btn-pay").textContent).toBe("Payer 107,99 € TTC avec Revolut");
-    expect($("btn-pay").disabled).toBe(false);
-
-    ctx.actions.selectReport("EXPERT");
-    expect(document.querySelector(".report-card.selected").textContent).toMatch(/Expertise complète/);
-    expect($("btn-pay").textContent).toBe("Payer 239,99 € TTC avec Revolut");
+  test("heure du choc inconnue (pas de GPS) : dit comme tel, avec l'heure de réception", async () => {
+    const ctx = setup({ preview: { ...PREVIEW, impactAt: null, receivedAt: "2026-11-07T17:45:00.000Z" } });
+    await signIn(ctx);
+    await search(ctx);
+    expect($("preview-date").textContent).toMatch(/^Heure du choc inconnue \(pas de signal GPS\) ; reçu par le serveur le /);
   });
 });
 
 describe("Entreprise (SIREN)", () => {
-  test("sans entreprise vérifiée : paiement bloqué, puis débloqué après vérification", async () => {
-    const ctx = setup({ profile: { registered: false }, preview: PREVIEW });
+  test("sans entreprise : formulaire, SIREN vérifié par le serveur", async () => {
+    const ctx = setup({ profile: { registered: false } });
     await signIn(ctx);
     expect(visible("company-form")).toBe(true);
-    await search(ctx);
-    expect($("btn-pay").disabled).toBe(true);
-    expect(visible("pay-needs-company")).toBe(true);
 
     $("company-siren").value = "12345";
     $("company-billing-email").value = "factures@assureur.fr";
     await ctx.actions.registerCompany();
     expect($("company-status").textContent).toMatch(/9 chiffres/);
-    expect(ctx.callables.registerInsurerProfile).not.toHaveBeenCalled();
+    expect(ctx.authFetch).not.toHaveBeenCalledWith("registerInsurerProfile", expect.anything());
 
     $("company-siren").value = "123 456 789";
     await ctx.actions.registerCompany();
     await flush();
-    expect(ctx.callables.registerInsurerProfile).toHaveBeenCalledWith({ siren: "123456789", billingEmail: "factures@assureur.fr" });
+    expect(ctx.authFetch).toHaveBeenCalledWith("registerInsurerProfile",
+      { method: "POST", body: { siren: "123456789", billingEmail: "factures@assureur.fr" } });
     expect(visible("company-form")).toBe(false);
-    expect($("btn-pay").disabled).toBe(false);
-  });
-});
-
-describe("Paiement et rapport", () => {
-  test("le rapport ne s'affiche qu'après confirmation du serveur", async () => {
-    const ctx = setup({ preview: PREVIEW, sealed: SEALED });
-    await signIn(ctx);
-    await search(ctx);
-    ctx.actions.selectReport("EXPERT");
-
-    await ctx.actions.payReport();
-    await flush();
-    expect(window.confirm.mock.calls[0][0]).toMatch(/199,99 € HT \+ TVA 20 % = 239,99 € TTC/);
-    expect(window.confirm.mock.calls[0][0]).toMatch(/SIREN 123456789/);
-    expect(ctx.authFetch).toHaveBeenCalledWith("createRevolutOrder", {
-      method: "POST",
-      body: { case_id: CODE, report_type: "EXPERT" },
-    });
-    expect(window.RevolutCheckout).toHaveBeenCalledWith("tok_123", "prod");
-    expect($("btn-pay").disabled).toBe(true); // pas de double paiement
-
-    // Revolut accepte, mais le serveur n'a pas encore reçu le webhook : rien n'est affiché
-    ctx.popup().onSuccess();
-    await jest.advanceTimersByTimeAsync(3000);
-    expect(visible("report-view")).toBe(false);
-    expect($("pay-status").textContent).toMatch(/Attente de la confirmation/);
-
-    // Webhook reçu : le dossier devient lisible
-    ctx.server.paid = true;
-    await jest.advanceTimersByTimeAsync(3000);
-    expect(visible("report-view")).toBe(true);
-    expect(visible("case-preview")).toBe(false);
-    const report = $("report-rows").textContent;
-    expect(report).toMatch(/Expertise complète/);
-    expect(report).toMatch(/4\.8 G/);
-    expect(report).toContain("ab".repeat(32));
-  });
-
-  test("paiement refusé par l'utilisateur à la confirmation : aucune commande", async () => {
-    const ctx = setup({ preview: PREVIEW });
-    await signIn(ctx);
-    await search(ctx);
-    window.confirm.mockReturnValueOnce(false);
-    await ctx.actions.payReport();
-    expect(ctx.authFetch).not.toHaveBeenCalled();
-  });
-
-  test("paiement annulé dans Revolut : bouton réactivé, rien de débloqué", async () => {
-    const ctx = setup({ preview: PREVIEW, sealed: SEALED });
-    await signIn(ctx);
-    await search(ctx);
-    await ctx.actions.payReport();
-    await flush();
-    ctx.popup().onCancel();
-    expect($("btn-pay").disabled).toBe(false);
-    expect($("pay-status").textContent).toBe("Paiement annulé.");
-    expect(visible("report-view")).toBe(false);
-  });
-
-  test("confirmation trop lente : message honnête, pas de faux succès", async () => {
-    const ctx = setup({ preview: PREVIEW, sealed: SEALED });
-    await signIn(ctx);
-    await search(ctx);
-    await ctx.actions.payReport();
-    await flush();
-    ctx.popup().onSuccess();
-    await jest.advanceTimersByTimeAsync(20 * 3000);
-    expect(visible("report-view")).toBe(false);
-    expect($("pay-status").textContent).toMatch(/confirmation encore en attente/);
-    expect($("btn-pay").disabled).toBe(false);
-  });
-
-  test("rapport déjà acheté : la recherche l'ouvre directement", async () => {
-    const ctx = setup({ preview: PREVIEW, sealed: SEALED });
-    ctx.server.paid = true;
-    await signIn(ctx);
-    await search(ctx);
-    expect($("search-status").textContent).toMatch(/déjà acheté/);
-    expect(visible("report-view")).toBe(true);
-    expect(visible("case-preview")).toBe(false);
-  });
-
-  test("données piégées dans le dossier : affichées comme du texte", async () => {
-    const ctx = setup({ preview: PREVIEW, sealed: { ...SEALED, dateLabel: '<img src=x onerror="alert(1)">' } });
-    ctx.server.paid = true;
-    await signIn(ctx);
-    await search(ctx);
-    expect($("report-rows").querySelector("img")).toBeNull();
-    expect($("report-rows").textContent).toContain("<img src=x");
+    expect($("company-name").textContent).toBe("ENTREPRISE VÉRIFIÉE (SIREN 123456789)");
   });
 });

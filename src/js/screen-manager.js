@@ -5,7 +5,7 @@ import { registerAction } from './actionRegistry.js';
  * screen-manager.js — Chargeur lazy d'écrans HTML partiels
  * Remplace les 17+ <div> cachés dans app.html par un chargement à la demande.
  * 
- * Usage : ScreenManager.open('insurer-portal')
+ * Usage : ScreenManager.open('blackbox-ui-panel')
  *         ScreenManager.close()
  * 
  * Sécurité (OWASP ASVS v5.0.0-1.3.1) : le HTML chargé est sanitisé via DOMPurify.

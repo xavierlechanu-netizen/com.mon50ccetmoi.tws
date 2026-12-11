@@ -120,12 +120,12 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 
 | | |
 | :--- | :--- |
-| Finalité | Vente de rapports de sinistre à des assureurs vérifiés (SIREN) |
-| Base légale | Contrat (assureur) ; consentement du pilote pour la transmission |
-| Données | Rapport, coordonnées professionnelles de l'acheteur, factures |
-| Où | Firestore `insurer_profiles`, `insurer_reports`, `invoices_to_issue` ; Revolut ; Kolecto |
-| Durée | Factures 10 ans ; rapports vendus : archives de l'assureur |
-| Audit | Action `b2b.report_access` réservée dans le journal : chaque consultation devra y être notée au passage sur le serveur souverain |
+| Finalité | Vente de rapports de sinistre à des assureurs vérifiés (SIREN) ; aujourd'hui seulement l'aperçu (vente non ouverte) |
+| Base légale | Contrat (assureur) ; consentement du pilote, qui crée le code et le donne lui-même |
+| Données | Entreprise de l'acheteur (SIREN, nom, adresse, NAF, TVA, email de facturation) ; code de dossier lié à un accident scellé (aperçu : date, signé ou non, nombre de trames) |
+| Où | PostgreSQL du VPS : `insurer_profiles`, `litigation_cases` (migration 015, depuis le 11/12/2026). SIREN seul envoyé à recherche-entreprises.api.gouv.fr |
+| Durée | Code de dossier : 72 h, effacé par la tâche quotidienne et avec le compte ; entreprise : vie du compte ; factures 10 ans |
+| Audit | Chaque recherche d'un code par un assureur est notée (`b2b.report_access`, réussie ou refusée) |
 
 ### T9 — Paiements et facturation ⏸
 

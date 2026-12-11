@@ -446,7 +446,7 @@ describe("Appli : les paiements suivent l'interrupteur (src/js/api-client.js)", 
   });
 
   test("la fenêtre Revolut s'ouvre dans l'environnement annoncé par le serveur (sandbox ou prod)", () => {
-    for (const f of ["garage-dashboard.js", "assureur.js", "blackbox-shop.js", "insurance-portal.js"]) {
+    for (const f of ["garage-dashboard.js", "assureur.js", "blackbox-shop.js"]) {
       const src = fs.readFileSync(path.join(__dirname, "..", "src", "js", f), "utf8");
       expect(src).not.toMatch(/RevolutCheckout\([^)]*,\s*"prod"\)/);
     }

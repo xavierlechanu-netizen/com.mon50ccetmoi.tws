@@ -70,9 +70,9 @@ export const CONFIG = {
     "social_radar", "pit_stops", "obd_sessions", "blacklist_stations",
     // Trajets et semaines du tableau de bord (sous-collections de users)
     "trips", "weekly_stats",
-    // Litiges et rapports assureurs, ventes et console des boîtiers (aucune vente ouverte)
-    "litigation_previews", "litigation_proposals", "insurer_reports",
-    "payment_confirmations", "blackbox_sales", "blackbox_registry", "blackbox_units",
+    // Signalements assureurs, ventes de boîtiers (aucune vente ouverte)
+    "insurer_reports",
+    "payment_confirmations", "blackbox_sales",
     // Inscriptions bêta
     "beta_testers",
   ],
@@ -109,21 +109,6 @@ export const CONFIG = {
     AMOUNT_CENTS: 4999, // 49,99 €
     SUCCESS_REDIRECT: "https://mon50ccetmoi.com/?payment=success",
     FAIL_REDIRECT: "https://mon50ccetmoi.com/?payment=failed",
-  },
-
-  // ─────────────────────────────────────────────────────
-  // PORTAIL ASSURANCE — Paramètres IA litige
-  // ─────────────────────────────────────────────────────
-  INSURANCE: {
-    FIRESTORE_COLLECTION: "litigation_proposals", // Collection Firestore des propositions
-    REPORT_PRICE_EUR: 49.99,
-    // Seuils IA pour la sélection automatique du type de rapport
-    AI_THRESHOLDS: {
-      IMPACT_G: 3.5, // Au-dessus → Rapport Impact
-      EXPERT_G: 5.0, // Au-dessus → Rapport Expertise Complète
-      HIGH_SPEED_KMH: 60, // Vitesse considérée élevée pour le contexte 50cc
-      LEAN_ANGLE_DEG: 35, // Angle d'inclinaison critique
-    },
   },
 };
 

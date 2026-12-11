@@ -741,3 +741,51 @@ describe("Connexion coupée par PostgreSQL", () => {
     }
   });
 });
+
+describe("Console des boîtiers sur PostgreSQL (migration 014)", () => {
+  test("états de blackbox-core acceptés, modification et historique ensemble, onglet périmé refusé", async () => {
+    const store = createPgStore({ pool });
+    await store.migrate();
+    const pub = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" }).publicKey
+      .export({ type: "spki", format: "der" }).subarray(-65).toString("hex");
+    await store.createBlackboxUnit({ serial: "BB50V1-A90", ecdsaPublicKey: pub });
+    const qa = await store.updateBlackboxUnit("BB50V1-A90", "IN_STOCK", { status: "QA", notes: "Banc" },
+      { action: "STATUS_CHANGED", actorUid: null, details: { from: "IN_STOCK", to: "QA" } });
+    expect(qa).toMatchObject({ status: "QA", notes: "Banc" });
+    await expect(store.updateBlackboxUnit("BB50V1-A90", "IN_STOCK", { status: "STOLEN" }, { action: "X" }))
+      .rejects.toMatchObject({ code: "STATUS_CHANGED" });
+    expect((await store.getBlackboxHistory("BB50V1-A90")).map((h) => h.action)).toEqual(["STATUS_CHANGED", "REGISTERED"]);
+    const unit = (await store.listBlackboxUnits()).find((u) => u.serial === "BB50V1-A90");
+    expect(unit).toMatchObject({ status: "QA", ownerEmail: null, firmwareVersion: null });
+  });
+});
+
+describe("Espace assureur sur PostgreSQL (migration 015)", () => {
+  test("dossier seulement sur un accident signé du pilote ; effacé avec le compte", async () => {
+    const store = createPgStore({ pool });
+    await store.migrate();
+    const uid = crypto.randomUUID();
+    const autre = crypto.randomUUID();
+    await store.createUser({ uid, email: `${uid}@test.fr`, username: `p${uid.slice(0, 8)}`, passwordHash: "!" });
+    await store.createUser({ uid: autre, email: `${autre}@test.fr`, username: `a${autre.slice(0, 8)}`, passwordHash: "!" });
+    const sessionId = crypto.randomUUID();
+    await store.insertTelemetrySession({ sessionId, uid, hardwareId: "BB50V1-A91", isCrashReport: true, impactTimestamp: 1730000101,
+      merkleVerified: true, merkleRootHex: "c".repeat(64), ecdsaVerified: true, frameCount: 42, wormStoragePath: "x", wormSha256Hex: "d".repeat(64) });
+    expect((await store.listCrashSessions(uid)).map((s) => s.sessionId)).toEqual([sessionId]);
+    const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
+    expect(await store.createLitigationCase({ caseCode: "LITIGE-PGPG-PGPG-PGPG-PGP1", uid: autre, sessionId, expiresAt })).toBeNull();
+    expect(await store.createLitigationCase({ caseCode: "LITIGE-PGPG-PGPG-PGPG-PGP2", uid, sessionId, expiresAt }))
+      .toMatchObject({ caseCode: "LITIGE-PGPG-PGPG-PGPG-PGP2" });
+    expect(await store.getLitigationCase("LITIGE-PGPG-PGPG-PGPG-PGP2"))
+      .toMatchObject({ impactTimestamp: 1730000101, frameCount: 42, ecdsaVerified: true, evidenceSha256: "d".repeat(64) });
+    await store.saveInsurerProfile(uid, { siren: "552100050", name: "N", naf: "65.12Z", nafLabel: "L", address: "", postalCode: "",
+      city: "", vatNumber: "FR00552100050", billingEmail: "f@test.fr" });
+    expect(await store.getInsurerProfile(uid)).toMatchObject({ siren: "552100050", billingEmail: "f@test.fr" });
+    const exp = await store.exportUserData(uid);
+    expect(exp.insurerProfile).toMatchObject({ siren: "552100050" });
+    expect(exp.litigationCases).toEqual([{ caseCode: "LITIGE-PGPG-PGPG-PGPG-PGP2", sessionId, createdAt: expect.any(String), expiresAt }]);
+    await store.anonymizeUser(uid);
+    expect(await store.getInsurerProfile(uid)).toBeNull();
+    expect(await store.getLitigationCase("LITIGE-PGPG-PGPG-PGPG-PGP2")).toBeNull();
+  });
+});

@@ -20,6 +20,8 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
     const usernames = new Set();
     const units = new Map();
     const sessions = [];
+    const insurerProfiles = new Map(); // uid → entreprise vérifiée (espace assureur)
+    const litigationCases = new Map(); // code → { uid, sessionId, createdAt, expiresAt }
     const hazards = [];
     const waitlist = new Map(); // email → date d'inscription
     const hazardVotes = new Map(); // `${hazardId}|${uid}` → 1 ou -1
@@ -54,6 +56,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         usernames.add(user.username);
     }
 
+    const unitHistory = []; // historique de la console des boîtiers (blackbox-admin.js)
     for (const unit of blackboxUnits) {
         units.set(unit.serial, { status: "ACTIVE", revision: "V1", ownerUid: null, ...unit });
     }
@@ -140,6 +143,8 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             for (const k of hazardVotes.keys()) if (k.endsWith(`|${uid}`)) hazardVotes.delete(k);
             for (const [k, a] of achievements) if (a.uid === uid) achievements.delete(k);
             profiles.delete(uid);
+            insurerProfiles.delete(uid);
+            for (const [k, c] of litigationCases) if (c.uid === uid) litigationCases.delete(k);
             for (const [k, r] of passwordResets) if (r.uid === uid) passwordResets.delete(k);
             // Carnet et espace garage (store-pg.js, même règle)
             garageProfiles.delete(uid);
@@ -319,6 +324,9 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 maintenance: await this.listMaintenanceByPilot(uid, 10000),
                 garagesAuthorized: await this.listPilotGarages(uid),
                 garageProfile: await this.getGarageProfile(uid),
+                insurerProfile: await this.getInsurerProfile(uid),
+                litigationCases: [...litigationCases].filter(([, c]) => c.uid === uid)
+                    .map(([caseCode, { sessionId, createdAt, expiresAt }]) => ({ caseCode, sessionId, createdAt, expiresAt })),
             };
         },
 
@@ -344,6 +352,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             for (let i = maintenance.length - 1; i >= 0; i--) {
                 if (maintenance[i].garageUid && old(maintenance[i].createdAt)) maintenance.splice(i, 1);
             }
+            for (const [k, c] of litigationCases) if (Date.parse(c.expiresAt) < now) litigationCases.delete(k);
             return { telemetry: before[0] - sessions.length, maintenance: before[1] - maintenance.length };
         },
 
@@ -364,6 +373,27 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         async getBlackboxUnit(serial) {
             const u = units.get(serial);
             return u ? { ...u } : null;
+        },
+
+        async listBlackboxUnits() {
+            return [...units.values()].sort((a, b) => a.serial.localeCompare(b.serial))
+                .map((u) => ({ ...u, ownerEmail: (usersById.get(u.ownerUid) || {}).email || null }));
+        },
+
+        async getBlackboxHistory(serial) {
+            return unitHistory.filter((h) => h.serial === serial).reverse().map(({ serial: _s, ...h }) => h);
+        },
+
+        async updateBlackboxUnit(serial, expectedStatus, changes, history) {
+            const u = units.get(serial);
+            if (!u || u.status !== expectedStatus) throw new StoreError("STATUS_CHANGED", "Le boîtier a changé entre-temps : rechargez la page.");
+            for (const k of ["status", "ownerUid", "activatedAt", "firmwareVersion", "bleMac", "notes"]) {
+                if (k in changes) u[k] = changes[k];
+            }
+            u.updatedAt = new Date().toISOString();
+            unitHistory.push({ serial, action: history.action, actorUid: history.actorUid || null,
+                details: history.details || {}, createdAt: u.updatedAt });
+            return { ...u };
         },
 
         async findBlackboxUnitByPublicKey(ecdsaPublicKey) {
@@ -399,6 +429,38 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         async findTelemetrySession(uid, merkleRootHex) {
             const s = sessions.find((x) => x.uid === uid && x.merkleRootHex === merkleRootHex);
             return s ? { ...s } : null;
+        },
+
+        async listCrashSessions(uid) {
+            return sessions.filter((s) => s.uid === uid && s.isCrashReport && s.ecdsaVerified).reverse().slice(0, 20)
+                .map((s) => ({ sessionId: s.sessionId, hardwareId: s.hardwareId, impactTimestamp: s.impactTimestamp ?? null,
+                    frameCount: s.frameCount, createdAt: s.sealedAt || null }));
+        },
+
+        async createLitigationCase({ caseCode, uid, sessionId, expiresAt }) {
+            const s = sessions.find((x) => x.sessionId === sessionId && x.uid === uid && x.isCrashReport && x.ecdsaVerified);
+            if (!s) return null;
+            const expires = new Date(expiresAt).toISOString();
+            litigationCases.set(caseCode, { uid, sessionId, createdAt: new Date().toISOString(), expiresAt: expires });
+            return { caseCode, expiresAt: expires };
+        },
+
+        async getLitigationCase(caseCode) {
+            const c = litigationCases.get(caseCode);
+            if (!c || Date.parse(c.expiresAt) <= Date.now()) return null;
+            const s = sessions.find((x) => x.sessionId === c.sessionId);
+            if (!s) return null;
+            return { caseCode, createdAt: c.createdAt, expiresAt: c.expiresAt, impactTimestamp: s.impactTimestamp ?? null,
+                frameCount: s.frameCount, ecdsaVerified: s.ecdsaVerified, evidenceSha256: s.wormSha256Hex, sealedAt: s.sealedAt || null };
+        },
+
+        async getInsurerProfile(uid) {
+            const p = insurerProfiles.get(uid);
+            return p ? { ...p } : null;
+        },
+
+        async saveInsurerProfile(uid, p) {
+            insurerProfiles.set(uid, { ...p, verifiedAt: new Date().toISOString() });
         },
 
         async insertTelemetrySession(rec) {

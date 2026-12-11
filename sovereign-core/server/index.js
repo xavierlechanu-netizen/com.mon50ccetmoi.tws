@@ -38,6 +38,8 @@ const { AUDIT_ACTIONS, verifyAuditLog } = require("./audit-log");
 const { revolutClientFromEnv } = require("./revolut-merchant");
 const { createPaymentsService, openProductsFromEnv, PaymentError } = require("./payments");
 const { createGaragesService, GarageError } = require("./garages");
+const { createBlackboxAdmin, BlackboxAdminError } = require("./blackbox-admin");
+const { verifyInsurer, VerificationError } = require("./insurer-verification");
 const { createShopService, ShopError } = require("./shop");
 const { createReferralService } = require("./referral");
 const { invoicesToCsv } = require("../../functions/api/invoicing");
@@ -134,6 +136,8 @@ const UNSAFE_USERNAME_RE = /[<>"'&`\u0000-\u001f\u007f]/;
 
 const HAZARD_TYPES = ["pothole", "accident", "police", "roadwork", "obstacle", "weather", "other"];
 const HAZARDS_PER_DAY = 30;
+// Heure d'une trame du boîtier : avant le 1/1/2024, ce n'est pas une heure GPS mais le temps depuis l'allumage
+const GPS_TIME_MIN = 1704067200;
 const HAZARD_MAX_AGE_MS = 24 * 3600 * 1000; // au-delà, un danger n'est plus montré…
 const CONFIRMED_HAZARD_MAX_AGE_MS = 7 * HAZARD_MAX_AGE_MS; // …sauf défaut de la route signalé par deux pilotes
 /** Type affiché par l'appli (« Route Dégradée », « animal »…) : texte court, sans balise. */
@@ -234,6 +238,9 @@ function createSovereignApp(options = {}) {
     // Limitation des tentatives d'authentification (anti force brute, OWASP ASVS v5.0.0-6.3)
     // Envois de la Boîte Noire : rares (un par accident), et chaque scellé coûte 5 ans de stockage
     const uploadLimit = { maxAttempts: 20, windowMs: 3600 * 1000, hits: new Map() };
+    // Espace assureur : dossiers créés par un pilote, vérifications SIREN, recherches de code
+    const litigationLimit = { maxAttempts: 10, windowMs: 24 * 3600 * 1000, hits: new Map() };
+    const insurerLimit = { maxAttempts: 30, windowMs: 10 * 60 * 1000, hits: new Map() };
     const hazardLimit = { maxAttempts: HAZARDS_PER_DAY, windowMs: 24 * 3600 * 1000, hits: new Map() };
     // shortcut: verrou en mémoire (un seul processus API) ; index unique en base s'il y en a plusieurs
     const sealing = new Set();
@@ -274,6 +281,7 @@ function createSovereignApp(options = {}) {
 
     // Espace garage et carnet d'entretien (garages.js). Codes d'accord : 3 erreurs → 7 minutes de verrou (garages.js).
     const garages = createGaragesService({ store, wormVault });
+    const blackboxAdmin = createBlackboxAdmin({ store });
     const shop = createShopService({ store });
     const referral = createReferralService({ store, audit });
     const GARAGE_ROUTES = {
@@ -795,6 +803,105 @@ function createSovereignApp(options = {}) {
                 targetType: "blackbox_unit", targetId: unit.serial, details: { assigned: Boolean(unit.ownerUid) } });
             res.statusCode = 201;
             res.end(JSON.stringify({ serial: unit.serial, status: unit.status, ownerUid: unit.ownerUid }));
+            return;
+        }
+
+        // 4a-bis. ESPACE ASSUREUR : le pilote ouvre un dossier sur un accident signé et scellé ;
+        // l'assureur vérifie son entreprise (SIREN) et retrouve le dossier par son code (72 h).
+        if (pathname === "/api/v1/telemetry/crashes" || pathname === "/api/v1/litigation/cases" ||
+            pathname === "/api/v1/insurer/profile" || pathname.startsWith("/api/v1/insurer/cases/")) {
+            const authUser = extractBearerUser(req);
+            const send = (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)); };
+            if (!authUser) return send(401, { error: "Connexion requise." });
+
+            if (req.method === "GET" && pathname === "/api/v1/telemetry/crashes") {
+                return send(200, { crashes: await store.listCrashSessions(authUser.uid) });
+            }
+            if (req.method === "POST" && pathname === "/api/v1/litigation/cases") {
+                if (isRateLimited(authUser.uid, litigationLimit)) return rejectTooManyAttempts(res, litigationLimit);
+                // 16 signes tirés au hasard (≈ 80 bits) : un code ne se devine pas
+                const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                const raw = Array.from({ length: 16 }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
+                const caseCode = `LITIGE-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12)}`;
+                const created = await store.createLitigationCase({ caseCode, uid: authUser.uid,
+                    sessionId: body && body.sessionId, expiresAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString() });
+                if (!created) return send(404, { error: "Accident introuvable sur ce compte." });
+                return send(201, created);
+            }
+            if (req.method === "GET" && pathname === "/api/v1/insurer/profile") {
+                const p = await store.getInsurerProfile(authUser.uid);
+                return send(200, p ? { registered: true, name: p.name, siren: p.siren, nafLabel: p.nafLabel, billingEmail: p.billingEmail }
+                    : { registered: false });
+            }
+            if (req.method === "POST" && pathname === "/api/v1/insurer/profile") {
+                if (isRateLimited(authUser.uid, insurerLimit)) return rejectTooManyAttempts(res, insurerLimit);
+                const email = body && typeof body.billingEmail === "string" ? body.billingEmail.trim().toLowerCase() : "";
+                if (email.length > 254 || !EMAIL_RE.test(email)) return send(400, { error: "Adresse email de facturation invalide." });
+                let company;
+                try {
+                    company = await verifyInsurer(body && body.siren, options.insurerFetch || globalThis.fetch);
+                } catch (e) {
+                    if (!(e instanceof VerificationError)) throw e;
+                    return send(e.code === "DIRECTORY_DOWN" ? 503 : e.code === "NOT_INSURANCE" ? 403 : 400, { error: e.message });
+                }
+                await store.saveInsurerProfile(authUser.uid, { ...company, billingEmail: email });
+                return send(200, { name: company.name, siren: company.siren, naf: company.naf, nafLabel: company.nafLabel,
+                    address: company.address, vatNumber: company.vatNumber });
+            }
+            const codeMatch = pathname.match(/^\/api\/v1\/insurer\/cases\/(LITIGE-[A-Z0-9-]{4,57})$/);
+            if (req.method === "GET" && codeMatch) {
+                if (isRateLimited(authUser.uid, insurerLimit)) return rejectTooManyAttempts(res, insurerLimit);
+                const c = await store.getLitigationCase(codeMatch[1]);
+                await audit({ action: AUDIT_ACTIONS.B2B_REPORT_ACCESS, outcome: c ? "success" : "denied", actorUid: authUser.uid,
+                    actorRole: authUser.role, targetType: "insurer_report", targetId: codeMatch[1], details: { part: "preview" } });
+                if (!c) return send(404, { error: "Dossier introuvable ou expiré (valable 72 h). Vérifiez le code transmis par le conducteur." });
+                // Aperçu seulement : rien qui identifie le conducteur. shortcut: le rapport payé n'existe pas
+                // encore (vente des rapports fermée, catégorie non livrable dans payments.js) ; à faire avant d'ouvrir la vente.
+                // Sans signal GPS, le boîtier compte depuis son allumage (main.c) : pas une date, donc null
+                const gpsTime = c.impactTimestamp >= GPS_TIME_MIN;
+                return send(200, { caseCode: c.caseCode, expiresAt: c.expiresAt,
+                    impactAt: gpsTime ? new Date(c.impactTimestamp * 1000).toISOString() : null, receivedAt: c.sealedAt,
+                    signedByUnit: c.ecdsaVerified === true, frameCount: c.frameCount, paid: false });
+            }
+            return send(405, { error: "Méthode non autorisée." });
+        }
+
+        // 4b-ter. CONSOLE DES BOÎTIERS (admin-blackbox.html) : liste, historique, état, attribution, infos
+        const unitAdminMatch = pathname.match(/^\/api\/v1\/admin\/blackbox\/units(?:\/([A-Za-z0-9-]{1,32})\/(history|status|assign|unassign|info))?$/);
+        if (unitAdminMatch && (req.method === "GET" || unitAdminMatch[1])) {
+            const authUser = extractBearerUser(req);
+            if (!authUser || authUser.role !== "admin") {
+                res.statusCode = 403;
+                res.end(JSON.stringify({ error: "Réservé aux administrateurs." }));
+                return;
+            }
+            const [, serial, op] = unitAdminMatch;
+            const isRead = req.method === "GET";
+            if (isRead !== (!op || op === "history") || (!isRead && req.method !== "POST")) {
+                res.statusCode = 405;
+                res.end(JSON.stringify({ error: "Méthode non autorisée." }));
+                return;
+            }
+            try {
+                let result;
+                if (!op) result = { units: await blackboxAdmin.list() };
+                else if (op === "history") result = { history: await blackboxAdmin.history(serial) };
+                else {
+                    const fn = { status: "setStatus", assign: "assign", unassign: "unassign", info: "updateInfo" }[op];
+                    result = await blackboxAdmin[fn](serial, body || {}, authUser.uid);
+                    await audit({ action: AUDIT_ACTIONS.ADMIN_BLACKBOX_UPDATE, actorUid: authUser.uid, actorRole: authUser.role,
+                        targetType: "blackbox_unit", targetId: serial, details: { op } });
+                }
+                res.statusCode = 200;
+                res.end(JSON.stringify(result));
+            } catch (e) {
+                if (e instanceof BlackboxAdminError || (e instanceof StoreError && e.code === "STATUS_CHANGED")) {
+                    res.statusCode = e instanceof StoreError ? 409 : e.status;
+                    res.end(JSON.stringify({ error: e.message }));
+                    return;
+                }
+                throw e;
+            }
             return;
         }
 

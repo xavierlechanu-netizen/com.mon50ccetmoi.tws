@@ -457,7 +457,7 @@ describe("Appli : chaque porte d'entrée passe par l'interrupteur", () => {
   });
 
   test("connexions et inscriptions par mot de passe : par comptes.js", () => {
-    for (const f of ["auth.js", "assureur.js", "insurer-portal.js", "inline-garage-2.js", "garage-pro.js"]) {
+    for (const f of ["auth.js", "assureur.js", "inline-garage-2.js", "garage-pro.js"]) {
       const code = read(f);
       expect(code).not.toMatch(/(auth\(\)|auth)\s*\.\s*(signInWithEmailAndPassword|createUserWithEmailAndPassword)\(/);
       expect(code).toMatch(/comptes\.(seConnecter|creerCompte)\(/);

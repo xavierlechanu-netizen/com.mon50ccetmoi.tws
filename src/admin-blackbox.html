@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="/css/style.min.css?v=50018" />
     <link rel="stylesheet" href="/css/admin-blackbox.css" />
 
-    <!-- Firebase & Configuration -->
+    <!-- Configuration -->
     <script type="module" src="/js/config.js"></script>
     <script type="module" src="/js/crypto-native.js" charset="utf-8"></script>
     <script type="module" src="/js/auth.js?v=50018"></script>
@@ -39,9 +39,6 @@
         <div class="bb-header-actions">
           <button id="bb-btn-export-csv" class="bb-btn bb-btn-secondary" title="Exporter l'inventaire complet en CSV sécurisé">
             <i class="fa-solid fa-file-csv"></i> Export CSV
-          </button>
-          <button id="bb-btn-new-batch" class="bb-btn bb-btn-primary" title="Intégration d'un boîtier unitaire ou d'un lot">
-            <i class="fa-solid fa-plus-circle"></i> Intégrer Black Box / Lot
           </button>
           <a href="admin-nexus.html" class="bb-btn bb-btn-secondary">
             <i class="fa-solid fa-arrow-left"></i> Retour Admin
@@ -126,7 +123,7 @@
         <div class="bb-filter-bar">
           <div class="bb-search-box">
             <i class="fa-solid fa-magnifying-glass" style="color: #94a3b8;"></i>
-            <input type="text" id="bb-search-input" placeholder="Rechercher par S/N (ex: A01 ou BB50V1-A01), code Bluetooth, lot..." />
+            <input type="text" id="bb-search-input" placeholder="Rechercher par S/N (ex: A01 ou BB50V1-A01), email du client..." />
           </div>
           <div class="bb-filter-group">
             <select id="bb-filter-type" class="bb-select">
@@ -156,18 +153,17 @@
             <thead>
               <tr>
                 <th>Numéro de Série</th>
-                <th>Code Bluetooth</th>
+                <th>Adresse Bluetooth</th>
                 <th>Type</th>
                 <th>Statut</th>
-                <th>Lot / Usine</th>
+                <th>Logiciel</th>
                 <th>Propriétaire</th>
-                <th>Garantie</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="bb-table-body">
               <tr>
-                <td colspan="8" style="text-align: center; padding: 40px; color: #94a3b8;">
+                <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
                   <i class="fa-solid fa-spinner fa-spin" style="font-size: 1.5rem; color: var(--bb-gold);"></i>
                   <p style="margin-top: 10px;">Chargement du registre en cours...</p>
                 </td>
@@ -194,40 +190,14 @@
         <div id="bb-drawer-badge" style="margin-top: 8px;"></div>
       </div>
 
-      <!-- Code Bluetooth Unique (Passkey BLE 6 chiffres) -->
       <div class="bb-form-group">
-        <label style="display: flex; justify-content: space-between; align-items: center;">
-          <span><i class="fa-brands fa-bluetooth-b" style="color: var(--bb-cyan);"></i> Code Bluetooth Unique (Passkey BLE)</span>
-          <button type="button" id="bb-btn-copy-ble" class="bb-icon-btn" title="Copier le code Bluetooth" style="font-size: 0.75rem; padding: 2px 6px;">
-            <i class="fa-solid fa-copy"></i> Copier
-          </button>
-        </label>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="bb-drawer-ble" class="bb-form-input" placeholder="6 chiffres (ex: 503050)" maxlength="6" style="font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; letter-spacing: 2px;" />
-          <button type="button" id="bb-btn-regen-ble" class="bb-btn bb-btn-secondary" title="Générer un nouveau code aléatoire" style="padding: 6px 12px;">
-            <i class="fa-solid fa-dice"></i>
-          </button>
-        </div>
+        <label>Mis en service le</label>
+        <div id="bb-drawer-created" style="font-size: 0.85rem; color: #cbd5e1;">-</div>
       </div>
 
       <div class="bb-form-group">
-        <label>Fabricant & Traçabilité</label>
-        <div id="bb-drawer-mfg" style="font-size: 0.85rem; color: #cbd5e1;">Fabricant à définir</div>
-      </div>
-
-      <div class="bb-form-group">
-        <label>Partenariat Industriel</label>
-        <div id="bb-drawer-partner-status" style="font-size: 0.82rem; color: var(--bb-gold);">En attente d'un fabricant pour la production en série</div>
-      </div>
-
-      <div class="bb-form-group">
-        <label>Lot de fabrication</label>
-        <div id="bb-drawer-batch" style="font-size: 0.85rem; color: #cbd5e1;">-</div>
-      </div>
-
-      <div class="bb-form-group">
-        <label>Date de fabrication</label>
-        <div id="bb-drawer-mfg-date" style="font-size: 0.85rem; color: #cbd5e1;">-</div>
+        <label>Client</label>
+        <div id="bb-drawer-owner" style="font-size: 0.85rem; color: #cbd5e1;">-</div>
       </div>
 
       <div class="bb-form-group">
@@ -257,113 +227,6 @@
       <ul id="bb-drawer-timeline" class="bb-timeline">
         <!-- Historique injecté -->
       </ul>
-    </div>
-
-    <!-- Modale : Enregistrement Black Box (Unitaire ou Lot) -->
-    <div id="bb-modal-new-batch" class="bb-modal-overlay">
-      <div class="bb-modal">
-        <div class="bb-modal-header">
-          <h2><i class="fa-solid fa-industry" style="color: var(--bb-gold);"></i> Intégration Black Box</h2>
-          <button id="bb-btn-close-batch-modal" class="bb-icon-btn"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-
-        <!-- Onglets : Par lot vs Unitaire -->
-        <div class="bb-tab-group">
-          <button type="button" id="bb-tab-mode-batch" class="bb-tab-btn active">
-            <i class="fa-solid fa-layer-group"></i> Générateur de Lot (A01+)
-          </button>
-          <button type="button" id="bb-tab-mode-single" class="bb-tab-btn">
-            <i class="fa-solid fa-microchip"></i> Intégration Unitaire
-          </button>
-        </div>
-
-        <form id="bb-form-batch">
-          <input type="hidden" id="bb-form-mode" value="BATCH" />
-
-          <div class="bb-form-group">
-            <label>Type de fabrication</label>
-            <select id="bb-batch-type" class="bb-form-select">
-              <option value="SERIES" selected>Production en Série (débute à A01 · 00 exclu)</option>
-              <option value="PROTOTYPE">Prototype (P01 à P10)</option>
-            </select>
-          </div>
-
-          <!-- Champ spécifique unitaire : Code d'unité personnalisé -->
-          <div id="bb-group-single-code" class="bb-form-group" style="display: none;">
-            <label>Numéro / Code d'unité <span style="color: var(--bb-cyan); font-weight: normal;">(ex: A01, A02... ou P01)</span></label>
-            <input type="text" id="bb-single-code-input" class="bb-form-input" placeholder="ex: A01" style="font-family: 'JetBrains Mono', monospace; text-transform: uppercase;" />
-            <span style="font-size: 0.72rem; color: #94a3b8;">La série commence à A01. Le numéro 00 est strictement exclu.</span>
-          </div>
-
-          <!-- Champ spécifique unitaire : Code Bluetooth personnalisé -->
-          <div id="bb-group-single-ble" class="bb-form-group" style="display: none;">
-            <label>Code Bluetooth Unique (Passkey BLE)</label>
-            <div style="display: flex; gap: 8px;">
-              <input type="text" id="bb-single-ble-input" class="bb-form-input" placeholder="6 chiffres" maxlength="6" style="font-family: 'JetBrains Mono', monospace; letter-spacing: 2px;" />
-              <button type="button" id="bb-btn-single-gen-ble" class="bb-btn bb-btn-secondary" title="Générer un PIN aléatoire">
-                <i class="fa-solid fa-dice"></i>
-              </button>
-            </div>
-            <span style="font-size: 0.72rem; color: #94a3b8;">Code d'appairage smartphone à 6 chiffres pour le boîtier.</span>
-          </div>
-
-          <!-- Prototype slot -->
-          <div id="bb-group-proto-slot" class="bb-form-group" style="display: none;">
-            <label>Emplacement Prototype</label>
-            <select id="bb-batch-proto-slot" class="bb-form-select">
-              <!-- Rempli dynamiquement avec les slots libres 1..10 -->
-            </select>
-          </div>
-
-          <!-- Série par lot : Début et Nombre -->
-          <div id="bb-group-series-count" class="bb-form-group">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div>
-                <label>Code de départ</label>
-                <input type="text" id="bb-batch-start-code" class="bb-form-input" placeholder="A01" style="font-family: 'JetBrains Mono', monospace; text-transform: uppercase;" />
-              </div>
-              <div>
-                <label>Nombre d'unités</label>
-                <input type="number" id="bb-batch-count" class="bb-form-input" min="1" max="100" value="10" />
-              </div>
-            </div>
-            <span style="font-size: 0.72rem; color: #94a3b8;">Chaque unité recevra un code Bluetooth unique généré automatiquement. Le 00 est exclu.</span>
-          </div>
-
-          <div class="bb-form-group">
-            <label>Numéro de lot</label>
-            <input type="text" id="bb-batch-number" class="bb-form-input" placeholder="ex: LOT-FABRICANT-2026-A" required />
-          </div>
-
-          <div class="bb-form-group">
-            <label>Date de fabrication</label>
-            <input type="date" id="bb-batch-date" class="bb-form-input" />
-          </div>
-
-          <div class="bb-form-group">
-            <label>Statut initial</label>
-            <select id="bb-batch-status" class="bb-form-select">
-              <option value="MANUFACTURING">En fabrication</option>
-              <option value="QA">Contrôle qualité</option>
-              <option value="IN_STOCK" selected>En stock (Prêt pour expédition)</option>
-            </select>
-          </div>
-
-          <div class="bb-form-group">
-            <label>Aperçu des S/N générés</label>
-            <div id="bb-batch-preview" style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--bb-cyan); background: rgba(0, 0, 0, 0.4); padding: 10px; border-radius: 8px;">
-              Calcul de l'aperçu...
-            </div>
-          </div>
-
-          <div class="bb-modal-footer">
-            <button type="button" id="bb-btn-cancel-batch" class="bb-btn bb-btn-secondary">Annuler</button>
-            <button type="submit" id="bb-btn-submit-batch" class="bb-btn bb-btn-primary">
-              <i class="fa-solid fa-check"></i> Enregistrer
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
 
     <!-- Modale : Changement de Statut -->
@@ -419,28 +282,13 @@
           </div>
 
           <div class="bb-form-group">
-            <label>Mode d'attribution</label>
-            <select id="bb-assign-mode" class="bb-form-select">
-              <option value="ORDER">Par commande Revolut (Vente en attente)</option>
-              <option value="MANUAL">Attribution manuelle (UID Client direct)</option>
-            </select>
-          </div>
-
-          <div id="bb-group-assign-order" class="bb-form-group">
-            <label>Commande client (blackbox_sales)</label>
-            <select id="bb-assign-order-select" class="bb-form-select">
-              <option value="">Chargement des commandes en attente...</option>
-            </select>
-          </div>
-
-          <div id="bb-group-assign-manual" class="bb-form-group" style="display: none;">
-            <label>UID Utilisateur client</label>
-            <input type="text" id="bb-assign-manual-uid" class="bb-form-input" placeholder="UID Firebase du compte pilote" />
+            <label for="bb-assign-email">Email du compte client</label>
+            <input type="email" id="bb-assign-email" class="bb-form-input" required autocomplete="off" placeholder="client@exemple.fr" />
           </div>
 
           <div class="bb-form-group">
-            <label>Notes d'expédition / Remarques</label>
-            <input type="text" id="bb-assign-notes" class="bb-form-input" placeholder="ex: Colissimo, remise en main propre..." />
+            <label for="bb-assign-notes">Remarque (gardée dans l'historique)</label>
+            <input type="text" id="bb-assign-notes" class="bb-form-input" maxlength="250" placeholder="ex: remise en main propre" />
           </div>
 
           <div class="bb-modal-footer">

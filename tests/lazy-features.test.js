@@ -75,7 +75,7 @@ describe("lazy-features : liste des modules", () => {
   const appHtml = fs.readFileSync(path.resolve(__dirname, "../src/app.html"), "utf8");
 
   test("la liste n'est pas vide", () => {
-    expect(entries.length).toBeGreaterThanOrEqual(5);
+    expect(entries.length).toBeGreaterThanOrEqual(3); // 3 depuis le retrait des écrans assureur de l'appli (11/12/2026)
   });
 
   test.each(entries.map((m) => [m[1], m[2]]))("%s : le fichier existe, définit window.%s et n'est plus chargé au démarrage", (name, imports) => {

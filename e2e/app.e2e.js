@@ -81,8 +81,8 @@ test("chaque bouton de la barre se clique sans erreur", async ({ page }) => {
 test("les fonctions rares se chargent au premier clic, pas au démarrage", async ({ page }) => {
   const pageErrors = await openApp(page);
   const lazyAtStart = await page.evaluate(() =>
-    ["PocketLawyer", "MecaWizard", "InsurerPortal"].filter((n) => window[n]?.__lazy));
-  expect(lazyAtStart).toEqual(["PocketLawyer", "MecaWizard", "InsurerPortal"]);
+    ["PocketLawyer", "MecaWizard"].filter((n) => window[n]?.__lazy));
+  expect(lazyAtStart).toEqual(["PocketLawyer", "MecaWizard"]);
 
   // Bouton « Nexus Atlas Juridique » de la barre, réservé à GOLD depuis le freemium (gold-gate.js)
   const clickLawyer = () => page.evaluate(() => {

@@ -89,9 +89,18 @@ function mapUnit(r) {
         status: r.status,
         ecdsaPublicKey: r.ecdsa_public_key,
         ownerUid: r.owner_uid,
+        firmwareVersion: r.firmware_version || null,
+        bleMac: r.ble_mac || null,
+        notes: r.notes || null,
+        activatedAt: iso(r.activated_at) || null,
         createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
+        updatedAt: iso(r.updated_at) || null,
     };
 }
+
+/** Colonnes modifiables depuis la console des boîtiers (blackbox-admin.js). */
+const UNIT_COLUMNS = { status: "status", ownerUid: "owner_uid", activatedAt: "activated_at",
+    firmwareVersion: "firmware_version", bleMac: "ble_mac", notes: "notes" };
 
 /** Un danger disparaît de la carte quand les 👎 dépassent les 👍 de 2. */
 const HAZARD_HIDE_AT = -2;
@@ -206,6 +215,9 @@ function createPgStore({ connectionString, pool } = {}) {
                 // Texte libre des signalements (il peut identifier) : effacé ; le danger reste signalé
                 await client.query("UPDATE hazards SET description = '' WHERE user_uid = $1 AND description <> ''", [uid]);
                 await client.query("DELETE FROM hazard_votes WHERE user_uid = $1", [uid]);
+                // Espace assureur (migration 015) : entreprise et dossiers ouverts
+                await client.query("DELETE FROM insurer_profiles WHERE uid = $1", [uid]);
+                await client.query("DELETE FROM litigation_cases WHERE user_uid = $1", [uid]);
                 await client.query("COMMIT");
                 return true;
             } catch (e) {
@@ -433,7 +445,7 @@ function createPgStore({ connectionString, pool } = {}) {
         async exportUserData(uid) {
             const user = await this.findUserById(uid);
             if (!user) return null;
-            const [hz, led, tel, bb, pay, achievements, profile] = await Promise.all([
+            const [hz, led, tel, bb, pay, achievements, profile, cases] = await Promise.all([
                 db.query(`SELECT hazard_id, type, lat, lng, description, active, created_at FROM hazards
                            WHERE user_uid = $1 ORDER BY created_at`, [uid]),
                 db.query(`SELECT action, reason, delta, balance_after, created_at FROM points_ledger
@@ -445,6 +457,7 @@ function createPgStore({ connectionString, pool } = {}) {
                 db.query("SELECT * FROM revolut_orders WHERE user_uid = $1 ORDER BY created_at", [uid]),
                 this.listAchievements(uid),
                 this.getProfile(uid),
+                db.query("SELECT case_code, session_id, created_at, expires_at FROM litigation_cases WHERE user_uid = $1 ORDER BY created_at", [uid]),
             ]);
             return {
                 account: {
@@ -469,6 +482,9 @@ function createPgStore({ connectionString, pool } = {}) {
                 maintenance: await this.listMaintenanceByPilot(uid, 10000),
                 garagesAuthorized: await this.listPilotGarages(uid),
                 garageProfile: await this.getGarageProfile(uid),
+                insurerProfile: await this.getInsurerProfile(uid),
+                litigationCases: cases.rows.map((r) => ({ caseCode: r.case_code, sessionId: r.session_id,
+                    createdAt: iso(r.created_at), expiresAt: iso(r.expires_at) })),
             };
         },
 
@@ -522,6 +538,8 @@ function createPgStore({ connectionString, pool } = {}) {
             const mnt = await db.query(
                 "DELETE FROM maintenance_logs WHERE garage_uid IS NOT NULL AND created_at < NOW() - INTERVAL '5 years'"
             );
+            // Dossiers assureur : valables 72 h seulement (migration 015)
+            await db.query("DELETE FROM litigation_cases WHERE expires_at < NOW()");
             return { telemetry: tel.rowCount, maintenance: mnt.rowCount };
         },
 
@@ -535,6 +553,49 @@ function createPgStore({ connectionString, pool } = {}) {
         async getBlackboxUnit(serial) {
             const { rows } = await db.query("SELECT * FROM blackbox_units WHERE serial = $1", [serial]);
             return mapUnit(rows[0]);
+        },
+
+        /** Console des boîtiers : tous les boîtiers, avec l'email du client attribué. */
+        async listBlackboxUnits() {
+            const { rows } = await db.query(
+                `SELECT b.*, u.email AS owner_email FROM blackbox_units b
+                   LEFT JOIN users u ON u.uid = b.owner_uid ORDER BY b.serial`);
+            return rows.map((r) => ({ ...mapUnit(r), ownerEmail: r.owner_email || null }));
+        },
+
+        async getBlackboxHistory(serial) {
+            const { rows } = await db.query(
+                "SELECT action, actor_uid, details, created_at FROM blackbox_unit_history WHERE serial = $1 ORDER BY created_at DESC LIMIT 200",
+                [serial]);
+            return rows.map((r) => ({ action: r.action, actorUid: r.actor_uid, details: r.details || {}, createdAt: iso(r.created_at) }));
+        },
+
+        /**
+         * Modifie un boîtier et note la ligne d'historique dans la même transaction. Refusé si son
+         * état a changé entre-temps (deux onglets de la console) : STATUS_CHANGED.
+         */
+        async updateBlackboxUnit(serial, expectedStatus, changes, history) {
+            const keys = Object.keys(changes).filter((k) => UNIT_COLUMNS[k]);
+            const client = typeof db.connect === "function" ? await db.connect() : db;
+            try {
+                await client.query("BEGIN");
+                const sets = keys.map((k, i) => `${UNIT_COLUMNS[k]} = $${i + 3}`);
+                const { rows } = await client.query(
+                    `UPDATE blackbox_units SET ${[...sets, "updated_at = NOW()"].join(", ")}
+                      WHERE serial = $1 AND status = $2 RETURNING *`,
+                    [serial, expectedStatus, ...keys.map((k) => changes[k])]);
+                if (!rows[0]) throw new StoreError("STATUS_CHANGED", "Le boîtier a changé entre-temps : rechargez la page.");
+                await client.query(
+                    "INSERT INTO blackbox_unit_history (serial, action, actor_uid, details) VALUES ($1, $2, $3, $4)",
+                    [serial, history.action, history.actorUid || null, JSON.stringify(history.details || {})]);
+                await client.query("COMMIT");
+                return mapUnit(rows[0]);
+            } catch (e) {
+                await client.query("ROLLBACK").catch(() => {});
+                throw e;
+            } finally {
+                if (client !== db && typeof client.release === "function") client.release();
+            }
         },
 
         async findBlackboxUnitByPublicKey(ecdsaPublicKey) {
@@ -607,6 +668,61 @@ function createPgStore({ connectionString, pool } = {}) {
                 [uid, merkleRootHex]
             );
             return rows[0] || null;
+        },
+
+        /** Accidents signés et scellés de ce pilote : de quoi ouvrir un dossier pour son assureur. */
+        async listCrashSessions(uid) {
+            const { rows } = await db.query(
+                `SELECT session_id, hardware_id, impact_timestamp, frame_count, created_at FROM telemetry_sessions
+                  WHERE user_uid = $1 AND is_crash_report AND ecdsa_verified ORDER BY created_at DESC LIMIT 20`, [uid]);
+            return rows.map((r) => ({ sessionId: r.session_id, hardwareId: r.hardware_id,
+                impactTimestamp: r.impact_timestamp === null ? null : Number(r.impact_timestamp),
+                frameCount: r.frame_count, createdAt: iso(r.created_at) }));
+        },
+
+        /** Dossier assureur : seulement sur un accident signé de CE pilote, sinon null. */
+        async createLitigationCase({ caseCode, uid, sessionId, expiresAt }) {
+            if (!UUID_RE.test(String(sessionId))) return null;
+            const { rows } = await db.query(
+                `INSERT INTO litigation_cases (case_code, user_uid, session_id, expires_at)
+                 SELECT $1, $2, session_id, $4 FROM telemetry_sessions
+                  WHERE session_id = $3 AND user_uid = $2 AND is_crash_report AND ecdsa_verified
+                 RETURNING case_code, expires_at`, [caseCode, uid, sessionId, expiresAt]);
+            return rows[0] ? { caseCode: rows[0].case_code, expiresAt: iso(rows[0].expires_at) } : null;
+        },
+
+        /** Dossier encore valable, avec les faits du sceau ; null s'il n'existe pas ou a expiré. */
+        async getLitigationCase(caseCode) {
+            const { rows } = await db.query(
+                `SELECT c.case_code, c.created_at, c.expires_at, t.impact_timestamp, t.frame_count, t.ecdsa_verified,
+                        t.worm_sha256_hex, t.created_at AS sealed_at
+                   FROM litigation_cases c JOIN telemetry_sessions t ON t.session_id = c.session_id
+                  WHERE c.case_code = $1 AND c.expires_at > NOW()`, [caseCode]);
+            const r = rows[0];
+            return r ? { caseCode: r.case_code, createdAt: iso(r.created_at), expiresAt: iso(r.expires_at),
+                impactTimestamp: r.impact_timestamp === null ? null : Number(r.impact_timestamp),
+                frameCount: r.frame_count, ecdsaVerified: r.ecdsa_verified, evidenceSha256: r.worm_sha256_hex,
+                sealedAt: iso(r.sealed_at) } : null;
+        },
+
+        async getInsurerProfile(uid) {
+            if (!UUID_RE.test(String(uid))) return null;
+            const { rows } = await db.query("SELECT * FROM insurer_profiles WHERE uid = $1", [uid]);
+            const r = rows[0];
+            return r ? { siren: r.siren, name: r.name, naf: r.naf, nafLabel: r.naf_label, address: r.address,
+                postalCode: r.postal_code, city: r.city, vatNumber: r.vat_number, billingEmail: r.billing_email,
+                verifiedAt: iso(r.verified_at) } : null;
+        },
+
+        async saveInsurerProfile(uid, p) {
+            await db.query(
+                `INSERT INTO insurer_profiles (uid, siren, name, naf, naf_label, address, postal_code, city, vat_number, billing_email)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                 ON CONFLICT (uid) DO UPDATE SET siren = EXCLUDED.siren, name = EXCLUDED.name, naf = EXCLUDED.naf,
+                   naf_label = EXCLUDED.naf_label, address = EXCLUDED.address, postal_code = EXCLUDED.postal_code,
+                   city = EXCLUDED.city, vat_number = EXCLUDED.vat_number, billing_email = EXCLUDED.billing_email,
+                   verified_at = NOW()`,
+                [uid, p.siren, p.name, p.naf, p.nafLabel, p.address, p.postalCode, p.city, p.vatNumber, p.billingEmail]);
         },
 
         async insertTelemetrySession(rec) {

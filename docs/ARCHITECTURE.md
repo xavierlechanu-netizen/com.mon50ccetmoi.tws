@@ -91,8 +91,6 @@
 
 | Module | Taille | Responsabilité |
 |---|---|---|
-| `insurance-portal.js` | 20 Ko | Dashboard assureur complet |
-| `insurer-portal.js` | 4,8 Ko | Login/achat assureur |
 | `litigation-ai.js` | 20,5 Ko | Reconstitution d'accident par IA |
 | `pocket-lawyer.js` | 9,9 Ko | Assistant juridique IA |
 | `certificate.js` | 4 Ko | Génération de certificats blockchain |

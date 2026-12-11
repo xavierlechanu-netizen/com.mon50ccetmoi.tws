@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS blackbox_units (
     serial           VARCHAR(32) PRIMARY KEY,
     revision         VARCHAR(8) NOT NULL DEFAULT 'V1',
     status           VARCHAR(24) NOT NULL DEFAULT 'IN_STOCK'
-                     CHECK (status IN ('IN_STOCK', 'RESERVED', 'SOLD', 'SHIPPED', 'ACTIVE', 'RMA', 'DECOMMISSIONED')),
+                     CHECK (status IN ('MANUFACTURING', 'QA', 'IN_STOCK', 'RESERVED', 'SOLD', 'SHIPPED', 'ACTIVE', 'RMA', 'STOLEN', 'DECOMMISSIONED')),
     ecdsa_public_key TEXT NOT NULL, -- secp256r1 : point non compressé (04 + 64 octets hex) ou PEM
     owner_uid        UUID REFERENCES users(uid) ON DELETE SET NULL,
     sale_order_id    VARCHAR(128),
@@ -243,6 +243,37 @@ CREATE TABLE IF NOT EXISTS revolut_orders (
     completed_at     TIMESTAMPTZ,
     created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Console des boîtiers (migration 014)
+ALTER TABLE blackbox_units ADD COLUMN IF NOT EXISTS firmware_version VARCHAR(32);
+ALTER TABLE blackbox_units ADD COLUMN IF NOT EXISTS ble_mac VARCHAR(17);
+ALTER TABLE blackbox_units ADD COLUMN IF NOT EXISTS notes VARCHAR(500);
+
+-- Espace assureur sur le serveur souverain (11/12/2026), à la place de Firestore :
+-- entreprise vérifiée par son SIREN, et dossier créé par le pilote à partir d'un accident
+-- signé par son boîtier et déjà scellé (telemetry_sessions). Le dossier ne vit que 72 h.
+CREATE TABLE IF NOT EXISTS insurer_profiles (
+    uid           UUID PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,
+    siren         CHAR(9) NOT NULL,
+    name          VARCHAR(250) NOT NULL,
+    naf           VARCHAR(8) NOT NULL,
+    naf_label     VARCHAR(120) NOT NULL,
+    address       VARCHAR(300),
+    postal_code   VARCHAR(10),
+    city          VARCHAR(120),
+    vat_number    VARCHAR(20),
+    billing_email VARCHAR(254) NOT NULL,
+    verified_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS litigation_cases (
+    case_code  VARCHAR(40) PRIMARY KEY,
+    user_uid   UUID NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    session_id UUID NOT NULL REFERENCES telemetry_sessions(session_id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_litigation_cases_user ON litigation_cases (user_uid, created_at);
 
 -- ============================================================================
 -- 9. ROW-LEVEL SECURITY (RLS — Équivalent Souverain de firestore.rules)
