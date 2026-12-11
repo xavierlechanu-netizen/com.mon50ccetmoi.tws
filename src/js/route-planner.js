@@ -239,7 +239,7 @@ function showWeatherDelay(ticket, durationSec, destination) {
   });
 }
 
-function showRoute(ticket, route, destination, { reroute = false } = {}) {
+function showRoute(ticket, route, destination, { reroute = false, intro = "" } = {}) {
   const { path, leg } = route;
   const g = window.google.maps;
   const map = window.map;
@@ -286,9 +286,10 @@ function showRoute(ticket, route, destination, { reroute = false } = {}) {
   if (window.routeFerries.length > 0 && !reroute) later(ticket, 4000, () => speak("ferry_detected"));
 
   // Recalcul : dit après « Recalcul de l'itinéraire en cours. », sans le couper
-  if (reroute) announce(rerouteMessage(distText, etaText));
+  if (reroute) announce(intro + rerouteMessage(distText, etaText)); // une seule annonce : la 2e couperait la 1re
   else speak(departureMessage(distText, etaText, { rodage: !!window.isRodageActive }));
   if (!reroute && route.warnings?.length) window.showToast?.(route.warnings[0], "info");
+  if (route.warnings?.length) retrySafeRoute(ticket, destination); // repli : l'itinéraire sécurité reviendra dès que possible
 
   // Guidage pendant le trajet : virages, temps restant, recalcul, arrivée
   startGuidance(route, {
@@ -388,6 +389,33 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
 }
 
 let rerouting = false;
+
+const RETOUR_SECURITE_MS = 2 * 60 * 1000; // assez espacé pour ne pas charger BRouter déjà en difficulté
+
+/**
+ * Itinéraire de repli affiché (BRouter indisponible) : nouvel essai toutes les 2 minutes depuis la
+ * position actuelle ; l'itinéraire sécurité remplace le repli dès qu'il revient. S'arrête avec le
+ * trajet (annulé, arrivé ou recalculé : le ticket change).
+ */
+function retrySafeRoute(ticket, destination) {
+  later(ticket, RETOUR_SECURITE_MS, async () => {
+    const here = readLatLng(window.currentPosition);
+    if (!here || rerouting) return retrySafeRoute(ticket, destination);
+    let route = null;
+    try {
+      route = routeFromDirections(await requestDirections(here, destination), {
+        avoidCityCenters: !!window.avoidCityCenters,
+      });
+    } catch {
+      /* pas de réseau : on réessaiera */
+    }
+    if (ticket !== routeTicket) return; // trajet annulé ou recalculé pendant la requête
+    if (!route || route.warnings.length) return retrySafeRoute(ticket, destination);
+    saveRouteOffline(route, destination);
+    clearRouteLayers();
+    showRoute(++routeTicket, route, destination, { reroute: true, intro: "Itinéraire sécurité retrouvé. " });
+  });
+}
 
 /** Sorti du tracé : nouvel itinéraire depuis la position actuelle (un seul calcul à la fois). */
 async function rerouteFromHere(destination) {

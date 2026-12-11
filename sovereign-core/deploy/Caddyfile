@@ -72,6 +72,14 @@
 		}
 	}
 
+	# Météo du trajet (Météo-France AROME PI) : même API, mais l'adresse demandée contient la position.
+	@meteo_point path /api/v1/meteo/point
+	handle @meteo_point {
+		# RGPD : pas de journal (position du pilote, même arrondie)
+		log_skip
+		reverse_proxy sovereign-api:8080
+	}
+
 	# Caddy remplace X-Forwarded-For par l'adresse réelle du client :
 	# l'API s'en sert pour limiter les tentatives de connexion.
 	reverse_proxy sovereign-api:8080

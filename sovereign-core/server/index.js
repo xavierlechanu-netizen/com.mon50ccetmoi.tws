@@ -33,6 +33,7 @@ const { StoreError } = require("./store-errors");
 const { RESET_TOKEN_RE, hashResetToken, newPasswordError, issuedBeforePasswordChange } = require("./password-reset");
 const { smsClientFromEnv, normalizeMobile } = require("./sms-ovh");
 const { vigilanceServiceFromEnv } = require("./meteo-vigilance");
+const { aromePiServiceFromEnv } = require("./meteo-arome-pi");
 const { AUDIT_ACTIONS, verifyAuditLog } = require("./audit-log");
 const { revolutClientFromEnv } = require("./revolut-merchant");
 const { createPaymentsService, openProductsFromEnv, PaymentError } = require("./payments");
@@ -227,6 +228,8 @@ function createSovereignApp(options = {}) {
         Number(process.env.SOS_DAILY_SMS_BUDGET) || SOS_DEFAULT_DAILY_SMS_BUDGET;
     // Vigilance Météo-France : clé METEO_FRANCE_API_KEY facultative (sans elle, la route répond « fallback »)
     const vigilance = options.vigilance || vigilanceServiceFromEnv();
+    // Météo du trajet (Météo-France AROME PI), même clé : alerte Safe Ride de l'appli
+    const meteoPoint = options.meteoPoint || aromePiServiceFromEnv();
 
     // Limitation des tentatives d'authentification (anti force brute, OWASP ASVS v5.0.0-6.3)
     // Envois de la Boîte Noire : rares (un par accident), et chaque scellé coûte 5 ans de stockage
@@ -1299,6 +1302,27 @@ function createSovereignApp(options = {}) {
             res.statusCode = 200;
             res.setHeader("Cache-Control", carte.cacheControl);
             res.end(JSON.stringify(carte.body));
+            return;
+        }
+
+        // 4g. MÉTÉO DU TRAJET (Météo-France AROME PI) : publique, comme la vigilance. Position arrondie
+        // par l'appli ; Caddy ne garde pas cette adresse dans son journal (deploy/Caddyfile).
+        if (req.method === "GET" && pathname === "/api/v1/meteo/point") {
+            if (isRateLimited(`meteo:${clientIp(req)}`, publicReadLimit)) {
+                rejectTooManyAttempts(res, publicReadLimit);
+                return;
+            }
+            // || NaN : sans paramètre, Number(null) donnerait 0, une position valide
+            const lat = Number(url.searchParams.get("lat") || NaN);
+            const lng = Number(url.searchParams.get("lng") || NaN);
+            if (!isLat(lat) || !isLng(lng)) {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ error: "Position invalide (lat, lng)." }));
+                return;
+            }
+            const meteo = await meteoPoint.point(lat, lng);
+            res.statusCode = 200;
+            res.end(JSON.stringify(meteo.body));
             return;
         }
 

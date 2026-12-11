@@ -26,7 +26,7 @@ demandé par la CNIL. Il ne remplace pas l'avis d'un juriste ou d'un DPO.
 | Amen | Envoi des e-mails (bienvenue) | France | Sans transfert | **à vérifier** |
 | Notion | Rapports d'erreur — **à l'arrêt** | États-Unis | DPF | **à vérifier** |
 | IGN, OpenStreetMap (Nominatim), Open-Meteo | Cartes, itinéraires, adresses, météo — positions sans identité, IP du visiteur | France, Allemagne, Royaume-Uni, Suisse | Adéquation (R.-U., Suisse) | Services publics / conditions d'usage (pas de DPA) |
-| Météo-France | Vigilance (appelée par notre serveur) | France | Aucune donnée personnelle envoyée | — |
+| Météo-France | Vigilance et météo du trajet (AROME PI depuis le 11/12/2026), appelées par notre serveur | France | Aucune donnée personnelle envoyée (carré de ~2 km sans identité ni IP) | — |
 | FreeTSA, OpenTimestamps | Horodatage (empreinte seule) — **à l'arrêt** | Allemagne / Bitcoin | Aucune donnée personnelle | — |
 
 **Supprimés le 17/11/2026** (plus aucun appel) : Cloudflare cdnjs (icônes), Unsplash (images), ipify (adresse IP).
@@ -54,7 +54,7 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 | :--- | :--- |
 | Finalité | Itinéraire sans autoroute, alertes de danger, ZFE, météo du trajet, détection de chute |
 | Base légale | Consentement (écran de localisation), retirable |
-| Données | Position précise et vitesse (dans le téléphone) ; position arrondie ~1 km envoyée à Open-Meteo et Nominatim (depuis le 17/11/2026) ; positions de départ/arrivée envoyées à l'IGN pour l'itinéraire |
+| Données | Position précise et vitesse (dans le téléphone) ; position arrondie ~1 km envoyée à Open-Meteo et Nominatim (depuis le 17/11/2026) ; destination arrondie ~1 km envoyée à notre serveur pour la météo du trajet (11/12/2026), sans journal ; positions de départ/arrivée envoyées à l'IGN pour l'itinéraire |
 | Où | Téléphone ; services cartographiques (sans identité) |
 | Durée | Pas de conservation côté éditeur |
 | Code | `src/js/app-core.js`, `route-planner.js`, `map-engine.js`, `app-features.js`, `safe-ride.js` |

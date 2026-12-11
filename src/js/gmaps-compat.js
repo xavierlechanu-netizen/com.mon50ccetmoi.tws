@@ -648,7 +648,7 @@ function toDirectionsResult(route, request) {
   };
 }
 
-const MESSAGE_REPLI_SECURITE = "Itinéraire sécurité indisponible pour ce trajet : celui-ci évite les autoroutes, mais pas les routes dangereuses.";
+const MESSAGE_REPLI_SECURITE = "Itinéraire sécurité indisponible pour le moment : celui-ci évite les autoroutes, mais pas les routes dangereuses. Nouvel essai toutes les 2 minutes.";
 
 async function resolvePoint(p) {
   if (typeof p === "string") {

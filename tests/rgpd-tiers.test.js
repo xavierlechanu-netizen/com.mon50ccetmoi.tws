@@ -84,7 +84,8 @@ describe("Aucun appel à un tiers non nécessaire", () => {
     const features = fs.readFileSync(path.join(SRC, "js/app-features.js"), "utf8");
     const safeRide = fs.readFileSync(path.join(SRC, "js/safe-ride.js"), "utf8");
     for (const [name, text] of [["app-features.js", features], ["safe-ride.js", safeRide]]) {
-      const calls = text.match(/https:\/\/(api\.open-meteo\.com|nominatim\.openstreetmap\.org)[^`]*`/g) || [];
+      // safe-ride.js : Météo-France AROME PI par notre serveur (/meteo/point) depuis le 11/12/2026
+      const calls = text.match(/(https:\/\/(api\.open-meteo\.com|nominatim\.openstreetmap\.org)|\/meteo\/point)[^`]*`/g) || [];
       expect(calls.length).toBeGreaterThan(0);
       for (const c of calls) expect(`${name} ${c}`).toMatch(/toFixed\(2\)[\s\S]*toFixed\(2\)/);
     }

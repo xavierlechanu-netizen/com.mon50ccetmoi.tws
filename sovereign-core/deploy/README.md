@@ -236,13 +236,16 @@ chaque jour d'utilisation, qui n'ouvre que l'alerte SOS. Pour qu'un pilote en ai
   retapent jamais leur mot de passe). L'écran « Contacts Ange Gardien » lui dit si l'envoi
   automatique est actif sur son téléphone.
 
-## 9 bis. Vigilance Météo-France (bandeau « vigilance rouge »)
+## 9 bis. Météo-France : vigilance et météo du trajet
 
-Sans cette étape, le serveur fonctionne, mais l'appli n'affiche pas d'alerte de vigilance
-Météo-France (la météo du trajet, qui vient d'Open-Meteo, n'est pas concernée).
+Sans cette étape, le serveur fonctionne, mais l'appli n'affiche ni la vigilance Météo-France
+(bandeau « vigilance rouge ») ni l'alerte météo du trajet (pluie, neige, verglas, rafales :
+modèle AROME PI, route `/api/v1/meteo/point`, depuis le 11/12/2026).
 
-1. Sur <https://portail-api.meteofrance.fr>, créez un compte (gratuit), puis abonnez-vous à l'API
-   **« Données Publiques Vigilance »**.
+1. Sur <https://portail-api.meteofrance.fr>, créez un compte (gratuit), puis abonnez **la même
+   application** (« DefaultApplication ») aux API **« Données Publiques Vigilance »** et
+   **« AROME PI »**. Abonnez-la **avant** de générer la clé : la liste des API est inscrite dans la
+   clé au moment où elle est créée (vu le 11/12/2026 : une clé faite avant l'abonnement est refusée, 403).
 2. Générez une **clé d'API** (« API Key »), pas un identifiant d'application (« Application ID ») :
    le serveur envoie la clé telle quelle, dans l'en-tête `apikey`. Prenez la durée de validité la
    plus longue proposée et notez la **date d'expiration** dans le gestionnaire de mots de passe :

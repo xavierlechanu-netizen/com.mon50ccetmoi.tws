@@ -39,13 +39,14 @@ const LILLE = { lat: 50.6292, lng: 3.0573 };
 const ROUBAIX = { lat: 50.6942, lng: 3.1746 };
 
 /** DirectionsResult tel que le produit gmaps-compat.js (toDirectionsResult) à partir de l'IGN. */
-function directionsResult({ distance = 12345, duration = 1000, steps } = {}) {
+function directionsResult({ distance = 12345, duration = 1000, steps, warnings = [] } = {}) {
   const st = steps || [
     { instructions: "Partez par Rue Nationale", maneuver: "straight", distance: 300, duration: 40 },
     { instructions: "Tournez à droite sur Boulevard de la Liberté", maneuver: "turn-right", distance: 12045, duration: 960 },
   ];
   return {
     routes: [{
+      warnings, // gmaps-compat.js : message de repli quand BRouter est indisponible
       overview_path: [LILLE, ROUBAIX],
       legs: [{
         distance: { text: "", value: distance },
@@ -418,6 +419,47 @@ describe("Calcul et affichage de l'itinéraire", () => {
     expect(first.some(visible)).toBe(false);
     expect(R.speak).toHaveBeenCalledWith(expect.stringMatching(/^Itinéraire recalculé\. 8,0 km, arrivée prévue à \d/));
     expect(R.speak).not.toHaveBeenCalledWith(expect.stringMatching(/sans autoroute.*8,0 km/));
+  });
+
+  test("repli (BRouter indisponible) : l'itinéraire sécurité revient dès qu'il est calculable", async () => {
+    jest.useFakeTimers();
+    const R = loadModule();
+    window.showToast = jest.fn();
+    respond = () => [directionsResult({ warnings: ["repli"] }), "OK"];
+    await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+    expect(window.showToast).toHaveBeenCalledWith("repli", "info");
+    const repli = layers.slice();
+    window.currentPosition = { lat: 50.65, lng: 3.1 };
+
+    // BRouter toujours en panne : le repli reste, nouvel essai plus tard
+    await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].origin).toMatchObject({ lat: 50.65, lng: 3.1 });
+    expect(repli.every(visible)).toBe(true);
+
+    // BRouter revenu : l'itinéraire sécurité remplace le repli
+    respond = () => [directionsResult({ distance: 9000 }), "OK"];
+    await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
+    expect(requests).toHaveLength(3);
+    expect(repli.some(visible)).toBe(false);
+    // une seule annonce : deux à la suite, la 2e coupait la 1re (vu dans le navigateur le 11/12/2026)
+    expect(R.speak).toHaveBeenCalledWith(expect.stringMatching(/^Itinéraire sécurité retrouvé\. Itinéraire recalculé\. 9,0 km/));
+
+    // plus d'essai une fois l'itinéraire sécurité en place
+    await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+    expect(requests).toHaveLength(3);
+    delete window.showToast;
+  });
+
+  test("repli puis trajet arrêté : plus aucun essai", async () => {
+    jest.useFakeTimers();
+    const R = loadModule();
+    respond = () => [directionsResult({ warnings: ["repli"] }), "OK"];
+    await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+    window.currentPosition = { lat: 50.65, lng: 3.1 };
+    R.cancelRoute();
+    await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+    expect(requests).toHaveLength(1);
   });
 
   test("un calcul annulé pendant la requête ne s'affiche pas", async () => {
