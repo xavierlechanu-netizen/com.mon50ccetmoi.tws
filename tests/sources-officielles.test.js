@@ -40,8 +40,9 @@ test("chaque fiche Play Store porte l'avertissement et ses sources officielles",
   }
 });
 
-test("la chute sur la page radar n'annonce aucune alerte qui n'est pas partie", () => {
-  const code = read("src/js/crash-detection.js");
-  expect(code).not.toContain("ont été alertés");
-  expect(code).toContain("tel:112");
+// Retirée le 11/12/2026 : jamais démarrée en ligne, elle annonçait « Envoi du SOS » sans rien envoyer.
+// La détection de chute est celle de l'appli (sos-alert.js).
+test("la page radar ne charge plus de fausse détection de chute", () => {
+  expect(read("src/radar-danger.html")).not.toMatch(/crash-detection|radar-danger-init/);
+  expect(fs.existsSync(path.join(__dirname, "..", "src/js/crash-detection.js"))).toBe(false);
 });
