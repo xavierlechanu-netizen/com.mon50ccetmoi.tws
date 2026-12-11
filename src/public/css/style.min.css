@@ -1134,22 +1134,6 @@ body, html {
     white-space: nowrap;
 }
 
-/* NIGHT VISION AR OVERLAY */
-#ar-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    z-index: 0;
-    object-fit: cover;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.5s ease;
-}
-
-.night-vision-active #ar-overlay {
-    opacity: 1;
-    filter: sepia(1) hue-rotate(70deg) brightness(1.2) contrast(1.4);
-}
-
 .night-vision-active #map {
     opacity: 0.3;
 }
@@ -3700,7 +3684,6 @@ body.lite-mode * {
 
 body.lite-mode #quantum-wave-canvas,
 body.lite-mode #neural-particles,
-body.lite-mode #ar-overlay,
 body.lite-mode .glitch-active {
     display: none !important;
 }

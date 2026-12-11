@@ -20,8 +20,6 @@ const FEATURES = {
   // Rapports d'expertise assurance (utilise l'analyse de litige)
   InsurancePortal: () => import("./litigation-ai.js").then(() => import("./insurance-portal.js")),
   LitigationAI: () => import("./litigation-ai.js"),
-  // Vision AR (caméra + flèche de direction)
-  arNavigationManager: () => import("./ar-navigation.js"),
 };
 
 // Méthodes appelées dès l'ouverture de l'app : la page ?appeal=true ouvre l'avocat de poche
