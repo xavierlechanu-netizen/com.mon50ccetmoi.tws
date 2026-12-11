@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 
-Disallow: /admin-nexus.html
 Disallow: /banned.html
 Disallow: /_legacy/
 Disallow: /functions/

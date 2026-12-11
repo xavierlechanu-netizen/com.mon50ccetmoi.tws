@@ -4,7 +4,7 @@ import { pointsSouverains, messagePoints } from './points.js';
 /**
  * Contrat de Route — Gamification de la sécurité routière
  * Le conducteur signe un engagement mensuel. S'il le tient (validé par Nexus Atlas)
- * → récompense en BVC Points + badge.
+ * → 50 points mon50cc à la première signature seulement (règle « once », functions/api/points-rules.js).
  */
 
 const CONTRATS = [
