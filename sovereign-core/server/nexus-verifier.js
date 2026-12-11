@@ -18,20 +18,22 @@
  */
 "use strict";
 
-const { normalizeQuestion } = require("./nexus-brain");
+const { normalizeQuestion, motsDuSujet } = require("./nexus-brain");
 
 const CATEGORIES = [
     ["sante", /\b(mal|douleur|blessure|medecin|sante|malade|fatigue|alcool|medicament|vertige)\b/],
     ["mecanique", /\b(moteur|bougie|carbu\w*|frein\w*|pneu\w*|chaine|courroie|vidange|huile|batterie|demarre|demarrage|panne|reparer|reparation|piece|variateur|embrayage|pot|filtre)\b/],
     ["securite", /\b(securite|nuit|pluie|verglas|vent|danger|dangereux|prudence|visibilite|equipement|gilet)\b/],
-    ["conversation", /\b(bonjour|salut|bonsoir|merci|blague|qui es tu|tu es qui|ca va|comment vas tu|ton nom|raconte)\b/],
 ];
+const CONVERSATION = /\b(bonjour|salut|bonsoir|merci|blague|qui es tu|tu es qui|ca va|comment vas tu|ton nom|raconte)\b/;
 
 /** Catégorie de la question (la plus prudente l'emporte). */
 function categorize(question) {
     const t = normalizeQuestion(question);
     for (const [name, re] of CATEGORIES) if (re.test(t)) return name;
-    return "general";
+    // Conversation seulement si la salutation est tout ou presque : « Bonjour, quelle pression pour mes roues ? » reste « general » (votre relecture)
+    const reste = t.replace(new RegExp(CONVERSATION.source, "g"), " ");
+    return CONVERSATION.test(t) && motsDuSujet(reste).size < 2 ? "conversation" : "general";
 }
 
 // Faits connus : une réponse qui les contredit est rejetée d'office.

@@ -301,6 +301,6 @@ function createNexusBrain({ store, llm, verifier = null, log = console, now = ()
 
 module.exports = {
     createNexusBrain, createLlmClient, llmFromEnv, isEmergency, isLawQuestion, normalizeQuestion,
-    sanitizeForNotebook, systemPrompt, bestLearnedMatch, VALIDATED, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_NIGHT,
+    sanitizeForNotebook, systemPrompt, bestLearnedMatch, motsDuSujet, VALIDATED, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_NIGHT,
     REPLY_EMERGENCY, REPLY_LAW_UNKNOWN,
 };

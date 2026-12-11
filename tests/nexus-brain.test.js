@@ -196,6 +196,21 @@ describe("Agent vérificateur", () => {
     const enAttente = await add("Une astuce pour l'hiver ?", "Rangez le scooter à l'abri.");
     expect(await occupe.review(enAttente)).toBeNull();
   });
+
+  test("une salutation ne fait pas passer une vraie question sans votre relecture", async () => {
+    for (const q of ["Bonjour, quelle pression de gonflage pour mes roues ?", "Salut, quel couple de serrage pour la roue arrière ?",
+      "Bonjour, quelle essence pour mon scooter 2 temps ?"]) {
+      expect(V.categorize(q)).not.toBe("conversation");
+    }
+    for (const q of ["Raconte une blague", "Salut, ça va ?", "Merci beaucoup !"]) expect(V.categorize(q)).toBe("conversation");
+
+    const store = createMemoryStore();
+    const brain = { isIdle: () => true, withLlm: async (fn) => fn({ chat: async () => "NON\nRien à signaler." }) };
+    const verifier = V.createNexusVerifier({ store, brain });
+    const q = "Bonjour, quelle pression de gonflage pour mes roues ?";
+    const { id } = await store.recordNexusAnswer({ questionNorm: B.normalizeQuestion(q), question: q, answer: "Mettez 2 bars." });
+    expect(await verifier.review(id)).toBe("a_verifier");
+  });
 });
 
 describe("Routes du serveur", () => {
