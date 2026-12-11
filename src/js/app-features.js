@@ -445,7 +445,7 @@ window.toggleRodageHUD = function () {
   window.isRodageActive = !window.isRodageActive;
   refreshRodageUI();
   if (window.isRodageActive) {
-    speak("Mode Rodage activé.");
+    speak("Mode rodage activé. Ménagez votre moteur.");
     alert(
       "Mode Rodage : Le GPS évitera les voies rapides et vous guidera sur des routes tranquilles.",
     );

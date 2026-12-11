@@ -27,13 +27,17 @@ window.WeatherAssistant = {
         if (!card || !weather) return;
 
         const advice = describeWeather(weather, new Date().getHours());
-        // Pas de nouvelle carte toutes les 15 min si la situation n'a pas changé
+        const textEl = document.getElementById(this.textId);
+        if (textEl) {
+            // Rafales : AROME PI (Météo-France) ne donne pas le vent moyen
+            const chiffres = [weather.temp != null && `${weather.temp} °C`, weather.rafales != null && `rafales ${weather.rafales} km/h`].filter(Boolean);
+            textEl.textContent = chiffres.length ? `${advice.message} (${chiffres.join(", ")})` : advice.message;
+        }
+        // Situation inchangée : chiffres mis à jour ci-dessus, mais pas de carte rouverte toutes les 15 min
         if (advice.type === this.lastShownType) return;
         this.lastShownType = advice.type;
 
-        // Update UI
         const iconEl = document.getElementById(this.iconId);
-        const textEl = document.getElementById(this.textId);
 
         if (iconEl) {
             iconEl.replaceChildren();
@@ -42,12 +46,6 @@ window.WeatherAssistant = {
             iconEl.appendChild(i);
             iconEl.style.color = advice.color;
         }
-        if (textEl) {
-            // Rafales : AROME PI (Météo-France) ne donne pas le vent moyen
-            const chiffres = [weather.temp != null && `${weather.temp} °C`, weather.rafales != null && `rafales ${weather.rafales} km/h`].filter(Boolean);
-            textEl.textContent = chiffres.length ? `${advice.message} (${chiffres.join(", ")})` : advice.message;
-        }
-
         card.style.borderLeftColor = advice.color;
 
         // La bulle météo est au même endroit : on la masque tant que la carte est affichée

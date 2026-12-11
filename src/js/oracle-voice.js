@@ -284,11 +284,8 @@ class OracleVoice {
                 case "MENU":
                     window.toggleMenu();
                     break;
-                case "GHOST_MODE":
-                    if (window.GhostRider && window.GhostRider.toggleGhostMode) window.GhostRider.toggleGhostMode(true);
-                    break;
                 case "CORTEGE":
-                    if (window.CortegeMode && window.CortegeMode.start) window.CortegeMode.start();
+                    if (window.CortegeSystem) window.CortegeSystem.showModal();
                     break;
                 case "LAWYER":
                     if (window.PocketLawyer && window.PocketLawyer.toggleLawyer) window.PocketLawyer.toggleLawyer();
@@ -435,7 +432,7 @@ class OracleVoice {
     }
     // ── Marketplace & Wallet ──
     else if (commandText.match(/(solde|points|bvc|combien j'ai)/gi)) {
-        const solde = window.session?.bvc_points || 0;
+        const solde = window.BVCManager?.balance ?? 0;
         reply([`Votre compte affiche ${solde} points mon50cc.`, `Vous avez ${solde} crédits mon50cc en banque.`]);
     }
     else if (commandText.match(/(cherche|trouver|acheter)/gi)) {
@@ -456,12 +453,8 @@ class OracleVoice {
         }
     }
     else if (commandText.match(/(mode cortège|convoi|balade)/i)) {
-        reply("Système de convoi enclenché. Regroupement imminent.");
-        if (window.CortegeMode && window.CortegeMode.start) window.CortegeMode.start();
-    }
-    else if (commandText.match(/(mode fantôme|ghost rider)/i)) {
-        reply(["Mode furtif activé. Vous avez disparu des radars.", "Brouillage des signaux en cours. Mode Fantôme actif."]);
-        if (window.GhostRider && window.GhostRider.toggleGhostMode) window.GhostRider.toggleGhostMode(true);
+        reply("J'ouvre le Cortège.");
+        if (window.CortegeSystem) window.CortegeSystem.showModal();
     }
     // ── Easter Eggs & Conversations ──
     else if (commandText.match(/(merci|t'es le meilleur|super)/i)) {

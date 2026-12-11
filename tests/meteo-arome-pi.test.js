@@ -129,6 +129,41 @@ describe("service AROME PI", () => {
         expect(appels).toHaveLength(10);
     });
 
+    test("au plus 8 nouveaux carrés par minute : au-delà, repli sans appeler Météo-France", async () => {
+        const { fetchImpl, appels } = fauxMeteoFrance();
+        let t = T;
+        const svc = createAromePiService({ apiKey: "k", fetchImpl, now: () => t, log: { error: jest.fn() } });
+        for (let i = 0; i < 8; i++) expect((await svc.point(45 + i * 0.1, 4.29)).body.fallback).toBeUndefined();
+        expect(appels).toHaveLength(40);
+        expect((await svc.point(46, 4.29)).body.fallback).toBe(true);
+        expect(appels).toHaveLength(40);
+        expect((await svc.point(45, 4.29)).body.fallback).toBeUndefined(); // carré déjà connu : servi de la mémoire
+        t += 60 * 1000;
+        expect((await svc.point(46, 4.29)).body.fallback).toBeUndefined();
+    });
+
+    test("connexion refusée une fois : nouvel essai, la météo arrive quand même", async () => {
+        const { fetchImpl } = fauxMeteoFrance();
+        let refus = 1;
+        const svc = createAromePiService({ apiKey: "k", now: () => T, log: { error: jest.fn() },
+            fetchImpl: (url, o) => (refus-- > 0 ? Promise.reject(new TypeError("fetch failed")) : fetchImpl(url, o)) });
+        expect((await svc.point(45.39, 4.29)).body).toMatchObject({ temp: 7, rafales: 21 });
+    });
+
+    test("échec gardé 1 min : pas de nouvel appel à chaque demande pendant une panne", async () => {
+        const { fetchImpl, appels } = fauxMeteoFrance({ status: 500 });
+        let t = T;
+        const svc = createAromePiService({ apiKey: "k", fetchImpl, now: () => t, log: { error: jest.fn() } });
+        await svc.point(45.39, 4.29);
+        const n = appels.length;
+        t += 30 * 1000;
+        expect((await svc.point(45.39, 4.29)).body.fallback).toBe(true);
+        expect(appels).toHaveLength(n);
+        t += 31 * 1000;
+        await svc.point(45.39, 4.29);
+        expect(appels.length).toBeGreaterThan(n);
+    });
+
     test("clé refusée : repli, et ni clé ni position dans le journal", async () => {
         const { fetchImpl } = fauxMeteoFrance({ status: 403 });
         const log = { error: jest.fn() };

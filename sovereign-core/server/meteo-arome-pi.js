@@ -22,6 +22,11 @@ const WCS_URL = "https://public-api.meteofrance.fr/public/aromepi/1.0/wcs/MF-NWP
 const ZONE = { latMin: 37.5, latMax: 55.4, lngMin: -12, lngMax: 16 };
 const CACHE_MS = 15 * 60 * 1000;
 const CACHE_MAX = 5000;
+// Clé limitée à 50 demandes par minute : 8 nouveaux carrés × 5 données = 40. Au-delà, repli sans appel :
+// sinon un seul script qui demande des centaines de carrés fait refuser la clé pour tous les pilotes.
+// shortcut: plafond commun à tous ; à relever si de vrais pilotes le touchent (journal « plafond »)
+const NOUVEAUX_PAR_MINUTE = 8;
+const ECHEC_MS = 60 * 1000; // un échec est gardé 1 min : pas de nouvel appel à chaque demande pendant une panne
 const TIMEOUT_MS = 8000;
 const HEURE = 3600 * 1000;
 const QUART = 15 * 60 * 1000;
@@ -99,13 +104,16 @@ function createAromePiService(cfg = {}) {
     const cache = new Map(); // carré → { body, at }
     const enCours = new Map(); // carré → promesse partagée
     let runAbsent = null; // { run, jusqua } : calcul de l'heure pas encore publié, inutile de redemander
+    let minute = { debut: 0, n: 0 }; // nouveaux carrés demandés à Météo-France dans la minute
 
     async function couverture(nom, run, quand, lat, lng, extra = "") {
         const url = `${WCS_URL}?service=WCS&version=2.0.1&coverageid=${nom}___${idRun(run)}` +
             `&subset=lat(${(lat - 0.01).toFixed(2)},${(lat + 0.01).toFixed(2)})` +
             `&subset=long(${(lng - 0.01).toFixed(2)},${(lng + 0.01).toFixed(2)})` +
             `&subset=time(${isoWcs(quand)})${extra}&format=image/tiff`;
-        const res = await fetchImpl(url, { headers: { apikey: apiKey }, signal: AbortSignal.timeout(timeoutMs) });
+        const appel = () => fetchImpl(url, { headers: { apikey: apiKey }, signal: AbortSignal.timeout(timeoutMs) });
+        // Un nouvel essai si la connexion échoue : Météo-France refuse parfois une connexion (vu 3 fois le 11/12/2026)
+        const res = await appel().catch((e) => (e && e.name === "TimeoutError" ? Promise.reject(e) : appel()));
         if (res.status === 401 || res.status === 403) {
             throw new Error(`clé refusée (HTTP ${res.status}) : expirée ou sans abonnement à AROME PI ?`);
         }
@@ -161,6 +169,13 @@ function createAromePiService(cfg = {}) {
             const deja = cache.get(cle);
             if (deja && now() - deja.at < CACHE_MS) return { body: deja.body };
             if (!enCours.has(cle)) {
+                const t = now();
+                if (t - minute.debut >= 60 * 1000) minute = { debut: t, n: 0 };
+                if (minute.n >= NOUVEAUX_PAR_MINUTE) {
+                    log.error("[Meteo] AROME PI : plafond de nouveaux carrés par minute atteint");
+                    return { body: repli("Trop de demandes météo en ce moment, nouvel essai dans une minute.") };
+                }
+                minute.n++;
                 enCours.set(cle, demander(la, lo)
                     .then((body) => {
                         if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
@@ -170,7 +185,10 @@ function createAromePiService(cfg = {}) {
                     .catch((e) => {
                         // Ni la clé ni la position dans le journal : seulement le type d'erreur
                         log.error("[Meteo] AROME PI indisponible :", e && e.message);
-                        return repli("Données Météo-France indisponibles");
+                        const body = repli("Données Météo-France indisponibles");
+                        if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+                        cache.set(cle, { body, at: now() - CACHE_MS + ECHEC_MS });
+                        return body;
                     })
                     .finally(() => enCours.delete(cle)));
             }

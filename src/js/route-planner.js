@@ -302,7 +302,13 @@ function showRoute(ticket, route, destination, { reroute = false, intro = "" } =
     // Safari sur iPhone ne sait pas faire vibrer.
     onBuzz: (dir) => HapticNav.vibratePattern(HAPTIC_PATTERNS[dir.toUpperCase()]),
     onReroute: () => rerouteFromHere(destination),
-    onArrive: () => cancelRoute({ silent: true }),
+    onArrive: () => {
+      cancelRoute({ silent: true });
+      // 12 points par trajet arrivé, 36 par jour : annoncés seulement si le serveur les a accordés
+      window.BVCManager?.add(12, "RIDE_COMPLETED").then((ok) => {
+        if (ok) setTimeout(() => speak("Vous avez gagné 12 points mon50cc pour ce trajet."), 5000);
+      });
+    },
     onProgress: ({ stepIndex, toNextM, remainingM }) => {
       const step = stepIndex === null ? null : leg.steps[stepIndex];
       setText("next-step-name", step ? instructionText(step) : "Arrivée");

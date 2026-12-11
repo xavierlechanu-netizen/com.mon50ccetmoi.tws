@@ -17,7 +17,6 @@ describe("Aucune fausse donnée présentée comme réelle", () => {
     ["weather-alert.js", "alertes météo (pluie, vent, verglas)"],
     ["meca-wizard.js", "diagnostic mécanique payant"],
     ["pocket-lawyer.js", "verdict de stationnement"],
-    ["silicon-valley.js", "rythme cardiaque"],
     ["social-radar.js", "pilotes fantômes"],
     ["app-map.js", "flotte de pilotes fictifs"],
   ])("%s : aucun tirage au hasard (%s)", (file) => {
@@ -28,12 +27,6 @@ describe("Aucune fausse donnée présentée comme réelle", () => {
     const db = read("database.js");
     expect(db).not.toMatch(/TRANSMIS_DGCCRF/);
     expect(db).not.toMatch(/transmis à la DGCCRF\./);
-  });
-
-  test("pas de faux cours du carbone ni de faux « fonds transférés »", () => {
-    const carbon = read("carbon-trading.js");
-    expect(carbon).not.toMatch(/14\.5 \+ \(Math\.random/);
-    expect(carbon).not.toMatch(/Fonds transférés sur votre portefeuille/);
   });
 
   test("Marketplace : plus de faux achat ni de faux solde (audit du 23/11/2026)", () => {

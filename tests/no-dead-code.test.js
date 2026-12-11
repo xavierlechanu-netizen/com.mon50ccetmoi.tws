@@ -19,11 +19,8 @@ const pages = [
     .map((f) => path.join(SRC, "public/screens", f)),
 ].map((f) => fs.readFileSync(f, "utf8")).join("\n");
 
-// Exceptions assumées : modules prêts et testés, en attente d'activation
-const KEPT_FOR_LATER = {
-  "secure-vault.js": "coffre chiffré WebCrypto (Phase 2 de l'audit), testé, à brancher sur le portefeuille",
-  "loot-drops.js": "butins masqués le 23/11/2026 : la base refuse leur récupération, à rebrancher avant de les réafficher",
-};
+// Exceptions assumées : aucune depuis le 11/12/2026 (secure-vault.js et loot-drops.js supprimés, jamais branchés)
+const KEPT_FOR_LATER = {};
 
 const jsFiles = fs.readdirSync(JS).filter((f) => f.endsWith(".js") && !KEPT_FOR_LATER[f]);
 const allJs = jsFiles.map((f) => ({ f, text: fs.readFileSync(path.join(JS, f), "utf8") }));

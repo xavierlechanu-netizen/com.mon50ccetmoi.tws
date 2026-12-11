@@ -84,7 +84,6 @@ export const PHRASES = {
   "Mode Voiturette détecté. Temps de trajet ajusté car vous ne pouvez pas remonter les files de trafic.": { en: "Microcar mode detected. Travel time adjusted because you cannot filter through traffic.", es: "Modo coche sin carné detectado. Tiempo de trayecto ajustado porque no puede adelantar entre las filas." },
   "Mode Duo détecté. Le temps de trajet a été augmenté pour anticiper la perte de puissance en montée.": { en: "Two-up mode detected. Travel time increased to allow for lost power uphill.", es: "Modo con pasajero detectado. Se ha aumentado el tiempo de trayecto por la pérdida de potencia en las subidas." },
   "Mode rodage activé. Ménagez votre moteur.": { en: "Break-in mode on. Go easy on your engine.", es: "Modo rodaje activado. Cuide su motor." },
-  "Mode Rodage activé.": { en: "Break-in mode on.", es: "Modo rodaje activado." },
   "Alerte Verglas et adhérence réduite détectée. Grip en dessous de 50 pour cent.": { en: "Black ice and reduced grip detected. Grip below 50 percent.", es: "Hielo y adherencia reducida detectados. Agarre por debajo del 50 por ciento." },
   "Mode Rodage désactivé.": { en: "Break-in mode off.", es: "Modo rodaje desactivado." },
   "Mode Éco activé pour des performances optimales.": { en: "Eco mode on for optimal performance.", es: "Modo eco activado para un rendimiento óptimo." },
@@ -111,6 +110,7 @@ export const PHRASES = {
   "Alerte de détresse envoyée à la communauté.": { en: "Distress alert sent to the community.", es: "Alerta de socorro enviada a la comunidad." },
   "Rythme cardiaque élevé détecté. Respirez calmement pour votre sécurité.": { en: "High heart rate detected. Breathe calmly for your safety.", es: "Frecuencia cardíaca alta detectada. Respire con calma por su seguridad." },
   "Mode furtif activé. Concentration maximale.": { en: "Stealth mode on. Full focus.", es: "Modo sigiloso activado. Máxima concentración." },
+  "Vous avez gagné 12 points mon50cc pour ce trajet.": { en: "You earned 12 mon50cc points for this trip.", es: "Ha ganado 12 puntos mon50cc por este trayecto." },
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
 
   // --- Antivol, parking, sentinelle ---
@@ -160,8 +160,6 @@ export const PHRASES = {
   "Félicitations, vous avez sécurisé un butin secret !": { en: "Congratulations, you secured a secret loot!", es: "¡Enhorabuena, ha conseguido un botín secreto!" },
   "Lien de parrainage détecté. Roulez pour débloquer vos premières récompenses !": { en: "Referral link detected. Ride to unlock your first rewards!", es: "Enlace de recomendación detectado. ¡Conduzca para desbloquear sus primeras recompensas!" },
   "Trajet parfait. Votre conduite prudente a rapporté un bonus à votre parrain !": { en: "Perfect trip. Your careful riding earned your sponsor a bonus!", es: "Trayecto perfecto. ¡Su conducción prudente ha dado un bono a su padrino!" },
-  "Accès à votre espace fidélité.": { en: "Opening your loyalty area.", es: "Accediendo a su espacio de fidelidad." },
-  "Vous avez gagné 12 points mon50cc pour ce trajet sécurisé.": { en: "You earned 12 mon50cc points for this safe trip.", es: "Ha ganado 12 puntos mon50cc por este trayecto seguro." },
   "Enregistrement du Roadbook démarré.": { en: "Roadbook recording started.", es: "Grabación del roadbook iniciada." },
   "Roadbook sauvegardé avec succès.": { en: "Roadbook saved.", es: "Roadbook guardado." },
 
@@ -223,12 +221,7 @@ export const PHRASES = {
   "Preuve horodatée certifiée et enregistrée dans votre galerie.": { en: "Time-stamped proof certified and saved to your gallery.", es: "Prueba con fecha y hora certificada y guardada en su galería." },
   "Document chiffré et enregistré dans votre coffre-fort numérique.": { en: "Document encrypted and saved in your digital vault.", es: "Documento cifrado y guardado en su caja fuerte digital." },
   "Vérification biométrique pour accès au coffre-fort.": { en: "Biometric check to open the vault.", es: "Verificación biométrica para acceder a la caja fuerte." },
-  "Trajet terminé. Score écologique excellent. Certificat d'économie d'énergie généré avec succès.": { en: "Trip finished. Excellent eco score. Energy saving certificate generated.", es: "Trayecto terminado. Puntuación ecológica excelente. Certificado de ahorro de energía generado." },
-  "Trajet terminé. Conduite trop agressive, aucun certificat carbone délivré.": { en: "Trip finished. Riding too aggressive, no carbon certificate issued.", es: "Trayecto terminado. Conducción demasiado agresiva, no se emite certificado de carbono." },
-  "Accès à la salle de marché du carbone. Des mégacorporations attendent d'acheter vos certificats.": { en: "Entering the carbon trading room. Megacorporations are waiting to buy your certificates.", es: "Entrando en la sala de mercado del carbono. Megacorporaciones esperan para comprar sus certificados." },
   "Transaction validée. Certificats vendus aux industries polluantes. Fonds transférés sur votre portefeuille.": { en: "Transaction confirmed. Certificates sold to polluting industries. Funds transferred to your wallet.", es: "Transacción validada. Certificados vendidos a industrias contaminantes. Fondos transferidos a su cartera." },
-  "Le marché des certificats carbone n'est pas encore ouvert.": { en: "The carbon certificate market is not open yet.", es: "El mercado de certificados de carbono aún no está abierto." },
-  "La revente de certificats n'est pas encore disponible. Vos certificats sont conservés.": { en: "Selling certificates is not available yet. Your certificates are kept.", es: "La venta de certificados aún no está disponible. Sus certificados se conservan." },
   "Vous ne possédez aucun certificat à vendre.": { en: "You have no certificates to sell.", es: "No tiene ningún certificado para vender." },
   "Publication Facebook réussie.": { en: "Facebook post published.", es: "Publicación en Facebook realizada." },
 
@@ -317,7 +310,6 @@ export const PREFIXES = {
   "Échec de la publication : ": { en: "Publishing failed: ", es: "Error de publicación: " },
   "Alerte IA Prédictive : Composants critiques détectés : ": { en: "Predictive AI alert: critical components detected: ", es: "Alerta de IA predictiva: componentes críticos detectados: " },
   "Maintenance du composant ": { en: "Maintenance of component ", es: "Mantenimiento del componente " },
-  "Trajet terminé. Félicitations, vous avez économisé ": { en: "Trip finished. Congratulations, you saved ", es: "Trayecto terminado. Enhorabuena, ha ahorrado " },
   "Intelligence prédictive activée. Itinéraire vers ": { en: "Predictive intelligence on. Route to ", es: "Inteligencia predictiva activada. Ruta hacia " },
 };
 

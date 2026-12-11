@@ -349,23 +349,6 @@ window.saveGuardianContacts = function () {
   );
 };
 
-window.startRodage = function (name) {
-  window.isRodageActive = true;
-  refreshRodageUI();
-  alert(
-    `Mode Rodage Activé: ${name}. Vitesse max conseillée: 45km/h. Distance cumulée comptabilisée.`,
-  );
-  speak("Mode rodage activé. Ménagez votre moteur.");
-  closeScreen();
-  // Simulation d'un point de destination rodage
-  if (currentPosition) {
-    calculateRouteSansAutoroute(currentPosition, {
-      lat: currentPosition.lat + 0.02,
-      lng: currentPosition.lng + 0.02,
-    });
-  }
-};
-
 window.submitMood = function (emoji) {
   const comment = document.getElementById("mood-comment").value;
   const mood = { label: emoji, text: comment };
