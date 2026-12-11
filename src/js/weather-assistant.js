@@ -43,7 +43,9 @@ window.WeatherAssistant = {
             iconEl.style.color = advice.color;
         }
         if (textEl) {
-            textEl.textContent = `${advice.message} (${weather.temp} °C, vent ${weather.wind} km/h)`;
+            // Rafales : AROME PI (Météo-France) ne donne pas le vent moyen
+            const chiffres = [weather.temp != null && `${weather.temp} °C`, weather.rafales != null && `rafales ${weather.rafales} km/h`].filter(Boolean);
+            textEl.textContent = chiffres.length ? `${advice.message} (${chiffres.join(", ")})` : advice.message;
         }
 
         card.style.borderLeftColor = advice.color;

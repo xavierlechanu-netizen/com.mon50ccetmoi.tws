@@ -2,6 +2,7 @@
  * @jest-environment node
  *
  * Conseil météo de l'Assistant Trajet : src/js/weather-advice.js
+ * Données : libellés du serveur Météo-France AROME PI (sovereign-core/server/meteo-arome-pi.js).
  */
 const fs = require("fs");
 const path = require("path");
@@ -17,33 +18,40 @@ function loadModule() {
 const { describeWeather, weatherIsStale, WEATHER_MAX_AGE_MS } = loadModule();
 const NOON = 12;
 
+const meteo = (issues, temp = 12, rafales = 10) => ({ temp, rafales, issues });
+
 describe("Assistant Trajet : conseil tiré de la vraie météo", () => {
-  test("pluie réelle → alerte pluie, jamais « route sèche »", () => {
-    for (const code of [51, 61, 63, 65, 80, 82]) {
-      const a = describeWeather({ temp: 12, wind: 10, code }, NOON);
+  test("pluie ou bruine → alerte pluie, jamais « route sèche »", () => {
+    for (const issue of ["Pluie", "Bruine"]) {
+      const a = describeWeather(meteo([issue]), NOON);
       expect(a.type).toBe("rain");
       expect(a.message).not.toMatch(/sèche|idéale/i);
     }
   });
 
-  test("ciel dégagé → aucun message de pluie inventé", () => {
-    const a = describeWeather({ temp: 18, wind: 8, code: 0 }, NOON);
+  test("rien à signaler → aucun message de pluie inventé, et pas de soleil (pas de donnée de nuages)", () => {
+    const a = describeWeather(meteo([]), NOON);
     expect(a.type).toBe("clear");
     expect(a.message).not.toMatch(/pluie dans|min\b/i);
+    expect(a.icon).not.toBe("fa-sun");
   });
 
-  test("orage, neige/verglas et brouillard sont prioritaires", () => {
-    expect(describeWeather({ temp: 20, wind: 5, code: 95 }, NOON).type).toBe("storm");
-    expect(describeWeather({ temp: 0, wind: 5, code: 71 }, NOON).type).toBe("ice");
-    expect(describeWeather({ temp: 2, wind: 5, code: 66 }, NOON).type).toBe("ice");
-    expect(describeWeather({ temp: 8, wind: 5, code: 45 }, NOON).type).toBe("fog");
+  test("orage, neige/grêle/verglas et visibilité réduite sont prioritaires", () => {
+    expect(describeWeather(meteo(["Pluie", "Orage"]), NOON).type).toBe("storm");
+    for (const issue of ["Neige", "Pluie verglaçante", "Bruine verglaçante", "Grêle", "Pluie et neige",
+      "Granules de glace", "Précipitations avec glace", "Risque de verglas (sol gelé)"]) {
+      expect(describeWeather(meteo(["Pluie", issue]), NOON).type).toBe("ice");
+    }
+    expect(describeWeather(meteo(["Visibilité réduite (moins de 1 km)"]), NOON).type).toBe("fog");
   });
 
-  test("vent fort, froid, puis nuit", () => {
-    expect(describeWeather({ temp: 15, wind: 62, code: 1 }, NOON).type).toBe("wind");
-    expect(describeWeather({ temp: 1, wind: 5, code: 0 }, NOON).message).toContain("1 °C");
-    expect(describeWeather({ temp: 14, wind: 5, code: 0 }, 22).type).toBe("night");
-    expect(describeWeather({ temp: 14, wind: 5, code: 0 }, 5).type).toBe("night");
+  test("rafales, froid, puis nuit", () => {
+    const vent = describeWeather(meteo(["Rafales à 62 km/h"], 15, 62), NOON);
+    expect(vent).toMatchObject({ type: "wind", message: "Rafales à 62 km/h. Prudence sur deux-roues." });
+    expect(describeWeather(meteo([], 1), NOON).message).toContain("1 °C");
+    expect(describeWeather(meteo([], null), NOON).type).toBe("clear"); // température inconnue : pas de « froid »
+    expect(describeWeather(meteo([], 14), 22).type).toBe("night");
+    expect(describeWeather(meteo([], 14), 5).type).toBe("night");
   });
 
   test("la météo est redemandée après 15 minutes, ou si elle n'existe pas", () => {

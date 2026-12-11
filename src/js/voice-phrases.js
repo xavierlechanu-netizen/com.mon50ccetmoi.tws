@@ -111,13 +111,9 @@ export const PHRASES = {
   "Alerte de détresse envoyée à la communauté.": { en: "Distress alert sent to the community.", es: "Alerta de socorro enviada a la comunidad." },
   "Rythme cardiaque élevé détecté. Respirez calmement pour votre sécurité.": { en: "High heart rate detected. Breathe calmly for your safety.", es: "Frecuencia cardíaca alta detectada. Respire con calma por su seguridad." },
   "Mode furtif activé. Concentration maximale.": { en: "Stealth mode on. Full focus.", es: "Modo sigiloso activado. Máxima concentración." },
-  "Vigilance rouge détectée. Vous roulez depuis 45 minutes supplémentaires. Nexus Atlas vous demande d'effectuer une pause immédiate et de vous hydrater abondamment !": { en: "Red alert. You have been riding for another 45 minutes. Nexus Atlas asks you to take a break now and drink plenty of water!", es: "Alerta roja. Lleva 45 minutos más conduciendo. ¡Nexus Atlas le pide que haga una pausa ahora mismo y beba mucha agua!" },
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
 
   // --- Antivol, parking, sentinelle ---
-  "Mode Sentinelle activé. Périmètre sécurisé. Je surveille l'accéléromètre.": { en: "Sentinel mode on. Perimeter secured. I am monitoring the accelerometer.", es: "Modo centinela activado. Perímetro asegurado. Vigilo el acelerómetro." },
-  "Mode Sentinelle désactivé.": { en: "Sentinel mode off.", es: "Modo centinela desactivado." },
-  "ALERTE : Mouvement suspect détecté. Enregistrement Sentinel activé.": { en: "ALERT: suspicious movement detected. Sentinel recording started.", es: "ALERTA: movimiento sospechoso detectado. Grabación centinela activada." },
   "Mode parking activé. Votre scooter est sous surveillance.": { en: "Parking mode on. Your scooter is being watched.", es: "Modo aparcamiento activado. Su scooter está vigilado." },
   "Mode parking désactivé.": { en: "Parking mode off.", es: "Modo aparcamiento desactivado." },
   "Alerte ! Mouvement suspect détecté sur votre scooter !": { en: "Alert! Suspicious movement detected on your scooter!", es: "¡Alerta! ¡Movimiento sospechoso detectado en su scooter!" },
@@ -137,14 +133,13 @@ export const PHRASES = {
   "Animal signalé sur la chaussée, ralentissez.": { en: "Animal reported on the road, slow down.", es: "Animal señalado en la calzada, reduzca la velocidad." },
   "Route inondée signalée. Évitez cette zone.": { en: "Flooded road reported. Avoid this area.", es: "Carretera inundada señalada. Evite esta zona." },
   "Alerte de sécurité absolue. Vigilance Rouge Météo France en cours.": { en: "Maximum safety alert. Météo-France red warning in force.", es: "Alerta de seguridad máxima. Alerta roja de Météo-France en curso." },
-  "VIGILANCE ROUGE DÉTECTÉE : Conditions météorologiques extrêmes.": { en: "RED ALERT: extreme weather conditions.", es: "ALERTA ROJA: condiciones meteorológicas extremas." },
   "Alerte météo. Pluie détectée sur votre itinéraire. Adhérence réduite, ralentissez.": { en: "Weather alert. Rain on your route. Reduced grip, slow down.", es: "Alerta meteorológica. Lluvia en su ruta. Menos adherencia, reduzca la velocidad." },
   "Alerte météo. Fortes rafales de vent. Maintenez fermement votre guidon.": { en: "Weather alert. Strong gusts of wind. Hold your handlebars firmly.", es: "Alerta meteorológica. Fuertes ráfagas de viento. Sujete bien el manillar." },
   "Alerte critique. Température proche de zéro. Risque extrême de verglas.": { en: "Critical alert. Temperature close to zero. Extreme risk of black ice.", es: "Alerta crítica. Temperatura cercana a cero. Riesgo extremo de hielo." },
   "Orage en cours sur votre secteur. Évitez de rouler si possible.": { en: "Thunderstorm in your area. Avoid riding if you can.", es: "Tormenta en su zona. Evite circular si es posible." },
-  "Neige ou pluie verglaçante en cours. Route glissante : roulez très doucement.": { en: "Snow or freezing rain. Slippery road: ride very slowly.", es: "Nieve o lluvia helada. Carretera resbaladiza: circule muy despacio." },
+  "Neige, grêle ou verglas sur votre secteur. Route glissante : roulez très doucement.": { en: "Snow, hail or black ice in your area. Slippery road: ride very slowly.", es: "Nieve, granizo o hielo en su zona. Carretera resbaladiza: circule muy despacio." },
   "Pluie en cours. Chaussée glissante : augmentez vos distances de sécurité.": { en: "It is raining. Slippery road: increase your following distance.", es: "Está lloviendo. Calzada resbaladiza: aumente la distancia de seguridad." },
-  "Brouillard en cours. Allumez vos feux et réduisez votre vitesse.": { en: "Fog. Turn on your lights and slow down.", es: "Niebla. Encienda las luces y reduzca la velocidad." },
+  "Visibilité réduite (moins de 1 km). Allumez vos feux et réduisez votre vitesse.": { en: "Reduced visibility (under 1 km). Turn on your lights and slow down.", es: "Visibilidad reducida (menos de 1 km). Encienda las luces y reduzca la velocidad." },
   "Trajet de nuit : vérifiez vos feux et portez un équipement visible.": { en: "Riding at night: check your lights and wear visible gear.", es: "Trayecto nocturno: compruebe las luces y lleve ropa visible." },
   "Pas de pluie actuellement sur votre secteur. Bonne route !": { en: "No rain in your area right now. Ride safe!", es: "Ahora mismo no llueve en su zona. ¡Buen viaje!" },
 
@@ -308,7 +303,7 @@ export const PATTERNS = [
   { re: /^Il vous reste (.+), soit environ (\d+) minutes?\.$/, en: "$1 to go, about $2 minutes.", es: "Le quedan $1, unos $2 minutos." },
   { re: /^Il vous reste (.+), soit environ (\d+) heures\.$/, en: "$1 to go, about $2 hours.", es: "Le quedan $1, unas $2 horas." },
   // Conseils météo à valeur variable (weather-advice.js)
-  { re: /^Vent fort \((.+) km\/h\)\. Attention aux rafales sur deux-roues\.$/, en: "Strong wind ($1 km/h). Watch out for gusts on two wheels.", es: "Viento fuerte ($1 km/h). Cuidado con las ráfagas en dos ruedas." },
+  { re: /^Rafales à (.+) km\/h\. Prudence sur deux-roues\.$/, en: "Gusts up to $1 km/h. Take care on two wheels.", es: "Ráfagas de $1 km/h. Precaución en dos ruedas." },
   { re: /^Il fait (.+) °C : risque de verglas par endroits\. Gants recommandés\.$/, en: "It is $1 °C: risk of black ice in places. Gloves recommended.", es: "Hace $1 °C: riesgo de hielo en algunos tramos. Se recomiendan guantes." },
 ];
 

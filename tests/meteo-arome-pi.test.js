@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Météo du trajet (alerte Safe Ride) : Météo-France AROME PI, via le serveur souverain
+ * Météo du trajet (alerte Safe Ride) et bandeau météo : Météo-France AROME PI, via le serveur souverain
  * (sovereign-core/server/meteo-arome-pi.js, route GET /api/v1/meteo/point).
  * Jeux d'essai : vrais fichiers renvoyés par Météo-France le 11/12/2026 autour de Firminy
  * (calcul de 09 h TU, échéance 10 h TU).
@@ -21,14 +21,16 @@ function reponse(status, buf = Buffer.alloc(0)) {
 }
 
 /** Faux Météo-France : rend les vrais fichiers ; runsAbsents : calculs pas encore publiés (404). */
-function fauxMeteoFrance({ runsAbsents = [], status = 200 } = {}) {
+function fauxMeteoFrance({ runsAbsents = [], status = 200, sansVisibilite = false } = {}) {
     const appels = [];
     const fetchImpl = jest.fn(async (url, opts) => {
         appels.push({ url, opts });
         if (status !== 200) return reponse(status);
         if (runsAbsents.some((r) => url.includes(`___${r}`))) return reponse(404);
         if (url.includes("PRECIPITATION_TYPE")) return reponse(200, tif("type-precipitation.tif"));
-        if (url.includes("TEMPERATURE")) return reponse(200, tif("temperature-sol.tif"));
+        if (url.includes("TEMPERATURE__SPECIFIC")) return reponse(200, tif("temperature-air.tif"));
+        if (url.includes("TEMPERATURE__GROUND")) return reponse(200, tif("temperature-sol.tif"));
+        if (url.includes("VISIBILITY") && !sansVisibilite) return reponse(200, tif("visibilite.tif"));
         if (url.includes("WIND_SPEED_GUST")) return reponse(200, tif("rafales.tif"));
         return reponse(404);
     });
@@ -38,6 +40,11 @@ function fauxMeteoFrance({ runsAbsents = [], status = 200 } = {}) {
 describe("lecture des fichiers Météo-France", () => {
     test("type de précipitation : 9 points, codes de la table du fichier", () => {
         expect(lireTiff(tif("type-precipitation.tif"))).toEqual([0, 0, 0, 201, 201, 201, 201, 201, 201]);
+    });
+
+    test("température de l'air en °C et visibilité en m", () => {
+        expect(lireTiff(tif("temperature-air.tif"))[0]).toBeCloseTo(6.92, 2);
+        expect(lireTiff(tif("visibilite.tif"))[0]).toBeCloseTo(20000, -1);
     });
 
     test("température du sol en °C et rafales en m/s", () => {
@@ -66,6 +73,12 @@ describe("alertes", () => {
         expect(alertes({ types: [0], tempSol: [2], rafales: [12] }).issues).toEqual(["Rafales à 43 km/h"]);
         expect(alertes({ types: [0], tempSol: [2], rafales: [11] }).isDangerous).toBe(false); // 39,6 km/h
     });
+
+    test("visibilité de moins de 1 km (définition du brouillard par Météo-France)", () => {
+        expect(alertes({ types: [0], tempSol: [5], rafales: [3], visibilite: [20000, 950] }).issues)
+            .toEqual(["Visibilité réduite (moins de 1 km)"]);
+        expect(alertes({ types: [0], tempSol: [5], rafales: [3], visibilite: [1000] }).isDangerous).toBe(false);
+    });
 });
 
 describe("service AROME PI", () => {
@@ -74,8 +87,8 @@ describe("service AROME PI", () => {
         const svc = createAromePiService({ apiKey: "cle-test", fetchImpl, now: () => T, log: { error: jest.fn() } });
         const { body } = await svc.point(FIRMINY.lat, FIRMINY.lng);
         expect(body).toMatchObject({ isDangerous: false, issues: [], source: "Météo-France AROME PI",
-            calcul: "2026-12-11T09:00:00Z", validite: "2026-12-11T10:00:00Z" });
-        expect(appels).toHaveLength(3);
+            calcul: "2026-12-11T09:00:00Z", validite: "2026-12-11T10:00:00Z", temp: 7, rafales: 21 });
+        expect(appels).toHaveLength(5);
         for (const a of appels) {
             expect(a.opts.headers.apikey).toBe("cle-test");
             expect(a.url).not.toContain("cle-test");
@@ -83,6 +96,13 @@ describe("service AROME PI", () => {
         }
         expect(appels.find((a) => a.url.includes("WIND")).url).toContain("subset=height(10)");
         expect(appels.find((a) => a.url.includes("WIND")).url).toContain("subset=time(2026-12-11T10:00:00Z)");
+        expect(appels.find((a) => a.url.includes("TEMPERATURE__SPECIFIC")).url).toContain("subset=height(2)");
+    });
+
+    test("une donnée absente (visibilité sans échéance à +15 min) n'empêche pas les autres", async () => {
+        const { fetchImpl } = fauxMeteoFrance({ sansVisibilite: true });
+        const svc = createAromePiService({ apiKey: "k", fetchImpl, now: () => T, log: { error: jest.fn() } });
+        expect((await svc.point(45.39, 4.29)).body).toMatchObject({ isDangerous: false, temp: 7, rafales: 21 });
     });
 
     test("calcul de l'heure pas encore publié : celui d'avant, sans redemander pendant 5 min", async () => {
@@ -90,10 +110,10 @@ describe("service AROME PI", () => {
         let t = T;
         const svc = createAromePiService({ apiKey: "k", fetchImpl, now: () => t, log: { error: jest.fn() } });
         expect((await svc.point(45.39, 4.29)).body.calcul).toBe("2026-12-11T08:00:00Z");
-        expect(appels).toHaveLength(4); // 1 refus (09 h) + 3 données (08 h)
+        expect(appels).toHaveLength(6); // 1 refus (09 h) + 5 données (08 h)
         t += 60 * 1000;
         await svc.point(46.0, 5.0); // autre carré
-        expect(appels).toHaveLength(7); // pas de nouvel essai sur 09 h
+        expect(appels).toHaveLength(11); // pas de nouvel essai sur 09 h
     });
 
     test("même carré de 2 km pendant 15 min : une seule série d'appels", async () => {
@@ -103,10 +123,10 @@ describe("service AROME PI", () => {
         await Promise.all([svc.point(45.39, 4.29), svc.point(45.391, 4.291)]);
         t += 14 * 60 * 1000;
         await svc.point(45.39, 4.29);
-        expect(appels).toHaveLength(3);
+        expect(appels).toHaveLength(5);
         t += 2 * 60 * 1000;
         await svc.point(45.39, 4.29);
-        expect(appels).toHaveLength(6);
+        expect(appels).toHaveLength(10);
     });
 
     test("clé refusée : repli, et ni clé ni position dans le journal", async () => {

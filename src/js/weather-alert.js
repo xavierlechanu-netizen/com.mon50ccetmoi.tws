@@ -61,7 +61,7 @@ window.WeatherAlert = {
     // Évite de spammer les alertes (1 alerte max toutes les 15 min)
     if (now - this.lastCheckTime < 900000 && this.lastCheckTime !== 0) return;
 
-    // Météo réelle (Open-Meteo, récupérée par fetchWeather). Avant (corrigé le 7/11/2026) :
+    // Météo réelle (Météo-France AROME PI, récupérée par fetchWeather). Avant (corrigé le 7/11/2026) :
     // pluie, vent ou verglas tirés au hasard « pour la démo ». Sans météo récente : aucune alerte.
     const condition = this.conditionFromWeather(window.currentWeather);
     if (!condition) return;

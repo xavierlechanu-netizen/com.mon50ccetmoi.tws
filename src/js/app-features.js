@@ -9,51 +9,37 @@ import { chargerVigilance, texteZonesRouges } from './vigilance-meteo.js';
 // --- 7. SERVICES (Météo, Boussole, Garage) ---
 window.fetchWeather = async function (lat, lon) {
   try {
-    const res = await fetch(
-      // Position arrondie à ~1 km : la météo n'a pas besoin de plus (RGPD, minimisation)
-      `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(2)}&longitude=${Number(lon).toFixed(2)}&current_weather=true`,
-    );
+    // Météo-France AROME PI par notre serveur (clé gardée sur le serveur), depuis le 11/12/2026 ;
+    // avant : Open-Meteo. Position arrondie à ~1 km : la météo n'a pas besoin de plus (RGPD).
+    // La « vigilance rouge » calculée ici à partir d'Open-Meteo est retirée : seule celle de
+    // Météo-France (checkVigilanceRouge) est affichée.
+    const api = CONFIG.SOVEREIGN?.ACTIF && CONFIG.SOVEREIGN.API_URL;
+    if (!api) return;
+    const res = await fetch(`${String(api).replace(/\/+$/, "")}/meteo/point?lat=${Number(lat).toFixed(2)}&lng=${Number(lon).toFixed(2)}`);
     const data = await res.json();
-    const temp = Math.round(data.current_weather.temperature);
-    const code = data.current_weather.weathercode;
-    const wind = Math.round(data.current_weather.windspeed);
-
-    let alertMsg = "";
-    window.isVigilanceRouge = false; // Reset
-
-    // Conditions extrêmes (canicule, tempête, orage avec grêle). Le code 77 (« grains de neige »,
-    // phénomène faible) ne déclenche plus d'alerte rouge.
-    if (temp >= 38 || wind >= 70 || code === 99) {
-      window.isVigilanceRouge = true;
-      alertMsg =
-        "VIGILANCE ROUGE DÉTECTÉE : Conditions météorologiques extrêmes.";
-      const banner = document.getElementById("vigilance-rouge-banner");
-      const textEl = document.getElementById("vigilance-rouge-text");
-      if (banner && textEl) {
-        // eslint-disable-next-line no-restricted-syntax
-        textEl.innerHTML = `🚨 <strong>VIGILANCE ROUGE (MONDIALE) :</strong> Température ${temp}°C, Vent ${wind}km/h. Soyez extrêmement prudents !`;
-        banner.style.display = "block";
-      }
-    }
+    // Météo-France indisponible ou hors de son domaine : rien plutôt qu'une météo inventée
+    if (!res.ok || data.fallback || data.horsZone) return;
+    const temp = Number.isFinite(data.temp) ? data.temp : null;
+    const rafales = Number.isFinite(data.rafales) ? data.rafales : null;
+    const issues = Array.isArray(data.issues) ? data.issues : [];
 
     // Conseil tiré de la vraie météo (même texte que l'Assistant Trajet)
-    const advice = describeWeather({ temp, wind, code }, new Date().getHours());
-    if (!window.isVigilanceRouge && ["storm", "ice", "rain", "fog", "wind"].includes(advice.type)) {
-      alertMsg = advice.message;
-    }
+    const advice = describeWeather({ temp, rafales, issues }, new Date().getHours());
+    const alertMsg = ["storm", "ice", "rain", "fog", "wind"].includes(advice.type) ? advice.message : "";
 
     // Météo réelle partagée avec la bulle météo et l'Assistant Trajet
-    window.currentWeather = { temp, wind, code, at: Date.now() };
+    window.currentWeather = { temp, rafales, issues, at: Date.now() };
 
     const wHud = document.getElementById("weather-hud");
     if (wHud) {
       // On met à jour les cases (avant : innerHTML effaçait la case du vent)
       const tempEl = document.getElementById("weather-temp");
       const windEl = document.getElementById("weather-wind");
-      if (tempEl) tempEl.textContent = `${temp}°C`;
+      if (tempEl) tempEl.textContent = temp === null ? "--°C" : `${temp}°C`;
       if (windEl) {
-        windEl.textContent = `${wind} km/h`;
-        windEl.style.color = wind > 25 ? "#ffb703" : "#00d2ff";
+        // Rafales : AROME PI ne donne pas le vent moyen
+        windEl.textContent = rafales === null ? "-- km/h" : `rafales ${rafales} km/h`;
+        windEl.style.color = rafales > 40 ? "#ffb703" : "#00d2ff";
       }
       const iconEl = wHud.querySelector("i");
       if (iconEl) {
@@ -700,15 +686,9 @@ setInterval(() => {
     const currentPeriod = Math.floor(rideDuration / 45); // Vérifie chaque tranche de 45 min
 
     if (currentPeriod > window.wingmanAlertCount) {
-      if (window.isVigilanceRouge) {
-        speak(
-          "Vigilance rouge détectée. Vous roulez depuis 45 minutes supplémentaires. Nexus Atlas vous demande d'effectuer une pause immédiate et de vous hydrater abondamment !",
-        );
-      } else {
-        speak(
-          "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.",
-        );
-      }
+      speak(
+        "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.",
+      );
       window.wingmanAlertCount = currentPeriod;
     }
   } else {

@@ -239,7 +239,7 @@ chaque jour d'utilisation, qui n'ouvre que l'alerte SOS. Pour qu'un pilote en ai
 ## 9 bis. Météo-France : vigilance et météo du trajet
 
 Sans cette étape, le serveur fonctionne, mais l'appli n'affiche ni la vigilance Météo-France
-(bandeau « vigilance rouge ») ni l'alerte météo du trajet (pluie, neige, verglas, rafales :
+(bandeau « vigilance rouge ») ni la météo du bandeau et l'alerte du trajet (pluie, neige, verglas, rafales, visibilité :
 modèle AROME PI, route `/api/v1/meteo/point`, depuis le 11/12/2026).
 
 1. Sur <https://portail-api.meteofrance.fr>, créez un compte (gratuit), puis abonnez **la même

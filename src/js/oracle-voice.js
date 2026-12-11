@@ -293,10 +293,6 @@ class OracleVoice {
                 case "LAWYER":
                     if (window.PocketLawyer && window.PocketLawyer.toggleLawyer) window.PocketLawyer.toggleLawyer();
                     break;
-                case "LOCK":
-                    if (window.SentinelV2 && window.SentinelV2.arm) window.SentinelV2.arm();
-                    else if (window.Sentinel && window.Sentinel.arm) window.Sentinel.arm();
-                    break;
             }
             // Si l'IA a géré la commande, on s'arrête ici
             return;
@@ -466,11 +462,6 @@ class OracleVoice {
     else if (commandText.match(/(mode fantôme|ghost rider)/i)) {
         reply(["Mode furtif activé. Vous avez disparu des radars.", "Brouillage des signaux en cours. Mode Fantôme actif."]);
         if (window.GhostRider && window.GhostRider.toggleGhostMode) window.GhostRider.toggleGhostMode(true);
-    }
-    else if (commandText.match(/(verrouille|sécurité|alarme)/i)) {
-        reply("Boucliers activés. Sentinelle en ligne.");
-        if (window.SentinelV2 && window.SentinelV2.arm) window.SentinelV2.arm();
-        else if (window.Sentinel && window.Sentinel.arm) window.Sentinel.arm();
     }
     // ── Easter Eggs & Conversations ──
     else if (commandText.match(/(merci|t'es le meilleur|super)/i)) {

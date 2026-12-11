@@ -1,12 +1,14 @@
 /**
- * Météo du trajet : modèle Météo-France AROME PI (prévision immédiate), pour l'alerte Safe Ride de
- * l'appli (src/js/safe-ride.js). Remplace Open-Meteo pour cette alerte (11/12/2026).
+ * Météo Météo-France AROME PI (prévision immédiate) : alerte Safe Ride du trajet (src/js/safe-ride.js)
+ * et bandeau météo de l'appli (src/js/app-features.js). Remplace Open-Meteo (11/12/2026).
  *
  * - La clé Météo-France (METEO_FRANCE_API_KEY, abonnée à « AROME-PI ») reste sur le serveur.
- * - Trois données par point, toutes vérifiées dans les fichiers de Météo-France le 11/12/2026 :
- *   type de précipitation (table de codes écrite dans le fichier), température du sol [C],
- *   rafales à 10 m [m/s]. L'intensité de pluie n'est pas lue : son fichier ne donne pas d'unité.
- * - Réponse gardée 15 min par carré de ~2 km (au plus 3 appels à Météo-France par carré) :
+ * - Cinq données par point, unités lues dans les fichiers de Météo-France le 11/12/2026 :
+ *   type de précipitation (table de codes écrite dans le fichier ; le fichier daté de T couvre le
+ *   quart d'heure qui finit à T), température du sol [C], température de l'air à 2 m [C],
+ *   visibilité minimale sur 15 min [m], rafales à 10 m [m/s]. Pas de vent moyen ni de couverture
+ *   nuageuse totale dans AROME PI. L'intensité de pluie n'est pas lue : son fichier ne donne pas d'unité.
+ * - Réponse gardée 15 min par carré de ~2 km (au plus 5 appels à Météo-France par carré) :
  *   la clé est limitée à 50 demandes par minute.
  * - Jamais de position dans le journal (RGPD).
  *
@@ -24,6 +26,9 @@ const TIMEOUT_MS = 8000;
 const HEURE = 3600 * 1000;
 const QUART = 15 * 60 * 1000;
 const RAFALES_KMH = 40; // même seuil que l'ancienne alerte « Vents violents » (vent > 40 km/h)
+// Brouillard : visibilité au sol de moins d'un kilomètre (meteofrance.com/meteo-a-z/le-brouillard, lu le 11/12/2026).
+// La pollution peut aussi la réduire : on dit « visibilité réduite », pas « brouillard ».
+const VISIBILITE_M = 1000;
 
 // Table écrite dans le fichier PRECIPITATION_TYPE_15_MIN (GRIB_COMMENT) ; 13 et plus : réservés, ignorés
 const TYPES = {
@@ -66,7 +71,7 @@ function lireTiff(buf) {
 }
 
 /** Alertes à partir des valeurs des 9 points (le pire l'emporte). */
-function alertes({ types, tempSol, rafales }) {
+function alertes({ types, tempSol, rafales, visibilite = [] }) {
     const issues = [];
     for (const code of [...new Set(types.map(Math.round))].sort((a, b) => a - b)) {
         if (TYPES[code]) issues.push(TYPES[code]);
@@ -74,6 +79,7 @@ function alertes({ types, tempSol, rafales }) {
     if (tempSol.length && Math.min(...tempSol) <= 0) issues.push("Risque de verglas (sol gelé)");
     const rafaleMax = rafales.length ? Math.max(...rafales) * 3.6 : 0;
     if (rafaleMax > RAFALES_KMH) issues.push(`Rafales à ${Math.round(rafaleMax)} km/h`);
+    if (visibilite.length && Math.min(...visibilite) < VISIBILITE_M) issues.push("Visibilité réduite (moins de 1 km)");
     return { isDangerous: issues.length > 0, issues };
 }
 
@@ -121,12 +127,18 @@ function createAromePiService(cfg = {}) {
                 runAbsent = { run, jusqua: t + 5 * 60 * 1000 };
                 continue;
             }
-            const [tempSol, rafales] = await Promise.all([
+            // Une donnée absente (404) est ignorée : ex. la visibilité n'a pas d'échéance à +15 min
+            const [tempSol, tempAir, visibilite, rafales] = (await Promise.all([
                 couverture("TEMPERATURE__GROUND_OR_WATER_SURFACE", run, quart, lat, lng),
+                couverture("TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND", run, quart, lat, lng, "&subset=height(2)"),
+                couverture("VISIBILITY_MINI_15MIN__GROUND_OR_WATER_SURFACE", run, quart, lat, lng),
                 couverture("WIND_SPEED_GUST__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND", run, heureSuivante, lat, lng, "&subset=height(10)"),
-            ]);
+            ])).map((v) => v || []);
             return {
-                ...alertes({ types, tempSol: tempSol || [], rafales: rafales || [] }),
+                ...alertes({ types, tempSol, rafales, visibilite }),
+                // Pour le bandeau : air à 2 m (moyenne des 9 points) et plus forte rafale, ou null
+                temp: tempAir.length ? Math.round(tempAir.reduce((a, b) => a + b, 0) / tempAir.length) : null,
+                rafales: rafales.length ? Math.round(Math.max(...rafales) * 3.6) : null,
                 source: "Météo-France AROME PI",
                 calcul: isoWcs(run),
                 validite: isoWcs(quart),

@@ -34,7 +34,7 @@ const CSP_DIRECTIVES = {
     'wss://*.firebaseio.com', 'https://*.cloudfunctions.net', 'https://*.a.run.app', 'https://*.mon50ccetmoi.com',
     'https://merchant.revolut.com', 'https://cdn.revolut.com', 'https://api.piste.gouv.fr', 'https://oauth.piste.gouv.fr',
     'https://apicarto.ign.fr', 'https://data.geopf.fr', 'https://nominatim.openstreetmap.org',
-    'https://api.open-meteo.com', 'https://data.economie.gouv.fr',
+    'https://data.economie.gouv.fr',
     'https://recherche-entreprises.api.gouv.fr',
     // Connexion Google (Google Identity Services) : exigé par Google pour la fenêtre de choix du compte
     'https://accounts.google.com/gsi/'],
