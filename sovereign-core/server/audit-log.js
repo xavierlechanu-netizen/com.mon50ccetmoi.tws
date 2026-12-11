@@ -43,6 +43,8 @@ const AUDIT_ACTIONS = Object.freeze({
     ADMIN_BLACKBOX_PROVISION: "admin.blackbox_provision",
     // Console des boîtiers : changement d'état, attribution, retrait, infos (blackbox-admin.js)
     ADMIN_BLACKBOX_UPDATE: "admin.blackbox_update",
+    // Lecture de la console refusée à un compte non admin (les lectures réussies ne sont pas tracées)
+    ADMIN_BLACKBOX_READ: "admin.blackbox_read",
     FACTORY_UNIT_REGISTERED: "factory.unit_registered",
     ADMIN_AUDIT_READ: "admin.audit_read",
     // Portail assureur : chaque recherche d'un dossier par son code (réussie ou refusée)

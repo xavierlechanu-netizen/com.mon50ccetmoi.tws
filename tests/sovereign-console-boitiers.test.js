@@ -31,12 +31,35 @@ async function appAvecBoitier() {
     return { app, uid };
 }
 
+describe("Envoi de la boîte noire : trop d'envois", () => {
+    test("le 21e envoi de l'heure est refusé avec Retry-After d'une heure (pas 15 min)", async () => {
+        const app = createSovereignApp();
+        let r;
+        for (let i = 0; i < 21; i++) {
+            r = await new Promise((resolve, reject) => {
+                const headers = {};
+                const res = { statusCode: 200, setHeader(k, v) { headers[k] = v; }, end() { resolve({ status: this.statusCode, headers }); } };
+                app.handleRequest({ method: "POST", url: "/api/v1/telemetry/upload", socket: { remoteAddress: "10.0.0.8" },
+                    headers: { authorization: pilote.Authorization } }, res, Buffer.from("{}")).catch(reject);
+            });
+        }
+        expect(r.status).toBe(429);
+        expect(r.headers["Retry-After"]).toBe("3600");
+    });
+});
+
 describe("Console des boîtiers (serveur)", () => {
     test("réservée aux administrateurs", async () => {
         const { app } = await appAvecBoitier();
         expect((await call(app, "GET", U, null, pilote)).status).toBe(403);
         expect((await call(app, "GET", U)).status).toBe(403);
         expect((await call(app, "POST", `${U}/BB50V1-A01/assign`, { email: "client@test.fr" }, pilote)).status).toBe(403);
+        // Les tentatives d'un compte connecté non admin sont tracées (pas celles sans connexion)
+        const refus = (await app.store.listAudit({ limit: 50 })).filter((e) => e.outcome === "denied");
+        expect(refus.map((e) => [e.action, e.actorUid, e.targetId, e.details.op])).toEqual([
+            ["admin.blackbox_read", "u1", null, "list"],
+            ["admin.blackbox_update", "u1", "BB50V1-A01", "assign"],
+        ]);
     });
 
     test("attribuer par email, activer, retirer : chaque étape dans l'historique", async () => {

@@ -621,7 +621,7 @@ function createSovereignApp(options = {}) {
                 ecdsaSignature
             } = body;
 
-            if (isRateLimited(authUser.uid, uploadLimit)) return rejectTooManyAttempts(res);
+            if (isRateLimited(authUser.uid, uploadLimit)) return rejectTooManyAttempts(res, uploadLimit);
 
             // Un jeton encore valide d'un compte anonymisé (RGPD) ne doit plus rien déposer
             if (!(await store.findUserById(authUser.uid))) {
@@ -858,6 +858,8 @@ function createSovereignApp(options = {}) {
                     if (!(e instanceof VerificationError)) throw e;
                     return send(e.code === "DIRECTORY_DOWN" ? 503 : e.code === "NOT_INSURANCE" ? 403 : 400, { error: e.message });
                 }
+                // shortcut: prouve que le SIREN a une activité autorisée (ALLOWED_NAF), pas que ce compte y travaille ;
+                // à vérifier (email du domaine de l'entreprise, contrat signé) avant d'ouvrir la vente des rapports.
                 await store.saveInsurerProfile(authUser.uid, { ...company, billingEmail: email });
                 return send(200, { name: company.name, siren: company.siren, naf: company.naf, nafLabel: company.nafLabel,
                     address: company.address, vatNumber: company.vatNumber });
@@ -885,6 +887,12 @@ function createSovereignApp(options = {}) {
         if (unitAdminMatch && (req.method === "GET" || unitAdminMatch[1])) {
             const authUser = extractBearerUser(req);
             if (!authUser || authUser.role !== "admin") {
+                // Un compte connecté qui tente la console sans être admin laisse une trace (audit 11/12/2026)
+                if (authUser) {
+                    await audit({ action: req.method === "GET" ? AUDIT_ACTIONS.ADMIN_BLACKBOX_READ : AUDIT_ACTIONS.ADMIN_BLACKBOX_UPDATE,
+                        outcome: "denied", actorUid: authUser.uid, actorRole: authUser.role,
+                        targetType: "blackbox_unit", targetId: unitAdminMatch[1] || null, details: { op: unitAdminMatch[2] || "list" } });
+                }
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Réservé aux administrateurs." }));
                 return;

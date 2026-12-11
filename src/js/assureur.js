@@ -14,7 +14,7 @@ import { normalizeCaseCode } from "./insurer-reports.js";
 const $ = (id) => document.getElementById(id);
 
 const state = {
-  company: null, // { name, siren } une fois l'entreprise vérifiée
+  company: null, // { name, siren } une fois le SIREN trouvé dans l'annuaire
 };
 
 function show(id, visible) {
@@ -117,7 +117,7 @@ async function registerCompany() {
   try {
     const res = await authFetch("registerInsurerProfile", { method: "POST", body: { siren, billingEmail } });
     state.company = res;
-    setStatus("company-status", `Entreprise vérifiée : ${res.name}.`, "success");
+    setStatus("company-status", `Entreprise trouvée dans l'annuaire officiel : ${res.name} (${res.nafLabel}).`, "success");
     renderCompany();
   } catch (err) {
     setStatus("company-status", err?.message || "Vérification de l'entreprise impossible.", "error");
