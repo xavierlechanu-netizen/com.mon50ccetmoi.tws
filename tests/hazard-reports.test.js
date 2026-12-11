@@ -4,23 +4,22 @@
  */
 const fs = require("fs");
 const path = require("path");
-const geofire = require("geofire-common");
 
 const JS = path.resolve(__dirname, "../src/js");
 const read = (f) => fs.readFileSync(path.join(JS, f), "utf8");
 
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici
-// dangersAutour : null = points sur Firebase (lecture Firestore), sinon la liste du serveur
-function loadModule({ db = null, store = {}, dangersAutour = async () => null } = {}) {
+// dangersAutour : la liste du serveur souverain, null ou undefined s'il ne répond pas
+function loadModule({ store = {}, dangersAutour = async () => null } = {}) {
   const geo = read("geo-math.js").replace(/^export (const|function) /gm, "$1 ");
   const code = read("hazard-reports.js").replace(/^import .*$/gm, "").replace(/^export (const|function|async function) /gm, "$1 ");
   const secureGetItem = (k) => store[k] ?? null;
   const secureSetItem = (k, v) => { store[k] = v; };
   return new Function(
-    "db", "secureGetItem", "secureSetItem", "registerAction", "geofire", "dangersAutour",
+    "secureGetItem", "secureSetItem", "registerAction", "dangersAutour",
     `${geo}\n${code}\nreturn { HAZARD_SEARCH_RADIUS_M, hazardLabel, hazardColor, hazardPosition, isHazardExpired,
       selectNearbyHazards, hazardInfoContent, toggleHazardMenu, saveHazard, loadHazards };`,
-  )(db, secureGetItem, secureSetItem, () => {}, geofire, dangersAutour);
+  )(secureGetItem, secureSetItem, () => {}, dangersAutour);
 }
 
 const LILLE = { lat: 50.6292, lng: 3.0573 };
@@ -66,7 +65,7 @@ describe("Fonctions pures", () => {
   test("sélection autour du centre de la carte", () => {
     const records = [
       { id: "a", type: "trou", lat: north(500), lon: LILLE.lng },
-      { id: "a", type: "trou", lat: north(500), lon: LILLE.lng }, // même document, deux zones geohash
+      { id: "a", type: "trou", lat: north(500), lon: LILLE.lng }, // même danger reçu deux fois
       { id: "b", type: "Police", pos: { lat: north(1000), lng: LILLE.lng } },
       { id: "c", type: "trou", lat: north(30000), lon: LILLE.lng }, // à 30 km
       { id: "d", type: "animal", date: minutesAgo(45), lat: north(100), lon: LILLE.lng }, // expiré
@@ -110,7 +109,7 @@ describe("saveHazard", () => {
     const saved = JSON.parse(store.hazards);
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ type: "Police", lat: LILLE.lat, lon: LILLE.lng, author: "pilote59" });
-    expect(saved[0].geohash).toBe(geofire.geohashForLocation([LILLE.lat, LILLE.lng]));
+    expect(saved[0]).not.toHaveProperty("geohash"); // Firebase retiré le 11/12/2026 : plus d'index geohash
     expect(window.publishHazardCloud).toHaveBeenCalledWith(saved[0]);
     expect(window.alert).toHaveBeenCalledWith("Signalement « Police » enregistré. Merci à vous.");
   });
@@ -148,7 +147,7 @@ describe("saveHazard", () => {
 });
 
 describe("loadHazards : affichage sur la carte", () => {
-  function setupMap(docsByRange) {
+  function setupMap() {
     const markers = [];
     window.googleLibraries = {
       AdvancedMarkerElement: jest.fn(function (opts) {
@@ -160,35 +159,26 @@ describe("loadHazards : affichage sur la carte", () => {
     };
     global.google = { maps: { InfoWindow: jest.fn(function (o) { this.content = o.content; this.open = jest.fn(); }) } };
     window.map = { getCenter: () => ({ lat: LILLE.lat, lng: LILLE.lng }) };
-    let call = 0;
-    const db = {
-      collection: (name) => {
-        expect(name).toBe("hazards");
-        const q = { orderBy: () => q, startAt: () => q, endAt: () => q,
-          get: async () => ({ docs: (docsByRange[call++] || []).map(({ id, ...data }) => ({ id, data: () => data })) }) };
-        return q;
-      },
-    };
-    return { markers, db };
+    return { markers };
   }
 
   afterEach(() => { delete global.google; });
 
-  test("points sur le VPS : la carte montre les dangers du serveur, sans lire Firestore", async () => {
-    const { markers } = setupMap([]);
+  test("la carte montre les dangers du serveur", async () => {
+    const { markers } = setupMap();
     window.hazardMarkers = [];
     const dangersAutour = jest.fn(async () => [{ id: "s1", type: "animal", lat: north(300), lng: LILLE.lng, lon: LILLE.lng, date: new Date().toISOString() }]);
-    const H = loadModule({ db: { collection: () => { throw new Error("Firestore lu"); } }, dangersAutour });
+    const H = loadModule({ dangersAutour });
     await H.loadHazards();
     expect(dangersAutour).toHaveBeenCalledWith(LILLE.lat, LILLE.lng, 25);
     expect(markers.map((m) => m.opts.position)).toEqual([{ lat: north(300), lng: LILLE.lng }]);
   });
 
-  test("points sur le VPS, serveur muet (hors réseau, sans session) : les marqueurs restent, Firestore n'est pas lu", async () => {
-    setupMap([]);
+  test("serveur muet (hors réseau, sans session) : les marqueurs restent", async () => {
+    setupMap();
     const old = { setMap: jest.fn() };
     window.hazardMarkers = [old];
-    const H = loadModule({ db: { collection: () => { throw new Error("Firestore lu"); } }, dangersAutour: async () => undefined });
+    const H = loadModule({ dangersAutour: async () => undefined });
     await H.loadHazards();
     expect(old.setMap).not.toHaveBeenCalled();
     expect(window.hazardMarkers).toEqual([old]);
@@ -196,13 +186,11 @@ describe("loadHazards : affichage sur la carte", () => {
 
   test("un marqueur par danger, y compris au format {pos}, sans doublon", async () => {
     const shared = { id: "a", type: "trou", lat: north(200), lon: LILLE.lng };
-    const { markers, db } = setupMap([
-      [shared, { id: "b", type: "Police", pos: { lat: north(800), lng: LILLE.lng } }],
-      [shared],
-    ]);
+    const { markers } = setupMap();
+    const dangersAutour = async () => [shared, { id: "b", type: "Police", pos: { lat: north(800), lng: LILLE.lng } }, shared];
     const old = { setMap: jest.fn() };
     window.hazardMarkers = [old];
-    const H = loadModule({ db });
+    const H = loadModule({ dangersAutour });
     await H.loadHazards();
     expect(old.setMap).toHaveBeenCalledWith(null);
     expect(markers.map((m) => m.opts.position)).toEqual([
@@ -213,16 +201,13 @@ describe("loadHazards : affichage sur la carte", () => {
     expect(markers[1].opts.content.style.backgroundColor).toBe("rgb(0, 210, 255)");
   });
 
-  test("lecture impossible : les marqueurs existants restent affichés", async () => {
-    const { db } = setupMap([]);
-    db.collection = () => { const q = { orderBy: () => q, startAt: () => q, endAt: () => q, get: async () => { throw new Error("hors ligne"); } }; return q; };
+  test("lecture impossible (null) : les marqueurs existants restent affichés", async () => {
+    setupMap();
     const old = { setMap: jest.fn() };
     window.hazardMarkers = [old];
-    jest.spyOn(console, "error").mockImplementation(() => {});
-    await loadModule({ db }).loadHazards();
+    await loadModule({ dangersAutour: async () => null }).loadHazards();
     expect(old.setMap).not.toHaveBeenCalled();
     expect(window.hazardMarkers).toEqual([old]);
-    console.error.mockRestore();
   });
 });
 

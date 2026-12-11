@@ -47,10 +47,9 @@ export function installServiceGuard({ win, firebaseNs, actif }) {
 }
 
 /**
- * Collections Firestore en pause (24/11/2026) : les fonctions dont les collections sont vides
- * (équipes, territoires, troc, roadbooks, parrainage, carnet d'entretien…) passent en
- * « Bientôt disponible » au lieu d'être portées sur le serveur souverain. Liste : CONFIG
- * (config.js). Pour ces collections, aucune requête ne part vers Firestore :
+ * Firebase retiré du site (11/12/2026). La base Firestore est fermée depuis le 24/11/2026 (tout
+ * refusé) : les fonctions qui la lisaient encore passent en « Bientôt disponible » jusqu'à ce
+ * qu'elles soient installées sur le serveur souverain. Aucune requête ne part vers Google :
  * les lectures rendent « rien », les écritures échouent avec le message ci-dessous.
  */
 export const MESSAGE_BIENTOT_DISPONIBLE =
@@ -84,22 +83,51 @@ function referenceEnPause() {
 }
 
 /**
- * Met en pause des collections (et sous-collections, par leur nom) pour tout le SDK Firestore compat.
- * @param {object} firestoreNs  firebase.firestore (les classes Firestore et DocumentReference)
- * @param {string[]} collections
+ * Remplace le SDK Firebase (compat) par des objets locaux de même forme, pour le code qui
+ * l'appelle encore : base sans données, aucune session, fonctions serveur arrêtées.
+ * @returns {{ firebase: object, db: object, auth: object }}
  */
-export function installFirestorePause(firestoreNs, collections) {
-  const enPause = new Set(collections || []);
-  if (!firestoreNs || !enPause.size) return false;
-  const filtrer = (proto, methode) => {
-    if (!proto || typeof proto[methode] !== "function") return;
-    const origine = proto[methode];
-    proto[methode] = function (chemin, ...reste) {
-      return enPause.has(String(chemin).split("/")[0]) ? referenceEnPause() : origine.call(this, chemin, ...reste);
-    };
+export function createFirebaseRetire() {
+  const refus = (message) => () => Promise.reject(new ServiceIndisponibleError(message));
+  const db = {
+    collection: () => referenceEnPause(),
+    collectionGroup: () => referenceEnPause(),
+    doc: () => referenceEnPause(),
+    batch() {
+      const lot = { set: () => lot, update: () => lot, delete: () => lot, commit: refus(MESSAGE_BIENTOT_DISPONIBLE) };
+      return lot;
+    },
+    runTransaction: refus(MESSAGE_BIENTOT_DISPONIBLE),
   };
-  filtrer(firestoreNs.Firestore && firestoreNs.Firestore.prototype, "collection");
-  filtrer(firestoreNs.Firestore && firestoreNs.Firestore.prototype, "collectionGroup");
-  filtrer(firestoreNs.DocumentReference && firestoreNs.DocumentReference.prototype, "collection");
-  return true;
+  const auth = {
+    currentUser: null,
+    onAuthStateChanged(suite) {
+      const rappel = typeof suite === "function" ? suite : suite && suite.next;
+      if (typeof rappel === "function") Promise.resolve().then(() => rappel(null));
+      return () => {};
+    },
+    signOut: () => Promise.resolve(),
+    signInWithEmailAndPassword: refus(MESSAGE_SERVICE_INDISPONIBLE),
+    createUserWithEmailAndPassword: refus(MESSAGE_SERVICE_INDISPONIBLE),
+    signInWithCustomToken: refus(MESSAGE_SERVICE_INDISPONIBLE),
+    useEmulator() {},
+  };
+  const functions = () => ({ httpsCallable: () => refus(MESSAGE_SERVICE_INDISPONIBLE), useEmulator() {} });
+  const horodatage = (ms) => ({ seconds: Math.floor(ms / 1000), nanoseconds: 0, toMillis: () => ms, toDate: () => new Date(ms) });
+  // Valeurs spéciales des écritures : elles n'arrivent jamais nulle part (toute écriture est refusée)
+  const valeurSpeciale = (type) => () => ({ _valeurFirestoreRetiree: type });
+  const firestore = Object.assign(() => db, {
+    FieldValue: { serverTimestamp: valeurSpeciale("serverTimestamp"), increment: valeurSpeciale("increment"),
+      delete: valeurSpeciale("delete"), arrayUnion: valeurSpeciale("arrayUnion"), arrayRemove: valeurSpeciale("arrayRemove") },
+    Timestamp: { now: () => horodatage(Date.now()), fromMillis: horodatage, fromDate: (d) => horodatage(d.getTime()) },
+  });
+  const firebase = {
+    apps: [],
+    initializeApp() {},
+    app: () => ({ functions }),
+    auth: () => auth,
+    firestore,
+    functions,
+  };
+  return { firebase, db, auth };
 }

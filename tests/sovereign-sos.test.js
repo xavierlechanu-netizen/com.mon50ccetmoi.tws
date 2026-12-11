@@ -264,6 +264,25 @@ describe("Route POST /api/v1/sos", () => {
             expect(sms.calls).toHaveLength(2);
         });
 
+        test("erreur d'OVHcloud qui cite le numéro : le journal ne le garde pas", async () => {
+            const logs = jest.spyOn(console, "error").mockImplementation(() => {});
+            const app = createSovereignApp({ users: [{ uid: "p", createdAt: "2026-01-01T00:00:00Z" }],
+                smsClient: fakeSms(new Error("Invalid receiver +33612345671 (06 12 34 56 71)")) });
+            expect((await invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts: ["0612345671"] }, auth("p"))).status).toBe(502);
+            const ecrit = logs.mock.calls.flat().join(" ");
+            logs.mockRestore();
+            expect(ecrit).toMatch(/Envoi impossible/);
+            expect(ecrit).not.toMatch(/612345671|12 34 56 71/);
+        });
+
+        test("les numéros alertés sont oubliés 24 h après (politique de confidentialité : 25 h au plus)", async () => {
+            const app = createSovereignApp({ users: [{ uid: "p", createdAt: "2026-01-01T00:00:00Z" }], smsClient: fakeSms() });
+            expect((await invoke(app, "POST", "/api/v1/sos", { ...LILLE, contacts: ["0612345671", "0612345672"] }, auth("p"))).status).toBe(200);
+            expect(app.purgeSosMemory(now)).toBe(2);
+            expect(app.purgeSosMemory(now + 24 * 3600 * 1000 - 1)).toBe(2);
+            expect(app.purgeSosMemory(now + 24 * 3600 * 1000)).toBe(0);
+        });
+
         // Attaque simulée du 05/12/2026 : des comptes de plus de 24 h vidaient tout le budget
         test("le dernier tiers du budget reste à la première alerte du jour des comptes de plus de 7 jours", async () => {
             const sms = fakeSms();

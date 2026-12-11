@@ -2,14 +2,8 @@
  * CONFIGURATION GLOBALE - mon50ccetmoi
  * Centralisation des clés et configurations sensibles.
  */
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
-import 'firebase/compat/firestore';
-// Indispensable : sans ce module, firebase.functions n'existe pas et TOUS les appels serveur
-// (points, achat de rapports, envoi de la boîte noire, profil assureur) étaient ignorés en silence.
-import 'firebase/compat/functions';
 import localforage from 'localforage';
-import { installServiceGuard, installFirestorePause } from './service-guard.js';
+import { installServiceGuard, createFirebaseRetire } from './service-guard.js';
 import { showCookieBanner } from './cookie-consent.js';
 
 export const CONFIG = {
@@ -52,54 +46,17 @@ export const CONFIG = {
     points: "SOVEREIGN",
   },
   // Pont Firebase (session Firebase ouverte en plus de la session souveraine) : coupé le 24/11/2026,
-  // plus rien d'utile ne lit Firestore. Pour le rallumer le temps d'un essai : VITE_PONT_FIREBASE=1.
+  // plus rien d'utile ne lit Firestore. Sans effet depuis le retrait de Firebase (11/12/2026) : même
+  // avec VITE_PONT_FIREBASE=1, la connexion Firebase répond « indisponible » (service-guard.js).
   PONT_FIREBASE: import.meta.env?.VITE_PONT_FIREBASE === "1",
-  // Collections Firestore vides (comptage du 23/11/2026) : leurs fonctions sont « Bientôt
-  // disponible », plus aucune lecture ni écriture (service-guard.js). Pour en rallumer une :
-  // la retirer d'ici… ou mieux, la porter sur le serveur souverain.
-  COLLECTIONS_EN_PAUSE: [
-    // Équipes, territoires et leur messagerie
-    "crews", "territory_sectors", "crew_chats",
-    // Troc, échanges entre membres, Marketplace
-    "exchange_listings", "exchange_messages", "garage_trades", "marketplace",
-    // Roadbooks, butin, parrainage, statistiques de jeu, classement Firestore (le VPS le tient)
-    "roadbooks", "community_roadbooks", "loot_drops", "referral_rewards", "gamification_stats", "leaderboard",
-    // Carnet d'entretien et garages partenaires
-    "maintenance_logs", "garage_registrations", "garage_evaluations", "stats",
-    // Radar social, Pit Stops partagés, sessions OBD, stations signalées
-    "social_radar", "pit_stops", "obd_sessions", "blacklist_stations",
-    // Trajets et semaines du tableau de bord (sous-collections de users)
-    "trips", "weekly_stats",
-    // Signalements assureurs, ventes de boîtiers (aucune vente ouverte)
-    "insurer_reports",
-    "payment_confirmations", "blackbox_sales",
-    // Inscriptions bêta
-    "beta_testers",
-  ],
-
-  // Auth Configuration
-  AUTH: {
-    GOOGLE_CLIENT_ID:
-      "618915667828-ebv4uc1ehq7mhks9l1qajrtg7k833jab.apps.googleusercontent.com",
-  },
 
   // App Versioning
   VERSION: "50.1.8-GOLD",
 
-  // Firebase Cloud Database (Firestore)
-  FIREBASE: {
-    apiKey: "AIzaSyBufZ5hmzEoDoOZ9YofpHvL3HJDbuEOc7I",
-    authDomain: "mon50ccetmoi.firebaseapp.com",
-    projectId: "mon50ccetmoi",
-    storageBucket: "mon50ccetmoi.firebasestorage.app",
-    messagingSenderId: "618915667828",
-    appId: "1:618915667828:web:8508e0362e4edd0a0dd621"
-  },
-
   // ─────────────────────────────────────────────────────
   // REVOLUT BUSINESS — Paiements Merchant
   // Clé publique Merchant (pk_...) — sans danger côté client
-  // La clé secrète (sk_...) ne va JAMAIS ici — Firebase Functions uniquement
+  // La clé secrète (sk_...) ne va JAMAIS ici — serveur souverain uniquement (REVOLUT_SECRET_KEY)
   // ─────────────────────────────────────────────────────
   REVOLUT: {
     PUBLIC_KEY: "pk_kkwSOEhfQdseB6OVcsYEIpdAwxNxY0JvSUtgtQlLuNlFpNED", // Clé Merchant publique
@@ -112,22 +69,17 @@ export const CONFIG = {
   },
 };
 
-// Initialize Firebase once
-if (!firebase.apps.length) {
-    firebase.initializeApp(CONFIG.FIREBASE);
-    // App Check (reCAPTCHA de Google) retiré le 19/11/2026 : il n'a jamais été activé (aucune clé).
-}
+// Firebase retiré du site le 11/12/2026 (base fermée depuis le 24/11/2026) : objets locaux de même
+// forme pour le code qui l'appelle encore, aucune requête vers Google (service-guard.js).
+const { firebase, db, auth } = createFirebaseRetire();
 // Fonctions serveur Firebase à l'arrêt : échec immédiat avec un message clair (service-guard.js)
 installServiceGuard({
   win: typeof window !== 'undefined' ? window : null,
   firebaseNs: firebase,
   actif: CONFIG.SERVICES_SERVEUR_ACTIFS,
 });
-installFirestorePause(firebase.firestore, CONFIG.COLLECTIONS_EN_PAUSE);
 
-export const db = firebase.firestore();
-export const auth = firebase.auth();
-export { firebase };
+export { firebase, db, auth };
 
 if (typeof window !== 'undefined') {
   window.firebase = firebase;

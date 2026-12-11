@@ -32,8 +32,6 @@
     "vite": "^8.4.1"
   },
   "dependencies": {
-    "firebase": "^12.19.0",
-    "geofire-common": "^6.0.0",
     "leaflet": "^1.9.4",
     "localforage": "^1.10.0",
     "protomaps-leaflet": "^5.1.0"
@@ -47,6 +45,8 @@
   },
   "jest": {
     "testEnvironment": "jsdom",
-    "roots": ["<rootDir>/tests"]
+    "roots": [
+      "<rootDir>/tests"
+    ]
   }
 }

@@ -48,7 +48,7 @@ import { goldOnly } from './gold-gate.js';
   ];
 
   /**
-   * Fonction en pause (collections vides, CONFIG.COLLECTIONS_EN_PAUSE) : bouton grisé qui annonce
+   * Fonction en pause (pas encore sur le serveur souverain) : bouton grisé qui annonce
    * « Bientôt disponible » au lieu d'ouvrir la fonction.
    */
   // Freemium : gratuits pour toujours, la sécurité et le compte. Tout le reste demande GOLD (gold-gate.js).

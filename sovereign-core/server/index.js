@@ -226,8 +226,22 @@ function createSovereignApp(options = {}) {
     const state = { sms: options.smsState || null };
     // Numéros alertés par pilote sur 24 h : uid → Map(numéro → date), pour qu'un compte ne vise pas n'importe qui
     const sosNumbers = new Map();
-    // SMS envoyés par le serveur sur 24 h glissantes : [{ t, n, isNew }]
+    // SMS envoyés par le serveur sur 24 h glissantes : [{ t, n, isNew, numbers }]
     let sosSmsLog = [];
+    /** Oublie les numéros et alertes de plus de 24 h (privacy.html : « 25 heures au plus », appelé chaque heure). */
+    function purgeSosMemory(now = Date.now()) {
+        sosSmsLog = sosSmsLog.filter((e) => now - e.t < SOS_DAY_MS);
+        for (const [uid, nums] of sosNumbers) {
+            for (const [n, t] of nums) if (now - t >= SOS_DAY_MS) nums.delete(n);
+            if (!nums.size) sosNumbers.delete(uid);
+        }
+        for (const [uid, hits] of sosHits) {
+            const kept = hits.filter((t) => now - t < SOS_DAY_MS);
+            if (kept.length) sosHits.set(uid, kept); else sosHits.delete(uid);
+        }
+        // Numéros encore gardés (tests) : ceux du journal des SMS et ceux rattachés à un pilote
+        return new Set([...sosSmsLog.flatMap((e) => e.numbers), ...[...sosNumbers.values()].flatMap((m) => [...m.keys()])]).size;
+    }
     const sosDailySmsBudget = options.sosDailySmsBudget ||
         Number(process.env.SOS_DAILY_SMS_BUDGET) || SOS_DEFAULT_DAILY_SMS_BUDGET;
     // Vigilance Météo-France : clé METEO_FRANCE_API_KEY facultative (sans elle, la route répond « fallback »)
@@ -1255,7 +1269,8 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ sent, requested: numbers.length, invalid: result.invalidReceivers.length }));
             } catch (e) {
                 uncount();
-                console.error("[SOS] Envoi impossible :", e.message);
+                // La réponse d'OVHcloud peut citer un numéro : jamais de numéro dans les journaux (privacy.html)
+                console.error("[SOS] Envoi impossible :", String(e.message).replace(/\+?\d[\d .-]{7,}\d/g, "[numéro]"));
                 res.statusCode = 502;
                 res.end(JSON.stringify({ error: "L'envoi des SMS a échoué. Appelez le 112 et prévenez vos proches.", sent: 0 }));
             }
@@ -1608,7 +1623,7 @@ function createSovereignApp(options = {}) {
                         ({ seq, at, action, outcome, actorRole, targetType, details })),
                     notes: [
                         "Les trames de la Boîte Noire scellées comme preuves sont gardées 5 ans dans un coffre inaltérable (OVHcloud, Gravelines). Une copie peut être demandée à contact@mon50ccetmoi.com.",
-                        "Les numéros des anges gardiens ne sont pas conservés par ce serveur : ils restent dans votre téléphone et ne sont transmis à OVHcloud qu'au moment d'une alerte SOS.",
+                        "Les numéros des anges gardiens restent dans votre téléphone. Lors d'une alerte SOS, ils sont transmis à OVHcloud pour l'envoi des SMS et gardés en mémoire par ce serveur 25 heures au plus, jamais en base ni sur disque, pour limiter les abus.",
                     ],
                 }, null, 2));
                 return;
@@ -1764,12 +1779,12 @@ function createSovereignApp(options = {}) {
         });
     });
 
-    return { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, handleRequest, state };
+    return { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, handleRequest, state, purgeSosMemory };
 }
 
 if (require.main === module) {
     const port = Number(process.env.PORT) || 8080;
-    const { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, state } = createSovereignApp();
+    const { server, store, wormVault, vigilance, payments, nexusBrain, nexusVerifier, state, purgeSosMemory } = createSovereignApp();
     nexusVerifier.start();
     const { main: checkSmsKeys } = require("../scripts/verifier-cles-sms");
     // Codes de sortie du script : 0 bonnes, 1 refusées, 2 non configurées, 3 OVHcloud injoignable
@@ -1777,6 +1792,7 @@ if (require.main === module) {
         .catch(() => { state.sms = "injoignable"; });
     refreshSms();
     setInterval(refreshSms, 3600 * 1000).unref();
+    setInterval(() => purgeSosMemory(), 3600 * 1000).unref();
     if (!nexusBrain.llmConfigured) {
         console.warn("[SovereignCore] NEXUS_LLM_URL absente : Nexus Atlas répond « Réessayez plus tard » au lieu de Mistral.");
     }

@@ -19,6 +19,7 @@ const SHOP_ITEMS = Object.freeze({
     VOICE_RALLYE: { label: "Voix Pilote de Rallye", price: 1000, available: false },
 });
 const SHOP_REASON = "SHOP_PURCHASE";
+const DONATION_MIN_ACCOUNT_AGE_MS = 7 * 24 * 3600 * 1000;
 
 class ShopError extends Error {
     constructor(status, message) {
@@ -56,6 +57,15 @@ function createShopService({ store }) {
             const item = Object.prototype.hasOwnProperty.call(SHOP_ITEMS, id) ? SHOP_ITEMS[id] : null;
             if (!item) throw new ShopError(404, "Article inconnu.");
             if (!item.available) throw new ShopError(400, `${item.label} : bientôt disponible.`);
+            // Le don coûte de vrais euros : un compte tout neuf (points déclarés par l'appli, faux comptes en série)
+            // ne le déclenche pas. shortcut: un faux compte gardé 7 jours y arrive encore, voir le total des dons (admin).
+            if (item.donation) {
+                const user = await store.findUserById(authUser.uid);
+                if (!user) throw new ShopError(401, "Compte introuvable. Reconnectez-vous.");
+                if (!(Date.now() - Date.parse(user.createdAt) >= DONATION_MIN_ACCOUNT_AGE_MS)) {
+                    throw new ShopError(403, `${item.label} : disponible pour les comptes de plus de 7 jours.`);
+                }
+            }
             const result = await store.applyPointsTransaction({
                 uid: authUser.uid, action: "DEDUCT", reason: SHOP_REASON, description: `Boutique : ${item.label}`,
                 amount: item.price, idempotencyKey: `shop:${id}`, metadata: { item: id },

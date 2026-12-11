@@ -15,11 +15,13 @@ const { SHOP_ITEMS } = require("../sovereign-core/server/shop");
 const RICHE = "11111111-1111-4111-8111-111111111111";
 const PAUVRE = "22222222-2222-4222-8222-222222222222";
 const ADMIN = "33333333-3333-4333-8333-333333333333";
+const NOUVEAU = "44444444-4444-4444-8444-444444444444";
 
 function setup() {
   const store = createMemoryStore({ users: [
-    { uid: RICHE, username: "Riche", braveCoins: 2000 },
-    { uid: PAUVRE, username: "Pauvre", braveCoins: 100 },
+    { uid: RICHE, username: "Riche", braveCoins: 2000, createdAt: "2026-01-01T00:00:00Z" },
+    { uid: PAUVRE, username: "Pauvre", braveCoins: 100, createdAt: "2026-01-01T00:00:00Z" },
+    { uid: NOUVEAU, username: "Nouveau", braveCoins: 2000 },
     { uid: ADMIN, username: "Admin", role: "admin" },
   ] });
   return { app: createSovereignApp({ store, smsClient: null }), store };
@@ -52,6 +54,14 @@ describe("Boutique des points", () => {
     expect((await store.findUserById(RICHE)).braveCoins).toBe(1450);
     const cat = await call(app, "GET", "/api/v1/shop", { uid: RICHE });
     expect(cat.body.items.find((i) => i.id === "THEME_PINK").owned).toBe(true);
+  });
+
+  test("thème Rose (don en euros) refusé à un compte de moins de 7 jours, même riche : rien n'est retiré", async () => {
+    const { app, store } = setup();
+    const r = await call(app, "POST", "/api/v1/shop/buy", { uid: NOUVEAU, body: { item: "THEME_PINK" } });
+    expect(r.status).toBe(403);
+    expect(r.body.error).toMatch(/7 jours/);
+    expect((await store.findUserById(NOUVEAU)).braveCoins).toBe(2000);
   });
 
   test("solde insuffisant, article inconnu ou voix pas encore disponible : rien n'est retiré", async () => {
