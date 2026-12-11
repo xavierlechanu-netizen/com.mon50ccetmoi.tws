@@ -3,7 +3,7 @@ import { pointsSouverains, messagePoints } from './points.js';
 
 /**
  * Contrat de Route — Gamification de la sécurité routière
- * Le conducteur signe un engagement mensuel. S'il le tient (validé par Nexus Atlas)
+ * Le conducteur signe un engagement mensuel (gardé sur le téléphone ; rien ne vérifie qu'il le tient)
  * → 50 points mon50cc à la première signature seulement (règle « once », functions/api/points-rules.js).
  */
 
@@ -13,40 +13,36 @@ const CONTRATS = [
     icon: "fa-helmet-safety",
     label: "Port du casque homologué CE",
     description: "Je m'engage à toujours porter mon casque attaché ET mes gants homologués CE, même pour un trajet de 2 minutes.",
-    loi: "Art. R431-1 du Code de la Route — Amende 135€ + perte de points.",
-    bvcReward: 10
+    loi: "Art. R431-1 du Code de la Route — Amende 135€ + perte de points."
   },
   {
     id: "alcool",
     icon: "fa-wine-bottle",
     label: "Tolérance zéro alcool au guidon",
     description: "Je m'engage à ne jamais conduire après avoir consommé de l'alcool. Même une bière, c'est non.",
-    loi: "Taux légal 50cc : 0,2 g/L de sang — Suspension de permis + 1500€ d'amende.",
-    bvcReward: 15
+    // Service-Public, fiche F36485, lue le 11/12/2026
+    loi: "Interdit à partir de 0,5 g/l de sang (0,2 g/l en permis probatoire). À partir de 0,8 g/l, c'est un délit."
   },
   {
     id: "angles-morts",
     icon: "fa-truck-moving",
     label: "Maîtriser les angles morts",
     description: "Je m'engage à ne JAMAIS dépasser un camion ou un bus par la droite, et à toujours rester visible.",
-    loi: "Premier facteur de décès chez les cyclomotoristes (ONISR 2024).",
-    bvcReward: 10
+    loi: "Conseil de sécurité (pas un article de loi)."
   },
   {
     id: "voies-interdites",
     icon: "fa-road-barrier",
     label: "Respecter les voies interdites",
     description: "Je m'engage à n'emprunter aucune autoroute, voie rapide ou rocade avec mon 50cc ou VSP.",
-    loi: "Art. R421-2 — Interdit sur les voies à accès réglementé. Contravention de 4ème classe.",
-    bvcReward: 10
+    loi: "Art. R421-2 — Interdit sur les voies à accès réglementé. Contravention de 4ème classe."
   },
   {
     id: "vitesse",
     icon: "fa-gauge-max",
     label: "Adapter ma vitesse aux conditions",
     description: "Je m'engage à respecter les limitations et à réduire ma vitesse par temps de pluie, vent ou brouillard.",
-    loi: "Art. R413-17 — Vitesse maximale 45 km/h pour un cyclomoteur. Adaptée aux conditions.",
-    bvcReward: 8
+    loi: "Art. R413-17 — Vitesse maximale 45 km/h pour un cyclomoteur. Adaptée aux conditions."
   }
 ];
 
