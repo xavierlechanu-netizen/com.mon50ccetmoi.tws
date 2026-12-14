@@ -21,15 +21,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "embedded-postgres": "^19.0.0-beta.20",
     "eslint": "^10.16.0",
-    "firebase-admin": "^14.5.1",
+    "firebase-admin": "^14.6.0",
     "globals": "^17.15.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.1",
     "pg": "^8.23.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
