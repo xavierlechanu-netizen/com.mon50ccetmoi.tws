@@ -46,6 +46,12 @@
   100% { transform: translateX(-100%); }
 }
 
+/* Écran ouvert (ScreenManager) : ces boutons de la carte ont une couche plus haute que certains écrans (chat Nexus) */
+body.screen-open #control-row,
+body.screen-open #search-container {
+  visibility: hidden;
+}
+
 /* --- Apple Smart Dock --- */
 #apple-smart-dock {
   scrollbar-width: none;

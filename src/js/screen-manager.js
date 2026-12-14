@@ -50,6 +50,7 @@ const ScreenManager = {
 
     // Afficher un loader
     container.classList.remove('hidden');
+    document.body.classList.add('screen-open'); // cache les boutons de la carte (app-screens.css)
     // eslint-disable-next-line no-restricted-syntax
 container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;">' +
       '<i class="fa-solid fa-circle-notch fa-spin" style="font-size:2rem;margin-right:10px;"></i> Chargement...</div>';
@@ -172,6 +173,7 @@ container.innerHTML = '<div style="display:flex;align-items:center;justify-conte
 
     this.activeScreenId = null;
     container.classList.add('hidden');
+    document.body.classList.remove('screen-open');
     // eslint-disable-next-line no-restricted-syntax
 container.innerHTML = '';
   },

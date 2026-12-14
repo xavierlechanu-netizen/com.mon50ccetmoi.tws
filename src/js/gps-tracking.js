@@ -101,8 +101,8 @@ modal.innerHTML = `
     const banner = document.createElement("div");
     banner.id = "location-refused-banner";
     banner.style.cssText = `
-            position:fixed; bottom:0; left:0; width:100%; padding:16px;
-            background:#1a0000; border-top:2px solid #ff4444; color:#ff8888;
+            position:fixed; top:80px; left:50%; transform:translateX(-50%); width:min(92%, 420px); padding:16px;
+            background:#1a0000; border:2px solid #ff4444; border-radius:16px; color:#ff8888;
             text-align:center; font-size:0.85rem; z-index:19999; line-height:1.4;
         `;
     // eslint-disable-next-line no-restricted-syntax
