@@ -84,7 +84,11 @@ describe("Lien de mot de passe oublié", () => {
     expect((await post("/auth/reset-password", { token, password: "Nouveauxx!?" })).status).toBe(200);
     expect((await post("/auth/refresh", {}, before.refreshToken)).status).toBe(401);
     expect((await post("/auth/sos-token", {}, before.sosToken)).status).toBe(401);
+    const alerte = { lat: 45.4, lng: 4.2, contacts: ["0612345678"] };
+    expect((await post("/sos", alerte, before.sosToken)).status).toBe(401);
     const after = (await post("/auth/login", { email: EMAIL, password: "Nouveauxx!?" })).body;
     expect((await post("/auth/refresh", {}, after.refreshToken)).status).toBe(200);
+    // Jeton neuf : accepté (503 = pas de service SMS dans ce test)
+    expect((await post("/sos", alerte, after.sosToken)).status).toBe(503);
   });
 });

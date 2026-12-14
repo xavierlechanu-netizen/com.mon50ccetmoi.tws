@@ -183,7 +183,7 @@ fi
 repo_dir="$(cd "$CORE_DIR/.." && pwd)"
 api_code_ts="$(git -c safe.directory="$repo_dir" -C "$repo_dir" log -1 --format=%ct -- \
     sovereign-core/server sovereign-core/db sovereign-core/Dockerfile sovereign-core/package.json \
-    sovereign-core/package-lock.json sovereign-core/scripts 2>/dev/null || true)"
+    sovereign-core/package-lock.json sovereign-core/scripts functions/api 2>/dev/null || true)"
 api_image_date="$(docker image inspect -f '{{.Created}}' mon50cc-sovereign-api 2>/dev/null || true)"
 api_image_ts="$( [ -n "$api_image_date" ] && date -d "$api_image_date" +%s 2>/dev/null || true)"
 if [ -n "$api_code_ts" ] && [ -n "$api_image_ts" ]; then

@@ -74,6 +74,12 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
     expect(r.stdout).toMatch(/code de l'API a changé/);
   });
 
+  // L'image de l'API embarque aussi ces fichiers (prix, points, factures…) : voir le Dockerfile
+  test("code partagé functions/api changé : le signale aussi", () => {
+    commit(origin, "functions/api/payments-catalog.js", "x", "prix");
+    expect(run().stdout).toMatch(/code de l'API a changé/);
+  });
+
   test("modifications locales sur le VPS : refuse, sans rien publier", () => {
     commit(origin, "src/index.html", "v2", "nouvelle page");
     fs.writeFileSync(path.join(vps, "src/index.html"), "bricolé à la main");

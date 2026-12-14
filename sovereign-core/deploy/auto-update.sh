@@ -55,7 +55,7 @@ changes="$(g diff --name-only "$avant" "$apres")"
 # Échec : le dépôt revient où il était, pour que le passage suivant réessaie (sinon il se croirait à jour).
 "$PUBLISH_CMD" || { g reset --quiet --keep "$avant" || true; fail "publication du site échouée : le site en ligne n'a pas changé, nouvel essai dans 5 minutes (sudo $CORE_DIR/deploy/publish-site.sh --rollback si besoin)"; }
 
-if grep -qE '^sovereign-core/(server/|db/|Dockerfile|package(-lock)?\.json|scripts/)' <<<"$changes"; then
+if grep -qE '^(sovereign-core/(server/|db/|Dockerfile|package(-lock)?\.json|scripts/)|functions/api/)' <<<"$changes"; then
     log "⚠️  Le code de l'API a changé : à reconstruire à la main → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d --build"
 fi
 log "Terminé."

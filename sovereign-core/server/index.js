@@ -1187,6 +1187,12 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Compte introuvable ou supprimé.", sent: 0 }));
                 return;
             }
+            // Jeton volé avant un changement de mot de passe : il ne doit plus envoyer de SMS pendant 30 jours
+            if (issuedBeforePasswordChange(authUser, user)) {
+                res.statusCode = 401;
+                res.end(JSON.stringify({ error: "Reconnectez-vous pour réactiver l'alerte SOS automatique.", sent: 0 }));
+                return;
+            }
             if (user.isBanned) {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Compte suspendu : envoi de SMS impossible. Appelez le 112.", sent: 0 }));

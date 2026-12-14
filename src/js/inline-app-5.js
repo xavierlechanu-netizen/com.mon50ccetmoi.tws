@@ -63,7 +63,7 @@ function updateHoloVehicle(type) {
       setSafeHTML(specBody, `
         • Vitesse max constructeur : <strong>45 km/h</strong> (Art. R311-1)<br>
         • Voies express &amp; autoroutes : <strong>Strictement interdites</strong> (Art. R421-2)<br>
-        • Équipement : Casque attaché &amp; gants homologués CE obligatoires (retrait 3 pts / amende).
+        • Équipement : Casque attaché obligatoire (sans casque : retrait de 3 points) et gants certifiés CE obligatoires (sans gants : 68 € et retrait d’1 point).
       `);
     }
   }
