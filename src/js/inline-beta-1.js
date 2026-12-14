@@ -66,7 +66,7 @@ btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Traitement...';
             document.getElementById("success-message").style.display = "block";
           } catch (error) {
             console.error("Erreur :", error);
-            alert("Une erreur est survenue. Veuillez réessayer.");
+            alert(error.indisponible ? error.message : "Une erreur est survenue. Veuillez réessayer.");
             btn.disabled = false;
             // eslint-disable-next-line no-restricted-syntax
 btn.innerHTML = '<i class="fa-solid fa-rocket"></i> Demander l\'accès';

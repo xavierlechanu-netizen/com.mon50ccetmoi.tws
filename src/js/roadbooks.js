@@ -130,7 +130,7 @@ btn.innerHTML = '<i class="fa-solid fa-route"></i> Rec Roadbook';
             this.distanceTotal = 0;
         } catch (e) {
             console.error("Erreur sauvegarde Roadbook:", e);
-            alert("Erreur lors de la sauvegarde.");
+            alert(e.indisponible ? e.message : "Erreur lors de la sauvegarde.");
         }
     },
 

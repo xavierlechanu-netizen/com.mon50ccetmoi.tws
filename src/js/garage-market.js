@@ -147,7 +147,7 @@ modal.innerHTML = `
       document.getElementById("market-modal").style.display = "none";
     } catch (e) {
       console.error(e);
-      alert("Erreur lors de la publication de l'annonce.");
+      alert(e.indisponible ? e.message : "Erreur lors de la publication de l'annonce.");
     }
   },
 };

@@ -151,7 +151,7 @@ modal.innerHTML = `
       document.getElementById("pitstop-modal").style.display = "none";
     } catch (e) {
       console.error(e);
-      alert("Erreur réseau.");
+      alert(e.indisponible ? e.message : "Erreur réseau.");
     }
   },
 

@@ -115,7 +115,7 @@ container.innerHTML = `
         });
     } catch (e) {
       console.error("[CrewChat] Error sending message", e);
-      alert("Erreur lors de l'envoi du message.");
+      alert(e.indisponible ? e.message : "Erreur lors de l'envoi du message.");
     }
   },
 
