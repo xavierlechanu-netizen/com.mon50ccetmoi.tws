@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
+import { FALL_CONFIRM_MS, fallConfirmed, getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
 window.showToast = function(message, type = 'success') {
@@ -85,10 +85,18 @@ res.innerHTML = `<div style="background:rgba(255,183,3,0.1); padding:15px; borde
 
 // --- DÉTECTEUR DE CHUTE ---
 let measuringImpact = false; // essai de choc en cours : aucune alerte, donc aucun SMS
+let shockAt = 0;
+let shockTimer = 0;
 window.addEventListener("devicemotion", (e) => {
-  if (!measuringImpact && isFallImpact(e.accelerationIncludingGravity, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })) {
-    triggerFallAlert();
-  }
+  if (measuringImpact) return;
+  if (!isFallImpact(e.accelerationIncludingGravity, { lastGpsFixAt: window.lastGpsFixAt, lastRidingAt: window.lastRidingAt })) return;
+  // Vérifié 8 s après le DERNIER choc : un nid-de-poule suivi d'une vraie chute n'efface pas la chute
+  shockAt = Date.now();
+  clearTimeout(shockTimer);
+  // Nid-de-poule, ralentisseur : si le GPS montre qu'on roule encore après le choc, pas d'écran de chute
+  shockTimer = setTimeout(() => {
+    if (!measuringImpact && fallConfirmed(shockAt, window.lastMovingFixAt)) triggerFallAlert();
+  }, FALL_CONFIRM_MS);
 });
 
 // iPhone : les mouvements ne sont transmis au site qu'après une autorisation demandée sur un appui,

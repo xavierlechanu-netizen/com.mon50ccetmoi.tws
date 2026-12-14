@@ -16,11 +16,12 @@ const FRESH_MS = 2 * 60 * 1000;
 const FALL_G = 4.5;
 const GPS_FRESH_MS = 15 * 1000;
 const RIDING_RECENT_MS = 30 * 1000;
+const TRIP_RECENT_MS = 10 * 60 * 1000;
+/** Délai entre le choc et l'écran de chute, le temps de voir si le GPS montre qu'on roule encore. */
+export const FALL_CONFIRM_MS = 8 * 1000;
+// Un relevé GPS à plus de 10 km/h pris 4 s ou plus après le choc : on roule encore (nid-de-poule, ralentisseur)
+const STILL_RIDING_AFTER_MS = 4 * 1000;
 
-/**
- * Vrai si ce choc doit lancer l'alerte de chute. Dans le doute (pas de GPS récent), on alerte :
- * seule une position récente montrant un arrêt depuis plus de 30 s écarte le choc (téléphone posé ou tombé).
- */
 /** Force d'une mesure du capteur, en G (1 = téléphone immobile). */
 export function impactG(acc) {
   return acc ? Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2) / 9.81 : 0;
@@ -32,13 +33,24 @@ export function impactVerdict(peak, gps) {
   if (peak <= FALL_G) return `${force} Trop faible : pas d'alerte.`;
   return isFallImpact({ x: peak * 9.81 }, gps)
     ? `${force} Une alerte serait partie.`
-    : `${force} Ignoré : à l'arrêt depuis plus de 30 secondes.`;
+    : `${force} Ignoré : à l'arrêt, pas de trajet en cours.`;
 }
 
+/**
+ * Vrai si ce choc peut être une chute : on roulait il y a moins de 30 s, ou le GPS n'a jamais répondu
+ * (dans le doute), ou le GPS s'est tu pendant un trajet de moins de 10 min (tunnel).
+ * Un GPS ancien sans trajet récent, c'est un téléphone posé à l'arrêt (faux déclenchements sur iPhone, 14/12/2026).
+ */
 export function isFallImpact(acc, { lastGpsFixAt = 0, lastRidingAt = 0, now = Date.now() } = {}) {
   if (!acc) return false;
   if (impactG(acc) <= FALL_G) return false;
-  return now - lastGpsFixAt > GPS_FRESH_MS || now - lastRidingAt <= RIDING_RECENT_MS;
+  if (now - lastRidingAt <= RIDING_RECENT_MS || !lastGpsFixAt) return true;
+  return now - lastGpsFixAt > GPS_FRESH_MS && now - lastRidingAt <= TRIP_RECENT_MS;
+}
+
+/** Vrai si la chute se confirme : aucun relevé GPS à plus de 10 km/h pris 4 s ou plus après le choc. */
+export function fallConfirmed(shockAt, lastMovingFixAt = 0) {
+  return lastMovingFixAt < shockAt + STILL_RIDING_AFTER_MS;
 }
 
 /** Lien de carte (OpenStreetMap) vers une position. */

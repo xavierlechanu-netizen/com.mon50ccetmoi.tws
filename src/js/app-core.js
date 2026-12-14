@@ -463,6 +463,9 @@ function updatePosition(position) {
   const speedIsNull = speed === null;
   const rawSpeed = !speedIsNull && speed >= 0 ? speed * 3.6 : 0;
   const speedKmh = Math.round(getSmoothedSpeed(rawSpeed, speedIsNull));
+  // Vitesse brute, pas la moyenne (qui reste haute quelques secondes après un arrêt brusque) : confirme une chute.
+  // Heure d'arrivée du relevé, comparée à l'heure du choc sur la même horloge
+  if (!speedIsNull && rawSpeed > 10) window.lastMovingFixAt = Date.now();
   const speedEl = document.getElementById("speed");
   const speedBar = document.getElementById("speed-bar");
 

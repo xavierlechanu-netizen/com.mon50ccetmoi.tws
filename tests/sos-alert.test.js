@@ -10,7 +10,7 @@ const SRC = path.join(__dirname, "../src/js");
 const code = fs.readFileSync(path.join(SRC, "sos-alert.js"), "utf8").replace(/^export /gm, "");
 // Même méthode que les autres tests du projet pour charger un module ES sans transpilation
 // eslint-disable-next-line no-new-func
-const M = new Function(`${code}; return { isFallImpact, mapLink, sosText, cleanNumbers, invalidContacts, hasBelgianContact, partialSend, smsHref, getSosPosition, sendSosAuto };`)();
+const M = new Function(`${code}; return { isFallImpact, fallConfirmed, mapLink, sosText, cleanNumbers, invalidContacts, hasBelgianContact, partialSend, smsHref, getSosPosition, sendSosAuto };`)();
 
 const POS = { lat: 50.6292, lng: 3.0573, accuracy: 12 };
 
@@ -36,6 +36,40 @@ describe("Détection de chute : pas d'alerte pour un téléphone posé, jamais d
     const appCore = fs.readFileSync(path.join(SRC, "app-core.js"), "utf8");
     const majs = appCore.match(/^.*window\.lastGpsFixAt = .*$/gm);
     expect(majs).toEqual(["  if (Number.isFinite(position.coords.speed)) window.lastGpsFixAt = Date.now();"]);
+  });
+});
+
+// Faux déclenchements signalés par Xavier sur iPhone le 14/12/2026 : en posant le téléphone et sur la route
+describe("Détection de chute : faux déclenchements sur iPhone", () => {
+  const CHOC = { x: 50, y: 0, z: 0 };
+  const now = 10_000_000;
+  // Chaîne complète : choc, puis vérification 8 s plus tard avec le dernier relevé GPS en mouvement
+  const alerte = (gps, movingFixAt = 0) => M.isFallImpact(CHOC, { ...gps, now }) && M.fallConfirmed(now, movingFixAt);
+
+  test("téléphone posé à la maison, GPS ancien, aucun trajet depuis 1 h : pas d'alerte", () => {
+    expect(alerte({ lastGpsFixAt: now - 5 * 60000, lastRidingAt: now - 3600000 })).toBe(false);
+  });
+  test("nid-de-poule en roulant : le GPS montre qu'on roule encore après le choc, pas d'alerte", () => {
+    expect(alerte({ lastGpsFixAt: now - 1000, lastRidingAt: now - 1000 }, now + 6000)).toBe(false);
+  });
+  test("vraie chute en roulant : arrêt après le choc, alerte", () => {
+    expect(alerte({ lastGpsFixAt: now - 1000, lastRidingAt: now - 1000 }, now + 1000)).toBe(true);
+  });
+  test("nid-de-poule puis vraie chute 3 s après : vérifié depuis le dernier choc, alerte", () => {
+    // Dernier relevé en mouvement 2 s après la chute (vitesse qui retombe), arrêt ensuite
+    expect(M.fallConfirmed(now + 3000, now + 5000)).toBe(true);
+  });
+  test("vraie chute dans un tunnel (GPS perdu pendant le trajet) : alerte", () => {
+    expect(alerte({ lastGpsFixAt: now - 60000, lastRidingAt: now - 90000 })).toBe(true);
+  });
+  test("GPS jamais reçu : alerte par prudence", () => {
+    expect(alerte({})).toBe(true);
+  });
+  test("l'appli attend la vérification avant d'afficher l'écran de chute", () => {
+    const appUi = fs.readFileSync(path.join(SRC, "app-ui.js"), "utf8");
+    expect(appUi).toMatch(/setTimeout\(\(\) => \{[^}]*fallConfirmed\(shockAt, window\.lastMovingFixAt\)[^}]*triggerFallAlert\(\)/);
+    const core = fs.readFileSync(path.join(SRC, "app-core.js"), "utf8");
+    expect(core).toMatch(/window\.lastMovingFixAt = /);
   });
 });
 
