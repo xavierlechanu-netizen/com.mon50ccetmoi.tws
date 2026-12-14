@@ -349,25 +349,6 @@ window.saveGuardianContacts = function () {
   );
 };
 
-window.submitMood = function (emoji) {
-  const comment = document.getElementById("mood-comment").value;
-  const mood = { label: emoji, text: comment };
-
-  // Publication Cloud (Social Ticker)
-  if (typeof publishMoodCloud === "function") {
-    publishMoodCloud(mood);
-  }
-
-  alert("Merci pour votre retour !");
-  closeMood();
-};
-window.closeMood = function () {
-  const mood = document.getElementById("mood-overlay");
-  if (mood) mood.classList.add("hidden");
-};
-// Désactivation du popup automatique (bloquait les tests)
-// setTimeout(() => document.getElementById('mood-overlay')?.classList.remove('hidden'), 30000);
-
 // Suppression du compte : window.revokeAndEraseData (rgpd-cnil.js). L'ancien
 // window.requestAccountDeletion, appelé nulle part, n'effaçait qu'une liste locale en annonçant
 // « données purgées » : retiré le 19/11/2026.

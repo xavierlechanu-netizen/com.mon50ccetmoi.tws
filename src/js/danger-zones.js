@@ -1,7 +1,7 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { distanceMeters } from './geo-math.js';
-import { pointsSouverains, signalerAuServeur, dangersAutour } from './points.js';
+import { pointsSouverains, dangersAutour } from './points.js';
 import { hazardLabel } from './points-core.js';
 
 /**
@@ -230,59 +230,6 @@ window.DangerZones = {
       }
     } catch (e) {
       console.error("[DangerZones] Erreur de vote:", e);
-    }
-  },
-
-  reportDanger: function (type) {
-    if (!this.currentPos) {
-      alert("Position GPS non disponible. Activez la géolocalisation.");
-      return;
-    }
-    if (!this.TYPES[type]) {
-      console.error("DangerZones : Type inconnu →", type);
-      return;
-    }
-
-    const report = {
-      type: type,
-      lat: this.currentPos.lat,
-      lng: this.currentPos.lng,
-      timestamp: Date.now(),
-      status: "active",
-      reporter: (window.session && window.session.username) || "Membre",
-      authorUid: (window.session && window.session.uid) || undefined,
-      confirmations: 1,
-      createdAt: firebase.firestore.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : Date.now()
-    };
-
-    this.syncToCloud(report);
-
-    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-    if (typeof speak === "function") {
-      speak(`${this.TYPES[type].label} signalé. Merci de protéger la communauté.`);
-    }
-
-    return report;
-  },
-
-  syncToCloud: async function (report) {
-    if (pointsSouverains) {
-      // Dangers sur le VPS : plus d'écriture dans Firestore
-      const hazardId = await signalerAuServeur({ type: report.type, lat: report.lat, lng: report.lng });
-      if (hazardId && window.BVCManager) window.BVCManager.add(25, "RADAR_HAZARD_REPORTED", { hazardId });
-      else if (!hazardId) alert("Signalement non envoyé : reconnectez-vous pour partager les dangers.");
-      return;
-    }
-    if (!window.db) return;
-    try {
-      if (report.authorUid === undefined) delete report.authorUid;
-      const ref = await window.db.collection("hazards").add(report);
-      // 25 points, accordés par le serveur après vérification que ce danger existe bien.
-      if (window.BVCManager && report.authorUid) {
-        window.BVCManager.add(25, "RADAR_HAZARD_REPORTED", { hazardId: ref.id });
-      }
-    } catch (e) {
-      console.error("[DangerZones] Erreur d'envoi du danger:", e);
     }
   },
 

@@ -282,7 +282,6 @@ export const PATTERNS = [
   { re: /^Attention, (.+) est décroché à plus de 500 mètres derrière vous\.$/, en: "Caution, $1 has fallen more than 500 metres behind you.", es: "Atención, $1 se ha quedado a más de 500 metros detrás de usted." },
   { re: /^Cortège\. (.+) signale : (.+)$/, en: "Group ride. $1 reports: $2", es: "Cortejo. $1 informa: $2" },
   { re: /^Alerte Crew ! Le gang (.+) vient de s'emparer du secteur (.+)\.$/, en: "Crew alert! The gang $1 has just taken sector $2.", es: "¡Alerta crew! La banda $1 acaba de hacerse con el sector $2." },
-  { re: /^(.+) signalé\. Merci de protéger la communauté\.$/, en: "$1 reported. Thank you for protecting the community.", es: "$1 señalado. Gracias por proteger a la comunidad." },
   { re: /^Attention\. (.+)\. Votre score de conduite baisse\.$/, en: "Caution. $1. Your riding score is dropping.", es: "Atención. $1. Su puntuación de conducción baja." },
   { re: /^Entretien enregistré pour : (.+)\.$/, en: "Service saved for: $1.", es: "Mantenimiento registrado para: $1." },
   { re: /^Analyse terminée\. Pic à (.+) décibels\. Échappement homologué\.$/, en: "Analysis complete. Peak at $1 decibels. Exhaust is road-legal.", es: "Análisis terminado. Pico de $1 decibelios. Escape homologado." },

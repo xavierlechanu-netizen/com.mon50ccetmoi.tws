@@ -247,7 +247,8 @@ describe("Branchement dans l'appli", () => {
     expect(src("leaderboard.js")).toMatch(/pointsSouverains\.classement\(\)/);
     for (const f of ["database.js", "danger-zones.js", "radar-danger.js"]) {
       // Avec les points sur le VPS, les dangers sont écrits et lus SUR LE SERVEUR seulement
-      expect(src(f)).toMatch(/signalerAuServeur\(/);
+      // (danger-zones.js ne fait plus que les lire et les voter)
+      if (f !== "danger-zones.js") expect(src(f)).toMatch(/signalerAuServeur\(/);
       expect(src(f)).toMatch(/dangersAutour\(/);
       expect(src(f)).toMatch(/if \(pointsSouverains\) \{/);
     }

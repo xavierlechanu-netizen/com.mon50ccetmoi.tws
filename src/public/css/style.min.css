@@ -1795,38 +1795,6 @@ body, html {
     100% { transform: translateX(-150vw); }
 }
 
-/* --- MOOD POPUP --- */
-#mood-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.85);
-    display: flex; justify-content: center; align-items: center;
-    z-index: 10001; transition: opacity 0.3s;
-}
-#mood-overlay.hidden { opacity: 0; pointer-events: none; }
-.mood-box {
-    width: 90%; max-width: 380px; padding: 30px; border-radius: 20px;
-    text-align: center; border: 1px solid #ffb703;
-    box-shadow: 0 10px 40px rgba(0,225,255,0.2);
-}
-.mood-box h2 { color: #fff; margin-bottom: 5px; font-size: 1.6rem; }
-.mood-box p { color: #aaa; font-size: 0.95rem; margin-bottom: 25px; }
-.mood-buttons { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
-.btn-mood {
-    flex: 1; padding: 12px 5px; border-radius: 10px; border: none; cursor: pointer;
-    font-weight: 900; font-size: 0.85rem; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-    transition: transform 0.2s;
-}
-.btn-mood:active { transform: scale(0.92); }
-.btn-mood.good { background: #2ecc71; color: #000; }
-.btn-mood.avg { background: #ffb703; color: #000; }
-.btn-mood.bad { background: #e74c3c; }
-#mood-comment {
-    width: 100%; padding: 15px; border-radius: 10px; border: 1px solid #444;
-    background: #0f0f0f; color: #fff; outline: none; margin-bottom: 10px;
-}
-#mood-comment:focus { border-color: #ffb703; }
-
 /* --- BADGES ET TROPHEES --- */
 .card-badges { background: rgba(30, 25, 10, 0.4); border-top: 2px solid #ffd700; margin-bottom: 15px;}
 .badges-container { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }

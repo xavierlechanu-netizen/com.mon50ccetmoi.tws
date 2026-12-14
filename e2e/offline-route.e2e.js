@@ -1,6 +1,7 @@
 // Itinéraire sans réseau, pour de vrai : calcul en ligne, puis réseau coupé (le navigateur entier,
 // service worker compris), appli rechargée. La carte et le guidage doivent rester là.
 import { test, expect } from "@playwright/test";
+import { fakeIgnTiles } from "./helpers.js";
 
 const LILLE = { latitude: 50.6292, longitude: 3.0573 };
 const ROUBAIX = { lat: 50.6942, lng: 3.1746 };
@@ -28,6 +29,7 @@ test("sans réseau : l'appli rouvre, la carte du trajet s'affiche et le guidage 
   await page.addInitScript(() => {
     localStorage.setItem("location_consent_accepted", "true");
   });
+  await fakeIgnTiles(context);
 
   // 1. En ligne : l'appli s'installe (service worker) et calcule Lille → Roubaix
   await page.goto("/app.html", { waitUntil: "load" });
@@ -69,7 +71,8 @@ test("sans réseau : l'appli rouvre, la carte du trajet s'affiche et le guidage 
   expect(await tileCount(page)).toBe(now);
   expect(now).toBeGreaterThan(50);
 
-  // 2. Réseau coupé, appli fermée puis rouverte
+  // 2. Réseau coupé, appli fermée puis rouverte. Fausses tuiles retirées : la carte ne peut venir que du cache
+  await context.unrouteAll();
   await context.setOffline(true);
   missing.length = 0;
   await page.reload({ waitUntil: "load" });
