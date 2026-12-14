@@ -224,7 +224,7 @@ test("en roulant avec un cap GPS : guidage, danger, ZFE et compteur fonctionnent
   expect(pageErrors).toEqual([]);
   const state = await page.evaluate(() => ({ distance: window.session.totalDistance, voix: window.__voix.join(" | ") }));
   expect(state.distance).toBeGreaterThan(0.5);
-  expect(state.voix).toMatch(/Nid-de-poule signalé/);
+  expect(state.voix).toMatch(/signalé à proximité : Nid-de-poule/);
   expect(state.voix).toMatch(/faibles émissions|ZFE/);
   expect(state.voix).toMatch(/Dans \d+ m|Tournez/);
 });

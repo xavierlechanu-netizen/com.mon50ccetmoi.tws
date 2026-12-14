@@ -119,8 +119,10 @@ export const PHRASES = {
   "Alerte ! Mouvement suspect détecté sur votre scooter !": { en: "Alert! Suspicious movement detected on your scooter!", es: "¡Alerta! ¡Movimiento sospechoso detectado en su scooter!" },
 
   // --- Dangers et météo ---
-  "Merci, signalement mis à jour.": { en: "Thank you, report updated.", es: "Gracias, aviso actualizado." },
   "Merci de votre vigilance.": { en: "Thank you for staying alert.", es: "Gracias por su atención." },
+  "Merci, votre réponse est envoyée.": { en: "Thank you, your answer has been sent.", es: "Gracias, su respuesta se ha enviado." },
+  "Votre réponse n'a pas pu être envoyée.": { en: "Your answer could not be sent.", es: "No se ha podido enviar su respuesta." },
+  "Signalement non envoyé.": { en: "Report not sent.", es: "Aviso no enviado." },
   "Signalement validé. Vous gagnez de l'expérience.": { en: "Report confirmed. You gain experience.", es: "Aviso validado. Gana experiencia." },
   "Alerte choc violent détecté. Signalement automatique de route dégradée envoyé à la communauté.": { en: "Violent impact detected. A damaged-road report has been sent to the community automatically.", es: "Impacto violento detectado. Se ha enviado automáticamente un aviso de carretera en mal estado a la comunidad." },
   "Attention, zone rouge détectée. Risque d'accident élevé, ralentissez.": { en: "Caution, red zone detected. High accident risk, slow down.", es: "Atención, zona roja detectada. Riesgo alto de accidente, reduzca la velocidad." },
@@ -267,7 +269,8 @@ export const PHRASES = {
 export const PATTERNS = [
   { re: /^Content de vous revoir, (.+)\. Systèmes opérationnels\.$/, en: "Welcome back, $1. Systems operational.", es: "Bienvenido de nuevo, $1. Sistemas operativos." },
   { re: /^Attention, (.+) signalé à environ 500 mètres\. Restez vigilant\.$/, en: "Caution, $1 reported about 500 metres ahead. Stay alert.", es: "Atención, $1 señalado a unos 500 metros. Manténgase alerta." },
-  { re: /^Attention : (.+) signalé à proximité\.$/, en: "Caution: $1 reported nearby.", es: "Atención: $1 señalado cerca." },
+  { re: /^Attention, danger immédiat signalé à (.+) mètres\. Restez vigilant\.$/, en: "Caution, immediate danger reported $1 metres away. Stay alert.", es: "Atención, peligro inmediato señalado a $1 metros. Manténgase alerta." },
+  { re: /^Attention, signalé à proximité : (.+)\.$/, en: "Caution, reported nearby: $1.", es: "Atención, señalado cerca: $1." },
   { re: /^Entretien (.+) sauvegardé dans le cloud\.$/, en: "Service $1 saved to the cloud.", es: "Mantenimiento $1 guardado en la nube." },
   { re: /^Escouade (.+) rejointe\. Activation du radar partagé\.$/, en: "Squad $1 joined. Shared radar on.", es: "Escuadra $1 unida. Radar compartido activado." },
   { re: /^Alerte Safe Ride : (.+) sur votre itinéraire\. Équipez-vous et soyez très prudent avant de prendre la route\.$/, en: "Safe Ride alert: $1 on your route. Gear up and be very careful before setting off.", es: "Alerta Safe Ride: $1 en su ruta. Equípese y tenga mucho cuidado antes de salir." },

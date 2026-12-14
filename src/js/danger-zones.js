@@ -2,6 +2,7 @@ import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { distanceMeters } from './geo-math.js';
 import { pointsSouverains, signalerAuServeur, dangersAutour } from './points.js';
+import { hazardLabel } from './points-core.js';
 
 /**
  * ⚠️ DANGER ZONES v2.0 (Signalement Communautaire Temps Réel)
@@ -155,7 +156,9 @@ window.DangerZones = {
     if (typeof L === "undefined" || typeof map === "undefined" || !map) return;
     if (!hazard.lat || !hazard.lng) return;
 
-    const typeInfo = this.TYPES[hazard.type] || this.TYPES.POTHOLE;
+    // Type sans dessin à lui : panneau neutre avec son vrai nom, jamais celui d'un autre danger
+    const dessin = this.TYPES[String(hazard.type).toUpperCase()] || { icon: "⚠️", color: "#ff4d4d" };
+    const typeInfo = { icon: dessin.icon, color: dessin.color, label: hazardLabel(hazard.type) };
     const markerId = hazard.id;
 
     if (this.mapMarkers[markerId]) {

@@ -32,10 +32,36 @@ export function typeDangerServeur(type) {
   return "other";
 }
 
-/** Danger du serveur → format lu par l'appli (carte, alertes de conduite). */
+// Noms affichés et dits : les mêmes dangers arrivent avec les mots du menu (« Police », « animal »),
+// ceux de la page Radar (POTHOLE, ANIMAL) ou ceux du serveur (pothole, roadwork).
+const NOMS_DANGERS = {
+  Police: "Police", "Route Dégradée": "Route dégradée", animal: "Animal sur la route", chien: "Animal sur la route",
+  danger_immediat: "Danger immédiat", radar: "Radar", danger: "Danger",
+  POTHOLE: "Nid-de-poule", GRAVEL: "Gravillons", SLIPPERY: "Route glissante", ROADWORKS: "Travaux", ACCIDENT: "Accident",
+  BLIND_SPOT: "Angle mort camion", POLICE: "Contrôle", ANIMAL: "Animal sur la route", FLOOD: "Inondation",
+  pothole: "Route dégradée", accident: "Accident", police: "Police", roadwork: "Travaux", obstacle: "Obstacle",
+  weather: "Route glissante ou inondée", other: "Danger",
+};
+
+const nomConnu = (type) => Object.prototype.hasOwnProperty.call(NOMS_DANGERS, type);
+
+/** Libellé lisible d'un type de danger (les types inconnus sont affichés tels quels). */
+export function hazardLabel(type) {
+  return nomConnu(type) ? NOMS_DANGERS[type] : String(type || "Danger");
+}
+
+/** Animal sur la route, quel que soit l'écran d'où vient le signalement. */
+export function isAnimalType(type) {
+  return /^(animal|chien)$/i.test(String(type || ""));
+}
+
+/**
+ * Danger du serveur → format lu par l'appli (carte, alertes de conduite). Un appType hors de la liste est
+ * ignoré : ce nom est affiché et lu à voix haute, un inconnu y glisserait 40 caractères de son choix.
+ */
 export function dangerPourAppli(h) {
   return {
-    id: h.hazardId, type: h.appType || h.type, lat: h.lat, lng: h.lng, lon: h.lng,
+    id: h.hazardId, type: nomConnu(h.appType) ? h.appType : h.type, lat: h.lat, lng: h.lng, lon: h.lng,
     date: h.createdAt, description: h.description || "", confirmations: h.votes || 0, status: "active",
   };
 }

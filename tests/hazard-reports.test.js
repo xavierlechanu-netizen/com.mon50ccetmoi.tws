@@ -12,12 +12,13 @@ const read = (f) => fs.readFileSync(path.join(JS, f), "utf8");
 // dangersAutour : la liste du serveur souverain, null ou undefined s'il ne répond pas
 function loadModule({ store = {}, dangersAutour = async () => null } = {}) {
   const geo = read("geo-math.js").replace(/^export (const|function) /gm, "$1 ");
+  const points = read("points-core.js").replace(/^export /gm, "");
   const code = read("hazard-reports.js").replace(/^import .*$/gm, "").replace(/^export (const|function|async function) /gm, "$1 ");
   const secureGetItem = (k) => store[k] ?? null;
   const secureSetItem = (k, v) => { store[k] = v; };
   return new Function(
     "secureGetItem", "secureSetItem", "registerAction", "dangersAutour",
-    `${geo}\n${code}\nreturn { HAZARD_SEARCH_RADIUS_M, hazardLabel, hazardColor, hazardPosition, isHazardExpired,
+    `${geo}\n${points}\n${code}\nreturn { HAZARD_SEARCH_RADIUS_M, hazardLabel, hazardColor, hazardPosition, isHazardExpired,
       selectNearbyHazards, hazardInfoContent, toggleHazardMenu, saveHazard, loadHazards };`,
   )(secureGetItem, secureSetItem, () => {}, dangersAutour);
 }
@@ -45,6 +46,9 @@ describe("Fonctions pures", () => {
   test("libellés lisibles et couleurs", () => {
     expect(H.hazardLabel("danger_immediat")).toBe("Danger immédiat");
     expect(H.hazardLabel("chien")).toBe("Animal sur la route");
+    // Un même danger garde son nom, qu'il vienne du menu, de la page Radar ou du serveur
+    expect(["ANIMAL", "ROADWORKS", "roadwork", "POLICE", "other"].map(H.hazardLabel))
+      .toEqual(["Animal sur la route", "Travaux", "Travaux", "Contrôle", "Danger"]);
     expect(H.hazardLabel("gravillons")).toBe("gravillons");
     expect(H.hazardLabel(undefined)).toBe("Danger");
     expect(H.hazardColor("Police")).toBe("#00d2ff");
@@ -104,14 +108,21 @@ describe("saveHazard", () => {
     window.map = null; // loadHazards ne fait rien sans carte
   });
 
-  test("enregistre localement et publie pour la communauté", () => {
-    H.saveHazard("Police");
+  test("enregistre localement et publie pour la communauté", async () => {
+    expect(await H.saveHazard("Police")).toBe(true);
     const saved = JSON.parse(store.hazards);
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ type: "Police", lat: LILLE.lat, lon: LILLE.lng, author: "pilote59" });
     expect(saved[0]).not.toHaveProperty("geohash"); // Firebase retiré le 11/12/2026 : plus d'index geohash
     expect(window.publishHazardCloud).toHaveBeenCalledWith(saved[0]);
-    expect(window.alert).toHaveBeenCalledWith("Signalement « Police » enregistré. Merci à vous.");
+    expect(window.alert).toHaveBeenCalledWith("Signalement « Police » envoyé aux autres pilotes. Merci à vous.");
+  });
+
+  test("serveur muet, sans réseau ou sans session : jamais de remerciement", async () => {
+    window.publishHazardCloud = jest.fn(async () => false);
+    expect(await H.saveHazard("animal")).toBe(false);
+    expect(window.alert).toHaveBeenCalledTimes(1);
+    expect(window.alert.mock.calls[0][0]).toMatch(/NON envoyé/);
   });
 
   test("ajoute aux signalements déjà enregistrés, même si le stockage est abîmé", () => {

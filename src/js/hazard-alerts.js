@@ -9,11 +9,13 @@
  */
 import { secureGetItem, secureSetItem } from "./config.js";
 import { distanceMeters } from "./geo-math.js";
+import { hazardLabel, isAnimalType } from "./points-core.js";
+import { pointsSouverains } from "./points.js";
 import { speak, vibrate } from "./voice-engine.js";
 
 /** Distances et durée des alertes */
 export const HAZARD_RULES = {
-  RED_ALERT_RADIUS_M: 1000, // conduite dangereuse signalée (« danger immédiat »)
+  RED_ALERT_RADIUS_M: 1000, // « danger immédiat »
   RED_ALERT_MAX_AGE_MIN: 15, // au-delà, le signalement est trop ancien
   ANIMAL_RADIUS_M: 500, // animaux : on prévient plus tôt
   STANDARD_RADIUS_M: 100, // autres dangers (trou, gravillons…)
@@ -34,7 +36,7 @@ export function hazardAlertFor(h, distance, now = Date.now()) {
     const ageMin = (now - new Date(h.date).getTime()) / 60000;
     return distance < HAZARD_RULES.RED_ALERT_RADIUS_M && ageMin <= HAZARD_RULES.RED_ALERT_MAX_AGE_MIN ? "red" : null;
   }
-  if (h.type === "animal" || h.type === "chien") {
+  if (isAnimalType(h.type)) {
     return distance < HAZARD_RULES.ANIMAL_RADIUS_M ? "animal" : null;
   }
   return distance < HAZARD_RULES.STANDARD_RADIUS_M ? "standard" : null;
@@ -58,7 +60,7 @@ const FORGET_DISTANCE_M = 2000;
 
 /** Appelée à chaque position GPS (app-core.js, updatePosition) */
 export function checkHazardProximity(lat, lng) {
-  readHazards().forEach((h, index) => {
+  readHazards().forEach((h) => {
     const dist = distanceMeters(lat, lng, h.lat, h.lon);
     const key = hazardKey(h);
     if (dist > FORGET_DISTANCE_M) announced.delete(key);
@@ -68,24 +70,24 @@ export function checkHazardProximity(lat, lng) {
     announced.add(key);
 
     if (alert === "red") {
-      triggerRedAlert(Math.round(dist), h.description || "");
+      triggerRedAlert(Math.round(dist));
       return;
     }
     speak(
       alert === "animal"
-        ? `Attention, ${h.type} signalé à environ 500 mètres. Restez vigilant.`
-        : `Attention : ${h.type} signalé à proximité.`,
+        ? `Attention, ${hazardLabel(h.type)} signalé à environ 500 mètres. Restez vigilant.`
+        : `Attention, signalé à proximité : ${hazardLabel(h.type)}.`,
     );
-    showHazardConfirmation(index, h.type);
+    if (h.id) showHazardConfirmation(h); // sans identifiant : notre propre signalement, pas encore relu du serveur
   });
 }
 
-/** Conduite dangereuse signalée devant : annonce vocale + bord de l'écran rouge clignotant */
-export function triggerRedAlert(distance, description) {
-  let alertMsg = "Attention, conduite dangereuse signalée";
-  if (description) alertMsg += ` : ${description}`;
-  alertMsg += ` à ${distance} mètres devant vous. Restez vigilant.`;
-  speak(alertMsg);
+/**
+ * Danger immédiat signalé tout près : annonce vocale + bord de l'écran rouge clignotant.
+ * La description n'est jamais lue : c'est le texte libre d'un inconnu, et le pilote roule.
+ */
+export function triggerRedAlert(distance) {
+  speak(`Attention, danger immédiat signalé à ${distance} mètres. Restez vigilant.`);
 
   const overlay = document.createElement("div");
   overlay.style =
@@ -104,22 +106,22 @@ export function triggerRedAlert(distance, description) {
 }
 
 /** Petite fenêtre « Toujours là : <danger> ? » (8 secondes) */
-export function showHazardConfirmation(index, type) {
+export function showHazardConfirmation(h) {
   const toast = document.createElement("div");
   toast.className = "hazard-toast glassmorphism";
 
   const question = document.createElement("p");
   const label = document.createElement("strong");
-  label.textContent = String(type);
+  label.textContent = hazardLabel(h.type);
   question.append("Toujours là : ", label, " ?");
 
   const buttons = document.createElement("div");
   buttons.style.cssText = "display:flex; gap:10px;";
   const yes = document.createElement("button");
-  yes.setAttribute("data-action", `confirmHazard(${Number(index)}, true)`);
+  yes.addEventListener("click", () => { toast.remove(); confirmHazard(h, true); });
   yes.textContent = "✅ Oui";
   const no = document.createElement("button");
-  no.setAttribute("data-action", `confirmHazard(${Number(index)}, false)`);
+  no.addEventListener("click", () => { toast.remove(); confirmHazard(h, false); });
   no.textContent = "❌ Non";
   buttons.append(yes, no);
 
@@ -128,21 +130,24 @@ export function showHazardConfirmation(index, type) {
   setTimeout(() => toast.remove(), 8000);
 }
 
-/** Réponse à « Toujours là ? » : « Non » retire le signalement de la liste locale */
-export function confirmHazard(index, exists) {
-  if (!exists) {
-    const hazards = readHazards();
-    hazards.splice(index, 1);
-    secureSetItem("hazards", JSON.stringify(hazards));
-    if (typeof window.loadHazards === "function") window.loadHazards();
-    speak("Merci, signalement mis à jour.");
-  } else {
-    speak("Merci de votre vigilance.");
-  }
-  const toast = document.querySelector(".hazard-toast");
-  if (toast) toast.remove();
+/**
+ * Réponse à « Toujours là ? » : votée sur le serveur, qui masque le danger quand assez de pilotes le
+ * disent disparu. « Non » le retire aussi de ce téléphone, retrouvé par son identifiant : la liste a pu
+ * être relue entre la question et la réponse.
+ */
+export async function confirmHazard(h, exists) {
   vibrate(30);
+  if (!exists) {
+    secureSetItem("hazards", JSON.stringify(readHazards().filter((x) => x.id !== h.id)));
+  }
+  try {
+    await pointsSouverains.voterDanger(h.id, exists ? "confirm" : "resolve");
+    speak(exists ? "Merci de votre vigilance." : "Merci, votre réponse est envoyée.");
+  } catch (e) {
+    console.warn("[Dangers] Réponse non envoyée :", e && e.message);
+    speak("Votre réponse n'a pas pu être envoyée.");
+  }
+  if (typeof window.loadHazards === "function") window.loadHazards();
 }
 
 window.triggerRedAlert = triggerRedAlert;
-window.confirmHazard = confirmHazard;

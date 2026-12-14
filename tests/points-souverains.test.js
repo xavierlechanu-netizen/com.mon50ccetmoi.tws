@@ -164,6 +164,13 @@ describe("Points par le serveur du VPS", () => {
       .toEqual({ id: "h1", type: "police", lat: 1, lng: 2, lon: 2, date: "2026-11-24T10:00:00.000Z", description: "", confirmations: 3, status: "active" });
   });
 
+  test("le nom donné par un inconnu n'arrive jamais jusqu'à la voix ou la carte", () => {
+    const type = (appType) => P.dangerPourAppli({ hazardId: "h", type: "obstacle", appType, lat: 1, lng: 2 }).type;
+    expect(type("Va en enfer")).toBe("obstacle");
+    expect(type("constructor")).toBe("obstacle");
+    expect(type("animal")).toBe("animal");
+  });
+
   test("types de danger de l'appli → types du serveur", () => {
     const cas = {
       POTHOLE: "pothole", "Route Dégradée": "pothole", ACCIDENT: "accident", POLICE: "police", Police: "police",

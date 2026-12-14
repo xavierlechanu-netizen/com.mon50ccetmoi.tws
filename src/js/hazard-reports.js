@@ -5,34 +5,19 @@ import { secureGetItem, secureSetItem } from "./config.js";
 import { registerAction } from "./actionRegistry.js";
 import { distanceMeters } from "./geo-math.js";
 import { dangersAutour } from "./points.js";
+import { hazardLabel, isAnimalType } from "./points-core.js";
 
 export const HAZARD_SEARCH_RADIUS_M = 25000;
 export const ANIMAL_TTL_MIN = 30; // un animal sur la route n'y reste pas : signalement oublié après 30 min
 
-const ANIMAL_TYPES = new Set(["animal", "chien"]);
-
-const LABELS = {
-  Police: "Police",
-  "Route Dégradée": "Route dégradée",
-  animal: "Animal sur la route",
-  chien: "Animal sur la route",
-  danger_immediat: "Danger immédiat",
-  radar: "Radar",
-};
-
 export function isAnimalHazard(h) {
-  return ANIMAL_TYPES.has(h?.type);
-}
-
-/** Libellé lisible d'un type de danger (les types inconnus sont affichés tels quels). */
-export function hazardLabel(type) {
-  return LABELS[type] || String(type || "Danger");
+  return isAnimalType(h?.type);
 }
 
 export function hazardColor(type) {
   if (type === "Police") return "#00d2ff";
   if (type === "Route Dégradée") return "#f1c40f";
-  if (ANIMAL_TYPES.has(type)) return "#e67e22";
+  if (isAnimalType(type)) return "#e67e22";
   return "#ff4d4d";
 }
 
@@ -97,14 +82,18 @@ export function toggleHazardMenu() {
   if (mainBtn) mainBtn.style.transform = opening ? "rotate(45deg)" : "rotate(0deg)";
 }
 
-export function saveHazard(type, description = "") {
+/** Signale un danger. Renvoie vrai seulement si le serveur l'a reçu : on ne remercie jamais pour rien. */
+export async function saveHazard(type, description = "") {
   const pos = window.currentPosition;
-  if (!pos) return;
+  if (!pos) {
+    alert("Position GPS introuvable : rien n'a été signalé.");
+    return false;
+  }
 
   if (typeof window.isUserBanned === "function" && window.isUserBanned()) {
     const remaining = Math.ceil((window.session.bannedUntil - Date.now()) / 60000);
     alert(`🚨 Action interdite : votre compte est suspendu pour faux signalements répétés. Fin de la sanction dans ${remaining} minutes.`);
-    return;
+    return false;
   }
 
   const h = {
@@ -127,12 +116,13 @@ export function saveHazard(type, description = "") {
   secureSetItem("hazards", JSON.stringify(local));
 
   // 2. Publication pour la communauté (les points sont accordés par le serveur, voir publishHazardCloud)
-  if (typeof window.publishHazardCloud === "function") window.publishHazardCloud(h);
-
-  alert(`Signalement « ${hazardLabel(type)} » enregistré. Merci à vous.`);
-
   toggleHazardMenu();
+  const sent = typeof window.publishHazardCloud === "function" && (await window.publishHazardCloud(h)) === true;
+  alert(sent
+    ? `Signalement « ${hazardLabel(type)} » envoyé aux autres pilotes. Merci à vous.`
+    : `Signalement « ${hazardLabel(type)} » NON envoyé : les autres pilotes ne le voient pas. Vérifiez le réseau et votre connexion, puis réessayez.`);
   loadHazards();
+  return sent;
 }
 
 function centerOf(map) {

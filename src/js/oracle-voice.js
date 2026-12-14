@@ -304,14 +304,15 @@ class OracleVoice {
     // ── Dangers & Alertes ──
     if (commandText.match(/(alerte rouge|danger immédiat|chauffard|accident)/i)) {
         if (typeof window.saveHazard === "function") {
-            window.saveHazard("danger_immediat", commandText);
-            reply(["Alerte rouge signalée au réseau. Ralentissez immédiatement.", "Danger extrême signalé. Soyez très prudent."]);
+            if (await window.saveHazard("danger_immediat")) reply(["Alerte rouge signalée au réseau. Ralentissez immédiatement.", "Danger extrême signalé. Soyez très prudent."]);
+            else reply("Signalement non envoyé.");
         }
     } 
     else if (commandText.match(/(danger|radar|police|contrôle)/i)) {
         if (typeof window.saveHazard === "function") {
-            window.saveHazard("radar");
-            reply(["C'est noté, j'ai signalé la zone à la communauté.", "Information transmise au réseau. Gardez l'œil ouvert."]);
+            const type = /police|contrôle/i.test(commandText) ? "Police" : /radar/i.test(commandText) ? "radar" : "danger";
+            if (await window.saveHazard(type)) reply(["C'est noté, j'ai signalé la zone à la communauté.", "Information transmise au réseau. Gardez l'œil ouvert."]);
+            else reply("Signalement non envoyé.");
         }
     }
     // ── Vitesse & Dashboard ──

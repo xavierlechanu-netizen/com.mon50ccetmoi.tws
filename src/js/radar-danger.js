@@ -2,6 +2,7 @@ import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import { HapticNav, NAV_MODES } from './haptic-navigation.js';
 import { signalerAuServeur, dangersAutour, pointsSouverains } from './points.js';
+import { hazardLabel } from './points-core.js';
 import { routeColor } from './season-theme.js';
 
 /**
@@ -277,7 +278,9 @@ function loadDangers(userGeohash) {
 
       snapshot.forEach(doc => {
         const d = doc.data();
-        const type = DANGER_TYPES.find(t => t.id === d.type) || DANGER_TYPES[0];
+        // Type sans dessin à lui : panneau neutre avec son vrai nom, jamais celui d'un autre danger
+        const dessin = DANGER_TYPES.find(t => t.id === String(d.type).toUpperCase()) || { icon: '⚠️', color: '#ff4d4d' };
+        const type = { icon: dessin.icon, color: dessin.color, label: hazardLabel(d.type) };
 
         if (d.lat && d.lng && map) {
           const marker = new google.maps.Marker({
