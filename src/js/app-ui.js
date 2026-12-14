@@ -205,8 +205,9 @@ function testFallAlert() {
 }
 
 function triggerFallAlert(isManual = false) {
-  // Une vraie alerte remplace toujours un essai resté ouvert
-  if (document.querySelector("#fall-screen[data-essai]")) {
+  // Une vraie alerte remplace un essai, ou le résultat d'une alerte précédente resté ouvert
+  // (téléphone dans la poche) : seuls le décompte et l'envoi en cours la font ignorer.
+  if (document.querySelector("#fall-screen[data-essai], #fall-screen[data-fini]")) {
     clearInterval(window.fallAlertInterval);
     document.getElementById("fall-screen").remove();
   }
@@ -326,6 +327,7 @@ window.executeAngeGardienProtocol = async function () {
       : `${auto.reason} Appelez le 112 si vous avez besoin d'aide. Ajoutez des anges gardiens dans votre profil.`;
     if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms].filter(Boolean) });
   }
+  if (div) div.dataset.fini = "1";
   if (typeof speak === "function") speak(message);
 };
 
