@@ -230,9 +230,9 @@ window.GarageClient = {
     container.innerHTML = html;
   },
 
-  /** Code à montrer au garage ; le kilométrage au compteur sert à ses rappels d'entretien. */
+  /** Code à montrer au garage ; il voit le kilométrage saisi. */
   giveAccess: async function () {
-    const answer = prompt("Votre garage pourra noter ses interventions dans votre carnet. Chacune est gardée 5 ans comme preuve : elle ne pourra plus être modifiée ni effacée, même si vous supprimez votre compte.\n\nKilométrage au compteur (facultatif, pour les rappels d'entretien) :", "");
+    const answer = prompt("Votre garage pourra noter ses interventions dans votre carnet. Chacune est gardée 5 ans comme preuve : elle ne pourra plus être modifiée ni effacée, même si vous supprimez votre compte.\n\nKilométrage au compteur (facultatif, visible par ce garage) :", "");
     if (answer === null) return;
     const km = answer.replace(/\s/g, "");
     try {

@@ -239,6 +239,8 @@ function showWeatherDelay(ticket, durationSec, destination) {
   });
 }
 
+const ANNONCE_REPLI = "Attention, itinéraire de secours : il n'évite pas les routes dangereuses.";
+
 function showRoute(ticket, route, destination, { reroute = false, intro = "" } = {}) {
   const { path, leg } = route;
   const g = window.google.maps;
@@ -286,9 +288,9 @@ function showRoute(ticket, route, destination, { reroute = false, intro = "" } =
   if (window.routeFerries.length > 0 && !reroute) later(ticket, 4000, () => speak("ferry_detected"));
 
   // Recalcul : dit après « Recalcul de l'itinéraire en cours. », sans le couper
-  if (reroute) announce(intro + rerouteMessage(distText, etaText)); // une seule annonce : la 2e couperait la 1re
+  if (reroute) announce(intro + rerouteMessage(distText, etaText) + (route.warnings?.length ? ` ${ANNONCE_REPLI}` : "")); // une seule annonce : la 2e couperait la 1re
   else speak(departureMessage(distText, etaText, { rodage: !!window.isRodageActive }));
-  if (!reroute && route.warnings?.length) window.showToast?.(route.warnings[0], "info");
+  if (route.warnings?.length) window.showToast?.(route.warnings[0], "info");
   if (route.warnings?.length) retrySafeRoute(ticket, destination); // repli : l'itinéraire sécurité reviendra dès que possible
 
   // Guidage pendant le trajet : virages, temps restant, recalcul, arrivée
@@ -374,7 +376,7 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
   if (failed && !reroute) {
     const saved = loadSavedRoute();
     if (saved && distanceMeters(saved.destination, destination) < 300) {
-      route = { path: saved.path, leg: saved.leg };
+      route = { path: saved.path, leg: saved.leg, warnings: saved.warnings };
       speak("Pas de réseau. J'utilise l'itinéraire enregistré.");
     }
   }

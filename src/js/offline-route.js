@@ -67,7 +67,7 @@ export function tileUrl({ z, x, y }) {
 
 /** Itinéraire { path, leg } → texte JSON (les LatLng de gmaps-compat ont un toJSON). */
 export function serializeRoute(route, destination, now = Date.now()) {
-  return JSON.stringify({ savedAt: now, destination: readLatLng(destination), path: route.path, leg: route.leg });
+  return JSON.stringify({ savedAt: now, destination: readLatLng(destination), path: route.path, leg: route.leg, warnings: route.warnings });
 }
 
 /** Itinéraire gardé s'il a moins de MAX_AGE_MS, sinon null. */

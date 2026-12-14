@@ -451,6 +451,24 @@ describe("Calcul et affichage de l'itinéraire", () => {
     delete window.showToast;
   });
 
+  test("repli au recalcul ou hors réseau : on le dit, à l'écran et à la voix", async () => {
+    jest.useFakeTimers();
+    const R = loadModule();
+    window.showToast = jest.fn();
+    await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+    respond = () => [directionsResult({ warnings: ["repli"] }), "OK"];
+    await R.calculateRouteSansAutoroute(LILLE, ROUBAIX, { reroute: true });
+    expect(window.showToast).toHaveBeenCalledWith("repli", "info");
+    expect(R.speak).toHaveBeenCalledWith(expect.stringMatching(/^Itinéraire recalculé\..*itinéraire de secours/));
+
+    // le repli gardé sur le téléphone reste annoncé comme repli
+    window.showToast.mockClear();
+    respond = () => [{ routes: [] }, "ZERO_RESULTS"];
+    await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+    expect(window.showToast).toHaveBeenCalledWith("repli", "info");
+    delete window.showToast;
+  });
+
   test("repli puis trajet arrêté : plus aucun essai", async () => {
     jest.useFakeTimers();
     const R = loadModule();

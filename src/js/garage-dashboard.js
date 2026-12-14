@@ -9,7 +9,7 @@ import { escapeHtml } from './html-escape.js';
  * Tableau de bord du garage (serveur souverain, sovereign-core/server/garages.js, 25/11/2026).
  * - Compte pas encore certifié : paiement du droit d'entrée (50 € TTC, prix venu du serveur).
  * - Certifié : fiche publique (carte des pilotes), clients ajoutés avec le code que le pilote
- *   montre (son accord), interventions scellées dans leur carnet, rappels d'entretien au km.
+ *   montre (son accord), interventions scellées dans leur carnet.
  */
 
 let state = { profile: null, clients: [], logs: [] };
@@ -17,67 +17,6 @@ let state = { profile: null, clients: [], logs: [] };
 const CHARTE_GARAGES = "2026-11-25";
 
 const $ = (id) => document.getElementById(id);
-
-/**
- * Logique pure (testée par tests/predictive.test.js) : alertes d'entretien d'un client.
- */
-function analyzeClientMaintenance(currentKm, clientLogs) {
-  const alerts = [];
-
-  // -- Règle 1: Courroie (tous les 10 000 km, alerte à 9 000 km)
-  const lastCourroie = clientLogs.find(l => l.category && l.category.toLowerCase().includes('courroie'));
-  if (lastCourroie && lastCourroie.km_at_service) {
-    const kmSince = currentKm - lastCourroie.km_at_service;
-    if (kmSince > 9000) {
-      alerts.push({
-        partName: "Courroie de transmission",
-        reason: `Remplacée il y a ${kmSince} km (limite: 10 000 km)`,
-        isCritical: kmSince > 10000,
-        price: 120,
-        clientName: lastCourroie.clientName
-      });
-    }
-  }
-
-  // -- Règle 2: Pneus (tous les 8 000 km, alerte à 7 500)
-  const lastPneus = clientLogs.find(l => l.category && l.category.toLowerCase().includes('pneu'));
-  if (lastPneus && lastPneus.km_at_service) {
-    const kmSince = currentKm - lastPneus.km_at_service;
-    if (kmSince > 7500) {
-      alerts.push({
-        partName: "Usure des pneus",
-        reason: `Changés il y a ${kmSince} km`,
-        isCritical: kmSince > 8000,
-        price: 90,
-        clientName: lastPneus.clientName
-      });
-    }
-  }
-
-  // -- Règle 3: Révision générale (tous les 5 000 km, alerte à 4 500)
-  const lastRevision = clientLogs.find(l => l.category && (l.category.toLowerCase().includes('révision') || l.category.toLowerCase().includes('vidange')));
-  if (lastRevision && lastRevision.km_at_service) {
-    const kmSince = currentKm - lastRevision.km_at_service;
-    if (kmSince > 4500) {
-      alerts.push({
-        partName: "Révision générale",
-        reason: `Dernière révision il y a ${kmSince} km`,
-        isCritical: false,
-        price: 75,
-        clientName: lastRevision.clientName
-      });
-    }
-  }
-
-  return alerts;
-}
-
-/** Alertes de tous les clients : km connu du client, interventions du garage (les plus récentes d'abord). */
-function clientAlerts(clients, logs) {
-  return clients.flatMap((c) => analyzeClientMaintenance(c.km || 0, logs
-    .filter((l) => l.pilotUid === c.pilotUid)
-    .map((l) => ({ category: l.category, km_at_service: l.km, clientName: c.username }))));
-}
 
 function showError(msg) {
   const box = $("garage-error");
@@ -128,26 +67,6 @@ function render() {
   $("maint-form").hidden = clients.length === 0;
 
   renderLogs(logs);
-  const alerts = clientAlerts(clients, logs);
-  const container = $("predictive-alerts");
-  container.replaceChildren();
-  if (alerts.length === 0) {
-    container.textContent = clients.length === 0
-      ? "Ajoutez un client avec son code pour suivre l'entretien de son véhicule."
-      : "Aucun entretien à prévoir pour vos clients.";
-  }
-  for (const a of alerts) {
-    const div = document.createElement("div");
-    div.className = `alert-item ${a.isCritical ? "critical" : ""}`;
-    // eslint-disable-next-line no-restricted-syntax
-    div.innerHTML = `<div class="alert-info">
-        <div class="alert-title">${escapeHtml(a.partName)} <span style="color:var(--text-muted); font-weight:normal;">- ${escapeHtml(a.clientName)}</span></div>
-        <div class="alert-reason"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(a.reason)}</div>
-        <div class="alert-subtitle">CA estimé : ${a.price} €</div>
-      </div>`;
-    container.appendChild(div);
-  }
-  $("kpi-revenue").textContent = `${alerts.reduce((s, a) => s + a.price, 0)} €`;
 }
 
 function renderLogs(logs) {
