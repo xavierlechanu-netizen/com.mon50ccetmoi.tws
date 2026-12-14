@@ -28,28 +28,34 @@ export function normalizeQuestion(text) {
 }
 
 // Mêmes règles que sovereign-core/server/nexus-brain.js (tests/nexus-brain.test.js compare les deux)
+// Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
+const APPEL_A_L_AIDE = /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/;
 export const EMERGENCY_PATTERNS = [
   /\bje (suis|me suis) (tombe|tombee|blesse|blessee)\b/,
-  /\b(chute|accident|accidente|collision|percute|renverse)\b/,
-  /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/,
-  /\b(blesse|blessee|blessure|saigne|saignement|sang|evanoui|inconscient|fracture|casse la jambe|casse le bras)\b/,
+  /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/,
+  APPEL_A_L_AIDE,
+  /\b(blesse|blessee|blesses|blessees|blessure|saigne|saignent|saignement|sang|evanoui|evanouie|inconscient|inconsciente|fracture|casse la jambe|casse le bras)\b/,
   /\bj'ai (tres )?mal\b/,
   /\b(appelle|appeler|prevenir) (les )?(secours|pompiers|samu|police|gendarmerie|112|15|18|17)\b/,
   /\b(samu|pompiers|ambulance|112)\b/,
+  // « il ne bouge plus » : une personne (un « il » qui désigne le scooter donne une alerte à annuler, côté sûr)
+  /\b(il|elle|ils|elles) ne (bouge|bougent|respire|respirent) plus\b|\bmalaise\b/,
   /\bje (vais|veux) mourir\b|\bsuicid/,
 ];
-const NOT_EMERGENCY = /\btomb\w* en panne\b|\bpanne\b(?!.*\b(blesse|mal|sang)\b)/;
+// « Tomber en panne » n'est pas une chute
+const TOMBE_EN_PANNE = /\btomb\w* en panne\b/g;
 
 export function isEmergency(text) {
-  const t = normalizeQuestion(text);
+  const t = normalizeQuestion(text).replace(TOMBE_EN_PANNE, "en panne");
   if (!t) return false;
-  if (!EMERGENCY_PATTERNS.some((re) => re.test(t))) return false;
-  if (NOT_EMERGENCY.test(t) && !/\b(blesse|mal|sang|secours|accident|chute)\b/.test(t)) return false;
-  return true;
+  const hits = EMERGENCY_PATTERNS.filter((re) => re.test(t));
+  if (hits.length === 0) return false;
+  // Une panne et un simple appel à l'aide : pas une urgence. Un mot de blessure, de chute ou de secours en fait une.
+  return !(/\bpanne\b/.test(t) && hits.every((re) => re === APPEL_A_L_AIDE));
 }
 
 // Réponses de nexus-atlas-voice.js qui ne sont pas des commandes : on les affiche, rien à exécuter
-const INFO_ACTIONS = new Set(["JOKE", "IDENTITY", "DRUGS_WARNING"]);
+const INFO_ACTIONS = new Set(["JOKE", "IDENTITY"]);
 
 /**
  * Texte simple à partir d'un extrait HTML de la base juridique (<strong>, <br>…).

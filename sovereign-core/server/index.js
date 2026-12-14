@@ -263,6 +263,9 @@ function createSovereignApp(options = {}) {
         windowMs: options.authWindowMs || 15 * 60 * 1000,
         hits: new Map()
     };
+    // Mots de passe faux sur un même compte, toutes adresses IP confondues : 10 fois la limite par IP.
+    // Un seul inconnu (une adresse) ne peut plus bloquer le vrai pilote ; une attaque répartie reste freinée.
+    const loginEmailLimit = { maxAttempts: authLimit.maxAttempts * 10, windowMs: authLimit.windowMs, hits: new Map() };
     // Routes publiques de lecture (vigilance météo) : l'appli interroge toutes les 5 min, et
     // plusieurs pilotes peuvent partager une adresse IP (box, réseau mobile) : limite large,
     // seulement contre l'arrosage.
@@ -325,19 +328,22 @@ function createSovereignApp(options = {}) {
         return (req.socket && req.socket.remoteAddress) || "unknown";
     }
 
-    /** Enregistre une tentative et renvoie true si la limite est dépassée. */
+    /**
+     * Enregistre une tentative et renvoie true si la limite est dépassée. Une tentative refusée n'est pas
+     * enregistrée : insister ne prolonge pas le blocage, et la mémoire ne grossit pas.
+     */
     function isRateLimited(key, limit = authLimit) {
         const now = Date.now();
         const recent = (limit.hits.get(key) || []).filter((t) => now - t < limit.windowMs);
-        recent.push(now);
-        // Seuls les derniers essais comptent : une adresse qui insiste ne grossit pas la mémoire
-        limit.hits.set(key, recent.slice(-(limit.maxAttempts + 1)));
+        const limited = recent.length >= limit.maxAttempts;
+        if (!limited) recent.push(now);
+        limit.hits.set(key, recent);
         if (limit.hits.size > 50000) {
             for (const [k, v] of limit.hits) {
                 if (!v.some((t) => now - t < limit.windowMs)) limit.hits.delete(k);
             }
         }
-        return recent.length > limit.maxAttempts;
+        return limited;
     }
 
     // Empreinte d'un mot de passe aléatoire, calculée une fois : sert de leurre quand l'email est inconnu
@@ -489,11 +495,12 @@ function createSovereignApp(options = {}) {
         if (req.method === "POST" && pathname === "/api/v1/auth/login") {
             const { email, password } = body;
             const cleanEmail = String(email || "").trim().toLowerCase();
-            // Deux compteurs : par IP (balayage de comptes) et par email (attaque ciblée)
+            // Deux compteurs : par IP (balayage de comptes, attaque ciblée depuis une adresse) et par email,
+            // plus haut (attaque répartie sur beaucoup d'adresses : loginEmailLimit).
             // IP d'abord : une adresse bloquée ne crée plus de compteurs. Aucun compte ne dépasse 255
             // caractères : les adresses plus longues partagent un seul compteur (mémoire du serveur).
             if (isRateLimited(`login-ip:${clientIp(req)}`) ||
-                isRateLimited(`login-email:${cleanEmail.length > 255 ? "trop-long" : cleanEmail}`)) {
+                isRateLimited(`login-email:${cleanEmail.length > 255 ? "trop-long" : cleanEmail}`, loginEmailLimit)) {
                 rejectTooManyAttempts(res);
                 return;
             }

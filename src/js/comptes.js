@@ -6,7 +6,7 @@
  *   await comptes.seConnecter(email, motDePasse);
  *   await comptes.seDeconnecter();
  */
-import { CONFIG, auth } from './config.js';
+import { CONFIG, auth, localforage } from './config.js';
 import { backendMode } from './backend.js';
 import { sovereignSession } from './sovereign.js';
 import { createComptes, comptesErrorMessage } from './comptes-core.js';
@@ -30,6 +30,20 @@ if (comptes.mode === 'SOVEREIGN' && !comptes.pontFirebase && auth) {
 
 export const onAuthChange = (callback) => comptes.onAuthChange(callback);
 export { comptesErrorMessage };
+
+/**
+ * Déconnexion complète, pour tous les boutons « Déconnexion » : sessions (Firebase, serveur souverain,
+ * jeton SOS) et profil gardé sur ce téléphone, dans localStorage et sa copie IndexedDB (secureSetItem).
+ */
+export async function deconnecterCeTelephone() {
+  await comptes.seDeconnecter();
+  try {
+    localStorage.removeItem('session');
+  } catch {
+    /* stockage indisponible : rien à effacer */
+  }
+  await localforage.removeItem('session').catch(() => {});
+}
 
 if (typeof window !== 'undefined') {
   window.comptes = comptes;

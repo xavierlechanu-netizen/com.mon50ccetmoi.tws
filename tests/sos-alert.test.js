@@ -31,6 +31,12 @@ describe("Détection de chute : pas d'alerte pour un téléphone posé, jamais d
     expect(M.isFallImpact({ x: 12, y: 3, z: 9 }, { now })).toBe(false);
     expect(M.isFallImpact(null, { now })).toBe(false);
   });
+  // Audit du 12/12/2026 : un téléphone sans vitesse (Wi-Fi…) passait pour « à l'arrêt », un choc de 8 G était ignoré
+  test("position sans vitesse : elle ne compte pas comme un GPS récent", () => {
+    const appCore = fs.readFileSync(path.join(SRC, "app-core.js"), "utf8");
+    const majs = appCore.match(/^.*window\.lastGpsFixAt = .*$/gm);
+    expect(majs).toEqual(["  if (Number.isFinite(position.coords.speed)) window.lastGpsFixAt = Date.now();"]);
+  });
 });
 
 describe("Contenu de l'alerte", () => {

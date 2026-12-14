@@ -232,7 +232,9 @@ tempDiv.innerHTML = htmlContent;
     const t = text.toLowerCase();
 
     // ── Recours & Vérification Humaine (Bannissement Temporaire) ──
-    if (t.includes("ban") || t.includes("banni") || t.includes("sanction") || t.includes("réexamen") || t.includes("reexamen") || t.includes("recours") || t.includes("compteur")) {
+    // Mots entiers : « bande cyclable », « banque » ou « banlieue » ne parlent pas d'un bannissement, et
+    // « quelle sanction sans casque ? » est une question de loi (audit du 12/12/2026)
+    if (/(?<![\p{L}\p{N}])(ban|bannie?s?|bannissement|réexamen|reexamen)(?![\p{L}\p{N}])/u.test(t)) {
       return `⚖️ <strong>Procédure de Réexamen des Sanctions (Vérification Humaine)</strong><br><br>` +
         `En cas de bannissement temporaire, vous avez le droit légal de contester la sanction auprès d'un modérateur humain.<br><br>` +
         `<div style="background: rgba(0,230,118,0.1); border-left: 3px solid #00e676; padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.85rem;">` +

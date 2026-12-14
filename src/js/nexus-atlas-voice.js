@@ -59,7 +59,7 @@ window.NexusAtlasEngine = {
     const q = transcript.toLowerCase().trim();
     const question = /^(comment|pourquoi|quand|[àa] quoi|que faire|quel(le)?s?)(?!\p{L})/u.test(q) &&
       !/météo|quel temps|prix|moins cher|station|quels? (est|sont) (mon|mes)/.test(q);
-    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "JOKE", "IDENTITY", "DRUGS_WARNING"].includes(result.action)) {
+    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "JOKE", "IDENTITY"].includes(result.action)) {
       return { action: "UNKNOWN", reply: this.getRandomResponse("error") };
     }
     return result;
@@ -148,7 +148,8 @@ window.NexusAtlasEngine = {
         action: "REPORT_ANIMAL",
         reply: `Soyez prudent. Rien n'est encore envoyé : touchez l'animal dans le menu pour le signaler.`,
       };
-    } else if (this.matchAny(t, ["radar", "flics", "contrôle", "police"])) {
+    // « contrôle technique » : un rendez-vous au garage, pas la police
+    } else if (this.matchAny(t, ["radar", "flics", "contrôle(?!s? technique)", "police"])) {
       return {
         action: "REPORT_POLICE",
         reply: `Rien n'est encore envoyé : choisissez dans le menu des signalements.`,
@@ -258,24 +259,8 @@ window.NexusAtlasEngine = {
         action: "IDENTITY",
         reply: `Je suis Nexus Atlas, l'intelligence artificielle de Mon 50cc et Moi. Je suis connecté à votre télémétrie, au réseau communautaire et prêt à vous assister sur la route.`,
       };
-    } else if (
-      this.matchAny(t, [
-        "drogue",
-        "stupéfiant",
-        "stupéfiants",
-        "positif",
-        "fumé",
-        "joint",
-        "cannabis",
-        "thc",
-        "dépistage",
-        "test",
-      ])
-    ) {
-      return {
-        action: "DRUGS_WARNING",
-        reply: `Conduire sous l'emprise de stupéfiants avec un BSR ou Permis AM est un délit grave. Pour une première infraction, vous risquez jusqu'à 4500 euros d'amende, 2 ans de prison, l'immobilisation ou la confiscation de votre scooter, et la suspension de votre permis AM. Bien qu'il n'y ait pas de perte de points sur le BSR, les sanctions pénales sont très lourdes.`,
-      };
+    // Drogue au volant : plus de réponse écrite ici (peine fausse, et « joint de culasse » ou « test de la
+    // batterie » la déclenchaient). La fiche Légifrance de legal-database.js répond (audit du 12/12/2026).
     } else {
       return { action: "UNKNOWN", reply: this.getRandomResponse("error") };
     }
@@ -353,11 +338,6 @@ window.NexusAtlasEngine = {
             .then(() => this.speak("Publication Facebook réussie."))
             .catch(e => this.speak("Échec de la publication : " + e.message));
         }
-        break;
-      case "DRUGS_WARNING":
-        console.warn(
-          "[Nexus Atlas 4.0] Prévention stupéfiants déclenchée.",
-        );
         break;
     }
   },

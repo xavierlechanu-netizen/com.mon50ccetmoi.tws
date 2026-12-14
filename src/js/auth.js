@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem, firebase } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { comptes, onAuthChange, comptesErrorMessage } from './comptes.js';
+import { comptes, onAuthChange, comptesErrorMessage, deconnecterCeTelephone } from './comptes.js';
 import { sovereignProfile } from './sovereign.js';
 import { withSovereignProfile } from './sovereign-session.js';
 import { getReferralCode } from './referral.js';
@@ -46,10 +46,6 @@ window.cacheGetItem = function (key) {
     // Fallback pour les anciennes valeurs stockées en clair
     return raw;
   }
-};
-
-window.cacheRemoveItem = function (key) {
-  localStorage.removeItem(key);
 };
 
 // IMPORTANT : secureSetItem / secureGetItem sont déjà définis dans config.js
@@ -325,9 +321,7 @@ window.register = async function (username, password, brand, model, { ageConfirm
 };
 
 window.logout = async function () {
-  // Firebase (pont compris) et serveur souverain : session et jeton SOS oubliés sur ce téléphone
-  await comptes.seDeconnecter();
-  cacheRemoveItem("session");
+  await deconnecterCeTelephone();
   window.location.href = "login.html";
 };
 

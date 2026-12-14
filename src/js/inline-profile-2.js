@@ -1,13 +1,12 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { comptes } from './comptes.js';
+import { deconnecterCeTelephone } from './comptes.js';
 
 function logout() {
-        // Firebase et serveur souverain : plus de session ni de jeton SOS sur ce téléphone
-        comptes.seDeconnecter().then(() => {
-          window.location.href = "login.html";
-        });
-      }
+  deconnecterCeTelephone().then(() => {
+    window.location.href = "login.html";
+  });
+}
 
 // --- Action Registry (ESM) ---
 registerAction('logout', logout);

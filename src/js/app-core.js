@@ -369,7 +369,9 @@ const getSmoothedSpeed = createSpeedSmoother(5);
 function updatePosition(position) {
   // Arrêt du mode basse précision si on récupère un signal GPS correct (< 100 m)
   stopLowAccuracyFallback(position.coords.accuracy);
-  window.lastGpsFixAt = Date.now();
+  // Position sans vitesse (Wi-Fi, certains téléphones) : on ne sait pas si le pilote roule, donc une
+  // chute n'est pas écartée comme « à l'arrêt » (isFallImpact, sos-alert.js : dans le doute, on alerte)
+  if (Number.isFinite(position.coords.speed)) window.lastGpsFixAt = Date.now();
   const lat = position.coords.latitude;
   const lng = position.coords.longitude;
   const speed = position.coords.speed;

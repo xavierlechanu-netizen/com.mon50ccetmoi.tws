@@ -36,4 +36,11 @@ describe("Pages légales fidèles au service réel", () => {
   test("le recours contre une sanction est gratuit", () => {
     for (const p of ["cgv", "terms", "moderation"]) expect(read(p)).toMatch(/gratuitement/);
   });
+
+  // Audit du 12/12/2026 : Nexus Atlas répond depuis le 19/11/2026 (Mistral 7B sur notre serveur) et garde
+  // un carnet de questions ; les trois pages le disaient « à l'arrêt »
+  test("Nexus Atlas n'est plus annoncé à l'arrêt, et son carnet est décrit", () => {
+    for (const p of ["cgv", "terms", "privacy"]) expect(read(p)).not.toMatch(/Nexus Atlas[^<.]*à l'arrêt/);
+    expect(read("privacy")).toMatch(/carnet de Nexus, sans lien avec votre compte/);
+  });
 });

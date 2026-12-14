@@ -352,15 +352,8 @@ window.saveGuardianContacts = function () {
 // Suppression du compte : window.revokeAndEraseData (rgpd-cnil.js). L'ancien
 // window.requestAccountDeletion, appelé nulle part, n'effaçait qu'une liste locale en annonçant
 // « données purgées » : retiré le 19/11/2026.
-
-window.logout = function () {
-  if (typeof secureRemoveItem === "function") {
-    secureRemoveItem("session");
-  } else {
-    localStorage.removeItem("session");
-  }
-  window.location.href = "login.html";
-};
+// Déconnexion : window.logout (auth.js). La copie qui était ici, chargée après, la remplaçait et
+// laissait la session et le jeton SOS sur le téléphone (audit du 12/12/2026).
 
 window.updateTicker = function () {
   const t = document.getElementById("ticker-text");

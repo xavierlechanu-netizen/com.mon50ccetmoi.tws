@@ -42,27 +42,30 @@ function normalizeQuestion(text) {
 
 // Urgences : mots et expressions (sur le texte normalisé, sans accents). Mêmes règles que l'appli
 // (src/js/nexus-brain-local.js) ; tests/nexus-brain.test.js vérifie que les deux listes sont identiques.
+// Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
+const APPEL_A_L_AIDE = /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/;
 const EMERGENCY_PATTERNS = [
     /\bje (suis|me suis) (tombe|tombee|blesse|blessee)\b/,
-    /\b(chute|accident|accidente|collision|percute|renverse)\b/,
-    /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/,
-    /\b(blesse|blessee|blessure|saigne|saignement|sang|evanoui|inconscient|fracture|casse la jambe|casse le bras)\b/,
+    /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/,
+    APPEL_A_L_AIDE,
+    /\b(blesse|blessee|blesses|blessees|blessure|saigne|saignent|saignement|sang|evanoui|evanouie|inconscient|inconsciente|fracture|casse la jambe|casse le bras)\b/,
     /\bj'ai (tres )?mal\b/,
     /\b(appelle|appeler|prevenir) (les )?(secours|pompiers|samu|police|gendarmerie|112|15|18|17)\b/,
     /\b(samu|pompiers|ambulance|112)\b/,
+    // « il ne bouge plus » : une personne (un « il » qui désigne le scooter donne une alerte à annuler, côté sûr)
+    /\b(il|elle|ils|elles) ne (bouge|bougent|respire|respirent) plus\b|\bmalaise\b/,
     /\bje (vais|veux) mourir\b|\bsuicid/,
 ];
-// « Tomber en panne » n'est pas une urgence
-const NOT_EMERGENCY = /\btomb\w* en panne\b|\bpanne\b(?!.*\b(blesse|mal|sang)\b)/;
+// « Tomber en panne » n'est pas une chute
+const TOMBE_EN_PANNE = /\btomb\w* en panne\b/g;
 
 function isEmergency(text) {
-    const t = normalizeQuestion(text);
+    const t = normalizeQuestion(text).replace(TOMBE_EN_PANNE, "en panne");
     if (!t) return false;
-    const hit = EMERGENCY_PATTERNS.some((re) => re.test(t));
-    if (!hit) return false;
-    // « je suis tombé en panne » : pas une urgence, sauf si un mot de blessure l'accompagne
-    if (NOT_EMERGENCY.test(t) && !/\b(blesse|mal|sang|secours|accident|chute)\b/.test(t)) return false;
-    return true;
+    const hits = EMERGENCY_PATTERNS.filter((re) => re.test(t));
+    if (hits.length === 0) return false;
+    // Une panne et un simple appel à l'aide : pas une urgence. Un mot de blessure, de chute ou de secours en fait une.
+    return !(/\bpanne\b/.test(t) && hits.every((re) => re === APPEL_A_L_AIDE));
 }
 
 // Loi : jamais Mistral (l'essai du 19/11/2026 : « autoroute pas recommandée » au lieu d'« interdite »)

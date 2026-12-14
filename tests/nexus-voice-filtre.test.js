@@ -34,4 +34,18 @@ test.each([
   ["comment rentrer à la maison", "GO_HOME"],
   ["quels sont mes points", "OPEN_PROFILE"],
   ["quelle station est la plus proche", "COMPARE_GAS_PRICES"],
+  ["contrôle radar à la sortie du village", "REPORT_POLICE"],
 ])("la commande « %s » reste une commande", (q, attendu) => expect(action(q)).toBe(attendu));
+
+// Audit du 12/12/2026 : « joint », « test », « positif » donnaient un avertissement drogue (avec une peine
+// fausse), « contrôle technique » ouvrait le menu de la police
+test.each([
+  "Mon joint de culasse est mort",
+  "Le test de la batterie est mauvais",
+  "Le fil positif de la batterie est coupé",
+  "Je passe le contrôle technique demain",
+])("« %s » n'est ni la drogue ni la police", (q) => expect(action(q)).toBe("UNKNOWN"));
+
+test("plus de peine de drogue écrite à la main dans la voix (la fiche Légifrance répond)", () => {
+  expect(code).not.toMatch(/DRUGS_WARNING|4500 euros/);
+});

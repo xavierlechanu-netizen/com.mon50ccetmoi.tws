@@ -24,7 +24,8 @@ window.LegalDatabase = {
     _keywords: ["france", "français", "francais", "légifrance", "legifrance"],
 
     plaque: {
-      keywords: ["plaque"],
+      keywords: ["immatricul"],
+      words: ["plaque"], // mot entier : pas « plaquettes de frein »
       title: "🇫🇷 Plaque d'immatriculation — Art. R317-8 Code de la Route",
       content:
         "Un cyclomoteur peut ne porter qu'une plaque, <strong>fixée en évidence et de manière inamovible à l'arrière</strong>. Elle doit rester dans un état d'entretien permettant sa lecture.<br><strong>Sanction :</strong> ne pas respecter les règles d'entretien, de caractéristiques ou de pose est puni de l'amende prévue pour les contraventions de la <strong>quatrième classe</strong>, même si la plaque tient encore. L'immobilisation du véhicule peut être prescrite.<br>Refixez-la solidement avant de reprendre la route.",
@@ -42,7 +43,7 @@ window.LegalDatabase = {
     },
 
     debridage: {
-      keywords: ["débrid","debride","kité","kit"],
+      keywords: ["débrid","debride","kité"], // pas « kit » seul : kit chaîne, kit embrayage
       title: "🇫🇷 Débridage par un professionnel — Art. L317-5 Code de la route",
       content:
         "Pour un <strong>professionnel</strong>, vendre ou proposer un dispositif qui fait dépasser la vitesse, la cylindrée ou la puissance maximale d'un cyclomoteur, ou faire sur le scooter une transformation qui les fait dépasser, est puni de <strong>2 ans de prison et 30 000 € d'amende</strong>. Le dispositif est saisi ; le scooter sur lequel il est posé peut l'être aussi.<br>Pour le pilote qui roule avec un scooter débridé, je n'ai pas encore le texte exact : cherchez-le sur Légifrance.",
@@ -51,7 +52,8 @@ window.LegalDatabase = {
     },
 
     stupefiants: {
-      keywords: ["stup","drogue","fumé","positif","cannabis","thc"],
+      keywords: ["stup","drogue","cannabis","thc"], // pas « positif » (fil positif) ni « fumé » (fumée du pot)
+      words: ["fumé"],
       title: "🇫🇷 Conduite après usage de stupéfiants (délit) — Art. L235-1",
       content:
         "Conduire alors qu'une analyse de sang ou de salive montre l'usage de stupéfiants est puni de <strong>3 ans de prison et 9 000 € d'amende</strong>. Avec en plus un taux d'alcool interdit : <strong>5 ans et 15 000 €</strong>. Le permis peut être suspendu jusqu'à 5 ans.",
@@ -78,7 +80,7 @@ window.LegalDatabase = {
     },
 
     fuite: {
-      keywords: ["fuite","obtempérer","obtemperer"],
+      keywords: ["délit de fuite","delit de fuite","obtempérer","obtemperer"], // pas « fuite » seule : fuite d'huile
       title: "🇫🇷 Refus d'obtempérer et délit de fuite — Art. L233-1 et L231-1",
       content:
         "Ne pas s'arrêter quand un agent en uniforme l'ordonne : <strong>2 ans de prison et 15 000 € d'amende</strong>, et le permis peut être suspendu jusqu'à 3 ans (L233-1).<br>Ne pas s'arrêter après avoir causé un accident (délit de fuite) : <strong>3 ans de prison et 75 000 € d'amende</strong> (article 434-10 du Code pénal, repris par L231-1).",
@@ -96,7 +98,7 @@ window.LegalDatabase = {
     },
 
     vice_cache: {
-      keywords: ["vice","caché","cache","panne","arnaque","occasion"],
+      keywords: ["vice","arnaque","occasion"], // pas « cache » (cache de la bougie) ni « panne »
       title: "🇫🇷 Vices cachés — Art. 1641 et 1648 Code civil",
       content:
         "Le vendeur doit sa garantie pour les défauts cachés qui rendent la chose impropre à son usage, ou qui le diminuent au point que l'acheteur ne l'aurait pas achetée, ou l'aurait payée moins cher (art. 1641).<br>L'acheteur doit agir dans les <strong>2 ans</strong> après la découverte du vice (art. 1648).",
@@ -141,7 +143,8 @@ window.LegalDatabase.search = function (query) {
         !topic.keywords
       )
         continue;
-      if (topic.keywords.some(hasTerm)) {
+      // keywords : début de mot (« débrid » → débridé, débridage) ; words : mot entier, pluriel en s accepté
+      if (topic.keywords.some(hasTerm) || (topic.words || []).some((w) => hasWord(w) || hasWord(`${w}s`))) {
         results.push({
           country: country._name,
           flag: country._flag,

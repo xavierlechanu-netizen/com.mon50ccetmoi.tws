@@ -143,13 +143,25 @@ describe("Phase 1 — sécurité du serveur souverain", () => {
     });
 
     test("E4 : la connexion est bloquée après trop de tentatives (par email, même en changeant d'IP)", async () => {
-        const app = makeApp({ authMaxAttempts: 3 });
+        const app = makeApp({ authMaxAttempts: 3 }); // 3 par IP, 30 par email
         const tryLogin = (ip) => invokeRequest(app, "POST", "/api/v1/auth/login",
             { email: "cible@example.com", password: "mauvais" }, { ip });
-        expect((await tryLogin("1.1.1.1")).status).toBe(401);
-        expect((await tryLogin("2.2.2.2")).status).toBe(401);
-        expect((await tryLogin("3.3.3.3")).status).toBe(401);
+        for (let i = 1; i <= 30; i++) expect((await tryLogin(`1.1.1.${i}`)).status).toBe(401);
         expect((await tryLogin("4.4.4.4")).status).toBe(429);
+    });
+
+    // Audit du 12/12/2026 : 11 essais faux depuis une adresse bloquaient le vrai pilote, même avec le
+    // bon mot de passe, et chaque nouvel essai prolongeait le blocage.
+    test("E4 : un inconnu qui insiste depuis une adresse ne bloque pas le vrai pilote", async () => {
+        const app = makeApp({ authMaxAttempts: 3 });
+        const created = await invokeRequest(app, "POST", "/api/v1/auth/register",
+            { email: "victime@example.com", username: "Victime", password: "motdepasse-solide" }, { ip: "7.7.7.0" });
+        expect(created.status).toBe(201);
+        const login = (password, ip) => invokeRequest(app, "POST", "/api/v1/auth/login",
+            { email: "victime@example.com", password }, { ip });
+        for (let i = 0; i < 3; i++) expect((await login("mauvais", "6.6.6.6")).status).toBe(401);
+        for (let i = 0; i < 20; i++) expect((await login("mauvais", "6.6.6.6")).status).toBe(429);
+        expect((await login("motdepasse-solide", "7.7.7.7")).status).toBe(200);
     });
 
     test("E4 : une adresse IP bloquée ne compte plus contre les emails des autres", async () => {
