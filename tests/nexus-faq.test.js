@@ -11,11 +11,11 @@ const faq = require("../sovereign-core/scripts/nexus-faq.json");
 const servies = faq.filter((e) => e.statut === "valide").map((e, id) => ({ id, questionNorm: normalizeQuestion(e.q), q: e.q }));
 const retrouve = (question) => bestLearnedMatch(normalizeQuestion(question), servies);
 
-describe("Les 51 réponses", () => {
-  test("51 questions distinctes ; 39 validées ; les 12 d'entretien attendent un garage partenaire", () => {
-    expect(faq).toHaveLength(51);
-    expect(new Set(faq.map((e) => normalizeQuestion(e.q))).size).toBe(51);
-    expect(servies).toHaveLength(39);
+describe("Les 52 réponses", () => {
+  test("52 questions distinctes ; 40 validées ; les 12 d'entretien attendent un garage partenaire", () => {
+    expect(faq).toHaveLength(52);
+    expect(new Set(faq.map((e) => normalizeQuestion(e.q))).size).toBe(52);
+    expect(servies).toHaveLength(40);
     const brouillons = faq.filter((e) => e.statut === "a_verifier");
     expect(brouillons).toHaveLength(12);
     for (const e of brouillons) expect(e.note).toMatch(/garage partenaire/);
@@ -51,6 +51,7 @@ describe("Rapprochement des questions", () => {
     ["vignette crit air arrivee abimee", "J'ai reçu ma vignette Crit'Air abîmée, que faire ?"],
     ["combien coute la vignette crit air", "Combien coûte la vignette Crit'Air ?"],
     ["ou mettre la vignette crit air sur mon scooter", "Où coller la vignette Crit'Air sur un scooter ?"],
+    ["j ai recu un coupon crit air", "À quoi sert le coupon Crit'Air ?"],
   ])("« %s » retrouve « %s »", (question, attendue) => {
     expect(retrouve(question).q).toBe(attendue);
   });

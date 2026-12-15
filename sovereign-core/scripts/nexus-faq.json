@@ -266,8 +266,14 @@
   },
   {
     "q": "Où coller la vignette Crit'Air sur un scooter ?",
-    "a": "Sur un deux-roues, colle-la face imprimée vers l'extérieur, sur une surface située à l'avant de la fourche, pour que les agents de contrôle puissent la lire de l'extérieur.",
+    "a": "Sur un deux-roues, colle-la face imprimée vers l'extérieur, sur une surface située à l'avant de la fourche, pour que les agents de contrôle puissent la lire de l'extérieur. Attention, elle est fragile : décolle-la doucement.",
     "statut": "valide",
-    "note": "Source : certificat-air.gouv.fr, foire aux questions, ouverte le 15/12/2026 : « A quel endroit doit être collé mon certificat qualité de l'air ? »."
+    "note": "Source : certificat-air.gouv.fr, foire aux questions, ouverte le 15/12/2026 : « A quel endroit doit être collé mon certificat qualité de l'air ? ». Conseil sur la fragilité : vécu et demandé par Xavier le 15/12/2026."
+  },
+  {
+    "q": "À quoi sert le coupon Crit'Air ?",
+    "a": "Il justifie le classement de ton véhicule en attendant de recevoir la vignette par courrier.",
+    "statut": "valide",
+    "note": "Source : texte du coupon officiel du service de délivrance des certificats qualité de l'air (photo de Xavier, 15/12/2026) : « Le coupon ci-dessous justifie le classement du véhicule dans l'attente de la réception du certificat qualité de l'air par courrier. »"
   }
 ]
