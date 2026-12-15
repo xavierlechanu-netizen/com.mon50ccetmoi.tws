@@ -29,11 +29,8 @@ const REASON_RULES = {
     ADMIN_GRANT: { action: "AWARD", maxPerCall: 1000, dailyCap: 5000, serverOnly: true, description: "Attribution manuelle administrateur" },
 
     // ---- DÉPENSES (DEDUCT) ----
-    MECA_WIZARD_DIAGNOSTIC: { action: "DEDUCT", maxPerCall: 200, description: "Diagnostic mécano virtuel" },
     POCKET_LAWYER_QUERY: { action: "DEDUCT", maxPerCall: 100, description: "Consultation Nexus Atlas Juridique" },
-    MARKETPLACE_PURCHASE: { action: "DEDUCT", maxPerCall: 5000, description: "Achat sur la marketplace d'équipements" },
     EXCHANGE_PURCHASE: { action: "DEDUCT", maxPerCall: 5000, description: "Échange de points contre récompense" },
-    WEB4_MINING_STAKE: { action: "DEDUCT", maxPerCall: 1000, description: "Stake Web4 de points" },
     GENERIC_SPEND: { action: "DEDUCT", maxPerCall: 1000, description: "Utilisation de points" },
     // Boutique (sovereign-core/server/shop.js) : prix du catalogue, mouvement fait par le serveur seul
     SHOP_PURCHASE: { action: "DEDUCT", maxPerCall: 5000, serverOnly: true, description: "Achat dans la boutique" },
@@ -44,9 +41,6 @@ const SAFE_RIDER_MILESTONES = { 50: 10, 100: 25, 500: 100, 1000: 500 };
 
 /** Plafond quotidien global des gains non vérifiables (tous motifs "none" confondus). */
 const UNVERIFIED_DAILY_CAP = 100;
-
-/** Ancienneté maximale d'un danger pour être récompensé. */
-const HAZARD_MAX_AGE_MS = 48 * 3600 * 1000;
 
 class RuleError extends Error {
     constructor(code, message) {
@@ -114,18 +108,6 @@ function planTransaction({ action, reason, amount, metadata }, { isAdmin = false
     };
 }
 
-/** Le danger existe-t-il, appartient-il à l'utilisateur et est-il récent ? */
-function checkHazardProof(hazard, uid, now = Date.now()) {
-    if (!hazard) return { ok: false, reason: "Signalement de danger introuvable." };
-    const owner = hazard.authorUid || hazard.userId || hazard.uid;
-    if (owner !== uid) return { ok: false, reason: "Ce signalement n'a pas été créé par vous." };
-    const ts = hazard.createdAt || hazard.created_at || hazard.timestamp;
-    const ms = ts && typeof ts.toMillis === "function" ? ts.toMillis() : typeof ts === "number" ? ts : NaN;
-    if (!Number.isFinite(ms)) return { ok: false, reason: "Date du signalement inconnue." };
-    if (now - ms > HAZARD_MAX_AGE_MS) return { ok: false, reason: "Signalement trop ancien pour être récompensé." };
-    return { ok: true };
-}
-
 /** Vérifie les plafonds quotidiens (par motif et global non vérifié) à partir du document de quota. */
 function checkDailyCaps(plan, reason, quotaData = {}) {
     const { rule, amount, unverified } = plan;
@@ -143,9 +125,7 @@ module.exports = {
     REASON_RULES,
     SAFE_RIDER_MILESTONES,
     UNVERIFIED_DAILY_CAP,
-    HAZARD_MAX_AGE_MS,
     RuleError,
     planTransaction,
-    checkHazardProof,
     checkDailyCaps,
 };

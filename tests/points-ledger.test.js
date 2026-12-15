@@ -10,7 +10,6 @@ const {
   UNVERIFIED_DAILY_CAP,
   RuleError,
   planTransaction,
-  checkHazardProof,
   checkDailyCaps,
 } = require("../functions/api/points-rules");
 
@@ -54,17 +53,6 @@ describe("Points mon50cc — preuves", () => {
     expect(p.amount).toBe(25);
     expect(p.needsHazardCheck).toBe(true);
     expect(p.forcedIdempotencyKey).toBe("hazard:abc123");
-  });
-
-  test("danger : doit appartenir à l'utilisateur et dater de moins de 48 h", () => {
-    const now = Date.parse("2026-11-06T12:00:00Z");
-    const ts = (h) => ({ toMillis: () => now - h * 3600 * 1000 });
-    expect(checkHazardProof({ authorUid: "u1", createdAt: ts(1) }, "u1", now).ok).toBe(true);
-    expect(checkHazardProof({ uid: "u1", timestamp: ts(47) }, "u1", now).ok).toBe(true);
-    expect(checkHazardProof(null, "u1", now).ok).toBe(false);
-    expect(checkHazardProof({ authorUid: "someone-else", createdAt: ts(1) }, "u1", now).ok).toBe(false);
-    expect(checkHazardProof({ authorUid: "u1", createdAt: ts(49) }, "u1", now).ok).toBe(false);
-    expect(checkHazardProof({ authorUid: "u1" }, "u1", now).ok).toBe(false);
   });
 
   test("paliers de conduite : barème serveur, un seul gain par palier", () => {
