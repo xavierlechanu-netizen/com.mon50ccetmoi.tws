@@ -245,5 +245,29 @@
     "q": "Que faire si mon 50 cc tombe en panne sur la route ?",
     "a": "Mets-toi à l'écart de la circulation, mets ton gilet réfléchissant si tu en as un, et préviens quelqu'un. Si tu es en danger, appelle le 112.",
     "statut": "valide"
+  },
+  {
+    "q": "Ma vignette Crit'Air est déchirée, que faire ?",
+    "a": "Le site officiel certificat-air.gouv.fr ne rembourse pas et ne refait pas une vignette abîmée ou perdue : il faut en commander une nouvelle sur ce site. C'est pareil quand on change le pare-brise. Conseil : elle est fragile, décolle-la doucement au moment de la poser.",
+    "statut": "valide",
+    "note": "Source : certificat-air.gouv.fr, foire aux questions, ouverte le 15/12/2026 : « J’ai perdu mon certificat qualité de l’air, ou j’ai dégradé celui-ci ». Conseil sur la fragilité : vécu et demandé par Xavier le 15/12/2026."
+  },
+  {
+    "q": "J'ai reçu ma vignette Crit'Air abîmée, que faire ?",
+    "a": "Si c'est un défaut de fabrication, le site officiel certificat-air.gouv.fr en fournit une nouvelle gratuitement : il faut les contacter par le formulaire de contact du site.",
+    "statut": "valide",
+    "note": "Source : certificat-air.gouv.fr, foire aux questions, ouverte le 15/12/2026 : « J'ai reçu un certificat qualité de l'air abîmé. »."
+  },
+  {
+    "q": "Combien coûte la vignette Crit'Air ?",
+    "a": "Sur le site officiel certificat-air.gouv.fr, elle coûte 3,11 € plus les frais d'envoi, affichés au moment de la commande.",
+    "statut": "valide",
+    "note": "Source : certificat-air.gouv.fr, foire aux questions, ouverte le 15/12/2026 : « Combien coûte un certificat ? À quoi correspond ce prix ? »."
+  },
+  {
+    "q": "Où coller la vignette Crit'Air sur un scooter ?",
+    "a": "Sur un deux-roues, colle-la face imprimée vers l'extérieur, sur une surface située à l'avant de la fourche, pour que les agents de contrôle puissent la lire de l'extérieur.",
+    "statut": "valide",
+    "note": "Source : certificat-air.gouv.fr, foire aux questions, ouverte le 15/12/2026 : « A quel endroit doit être collé mon certificat qualité de l'air ? »."
   }
 ]
