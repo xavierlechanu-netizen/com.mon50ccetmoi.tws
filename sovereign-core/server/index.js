@@ -715,6 +715,13 @@ function createSovereignApp(options = {}) {
                     res.end(JSON.stringify({ error: "Aucune trame dans la fenêtre de ±30 s autour du choc." }));
                     return;
                 }
+                // Le drapeau « accident » et l'heure viennent du téléphone, non signés : sans choc dans les
+                // trames signées, un trajet banal passerait pour un accident.
+                if (!inWindow.some((f) => f.gForce >= blackboxCore.SHOCK_G)) {
+                    res.statusCode = 422;
+                    res.end(JSON.stringify({ error: `Aucun choc de ${blackboxCore.SHOCK_G} G ou plus dans la fenêtre : ce n'est pas un accident.` }));
+                    return;
+                }
                 crashWindow = {
                     seconds: blackboxCore.CRASH_WINDOW_SECONDS,
                     firstSeqId: inWindow[0].seqId,

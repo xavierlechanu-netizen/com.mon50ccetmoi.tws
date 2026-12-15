@@ -195,6 +195,19 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         )).toBe(true);
     });
 
+    test("rapport d'accident sans choc de 3 G dans la fenêtre : refusé, rien n'est scellé", async () => {
+        const app = makeApp();
+        const t0 = 1730000000;
+        const { frames, seedHex, sig } = chainedBatch(device.privateKey, { count: 3, t0 }); // 1,0 à 1,2 G : un trajet banal
+        const r = await upload(app, {
+            hardwareId: "BB50V1-P02", payloads: frames, merkleSeedHex: seedHex, ecdsaSignature: sig,
+            isCrashReport: true, impactTimestamp: t0 + 1
+        });
+        expect(r.status).toBe(422);
+        expect(r.body.error).toMatch(/Aucun choc/);
+        expect(sealedCount()).toBe(0);
+    });
+
     test("trame brute : un champ ajouté à côté des octets signés n'entre pas au coffre", async () => {
         const app = makeApp();
         const seed = crypto.randomBytes(32);

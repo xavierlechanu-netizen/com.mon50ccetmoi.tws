@@ -53,6 +53,7 @@ const PARTNER_SERIES_STATUS = "En attente d'un fabricant pour la production en s
 const PARTNER_PROTOTYPE_STATUS = "Validé (10 prototypes V1)";
 
 // ─── Paramètres Forensiques & RGPD (EXP-BB50-2026-REV3) ──────────────────────
+const SHOCK_G = 3; // même seuil que SHOCK_THRESHOLD_X10 du boîtier (main.c) : en dessous, ce n'est pas un accident
 const CRASH_WINDOW_SECONDS = 30; // RGPD Art. 5 : ±30 secondes autour de l'impact
 const P256_SPKI_PREFIX_HEX = "3059301306072a8648ce3d020106082a8648ce3d030107034200";
 
@@ -664,6 +665,7 @@ module.exports = {
     UNIT_TYPES, DEFAULT_MANUFACTURER, DEFAULT_MANUFACTURING_SITE,
     PARTNER_SERIES_STATUS, PARTNER_PROTOTYPE_STATUS,
     CRASH_WINDOW_SECONDS,
+    SHOCK_G,
     decodeRawFrame, normalizeTelemetryFrames, nextSerial,
     STATUSES, STATUS_LABELS, TRANSITIONS, ASSIGNMENT_ONLY_TRANSITIONS, REASON_REQUIRED_STATUSES, INITIAL_STATUSES,
     WARRANTY_TYPES, SHOP_PRODUCTS, SHOP_PRICES_CENTS, PROTOTYPE_RESERVATION_MINUTES,
