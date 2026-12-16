@@ -39,6 +39,7 @@ const AUDIT_ACTIONS = Object.freeze({
     RGPD_RECTIFY: "rgpd.rectify",
     RGPD_ERASE: "rgpd.erase",
     EVIDENCE_SEALED: "evidence.sealed",
+    POINTS_REFERRAL: "points.referral",
     SOS_SENT: "sos.sent",
     ADMIN_BLACKBOX_PROVISION: "admin.blackbox_provision",
     // Console des boîtiers : changement d'état, attribution, retrait, infos (blackbox-admin.js)

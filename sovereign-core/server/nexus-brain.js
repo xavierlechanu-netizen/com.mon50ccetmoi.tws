@@ -46,7 +46,7 @@ function normalizeQuestion(text) {
 // (src/js/nexus-brain-local.js) ; tests/nexus-brain.test.js vérifie que les deux listes sont identiques.
 // Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
 // Détresse (16/12/2026) : le 3114 en plus du 112 ; le compte à rebours vers les proches reste
-const DETRESSE = /\bsuicid|\bje (vais|veux) (mourir(?! de rire)|me tuer|en finir($| avec (la|ma) vie))\b|\benvie (de mourir(?! de rire)|d'en finir|de me tuer)\b/;
+const DETRESSE = /\bsuicid|\bje (vais|veux) (mourir(?! de rire)|me tuer|en finir($| avec (la|ma) vie))\b|\benvie (de mourir(?! de rire)|d'en finir|de me tuer)\b|\b(veux plus|plus envie de) vivre\b(?! (en|a|au|aux|dans|chez|ici|la bas)\b)/;
 const CHUTE_OU_ACCIDENT = /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/;
 const SERVICES_DE_SECOURS = /\b(samu|pompiers|ambulance|112)\b/;
 // Question générale (« comment éviter une chute », « c'est quoi le 112 ») : ces deux mots-là ne suffisent pas

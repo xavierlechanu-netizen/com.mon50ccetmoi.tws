@@ -108,7 +108,9 @@ const HAZARD_HIDE_AT = -2;
 function createPgStore({ connectionString, pool } = {}) {
     let db = pool;
     if (!db) {
-        db = new Pool({ connectionString, max: 10, idleTimeoutMillis: 30000 });
+        // Délais : une base bloquée doit faire échouer la demande, pas l'attendre sans fin
+        db = new Pool({ connectionString, max: 10, idleTimeoutMillis: 30000,
+            connectionTimeoutMillis: 5000, statement_timeout: 10000, query_timeout: 15000 });
         // Sans écouteur, une connexion inactive coupée par la base (redémarrage, 57P01) arrête tout le processus.
         db.on("error", (e) => console.error("[PostgreSQL] connexion perdue :", e.message));
     }

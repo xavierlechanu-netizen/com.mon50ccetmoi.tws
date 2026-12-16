@@ -194,6 +194,16 @@ if [ -n "$api_code_ts" ] && [ -n "$api_image_ts" ]; then
     fi
 fi
 
+# Caddy et Docker non plus : leurs fichiers ont-ils changé depuis la création du conteneur Caddy ?
+conf_ts="$(git -c safe.directory="$repo_dir" -C "$repo_dir" log -1 --format=%ct -- \
+    sovereign-core/deploy/Caddyfile sovereign-core/docker-compose.vps.yml 2>/dev/null || true)"
+caddy_id="$(compose ps -q caddy 2>/dev/null || true)"
+caddy_date="$([ -n "$caddy_id" ] && docker inspect -f '{{.Created}}' "$caddy_id" 2>/dev/null || true)"
+caddy_ts="$( [ -n "$caddy_date" ] && date -d "$caddy_date" +%s 2>/dev/null || true)"
+if [ -n "$conf_ts" ] && [ -n "$caddy_ts" ] && [ "$conf_ts" -gt "$caddy_ts" ]; then
+    warn "Caddy ou Docker pas à jour → cd $CORE_DIR && sudo docker compose -f $COMPOSE_FILE up -d && sudo docker compose -f $COMPOSE_FILE up -d --force-recreate caddy"
+fi
+
 # --- 7. Disque, mises à jour, redémarrage ---------------------------------------
 use="$(df --output=pcent / | tail -n 1 | tr -dc '0-9')"
 if [ "${use:-0}" -lt 80 ]; then

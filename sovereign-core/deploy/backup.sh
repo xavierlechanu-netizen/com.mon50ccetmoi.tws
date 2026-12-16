@@ -60,4 +60,9 @@ if [ -n "$(env_get BACKUP_S3_BUCKET)" ] && [ -z "${SKIP_UPLOAD:-}" ]; then
 else
     log "ATTENTION : BACKUP_S3_BUCKET vide, la sauvegarde reste seulement sur ce serveur."
 fi
+# Surveillance extérieure (facultative) : elle alerte quand cet appel ne vient pas.
+ping_url="$(env_get BACKUP_PING_URL)"
+if [ -n "$ping_url" ]; then
+    curl -fsS -m 10 --retry 3 -o /dev/null "$ping_url" || log "ATTENTION : la surveillance n'a pas pu être prévenue."
+fi
 log "Terminé."

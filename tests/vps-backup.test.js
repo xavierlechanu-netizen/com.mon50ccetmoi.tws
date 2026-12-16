@@ -167,6 +167,44 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
   });
 });
 
+// Sans PostgreSQL (commandes simulées) : seul compte l'appel à la surveillance.
+describe("Sauvegarde réussie : la surveillance extérieure est prévenue", () => {
+  const unix = (p) => p.replace(/\\/g, "/");
+  const lancer = (lignes, dump = "echo contenu") => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mon50cc-ping-"));
+    const appels = path.join(dir, "appels.txt");
+    fs.writeFileSync(path.join(dir, ".env"), ["BACKUP_PASSPHRASE=phrase-de-test-suffisamment-longue", ...lignes, ""].join("\n"));
+    fs.writeFileSync(path.join(dir, "curl"), `#!/usr/bin/env bash\necho "$@" >> '${unix(appels)}'\n`, { mode: 0o755 });
+    const r = spawnSync("bash", ["-c", `PATH="$(cd '${unix(dir)}' && pwd):$PATH" exec bash '${unix(path.join(DEPLOY, "backup.sh"))}'`], {
+      encoding: "utf8",
+      env: { ...process.env, ENV_FILE: unix(path.join(dir, ".env")), BACKUP_DIR: unix(path.join(dir, "s")),
+        PG_DUMP_CMD: dump, PG_LIST_CMD: "cat >/dev/null; echo TABLE DATA" },
+    });
+    const vus = fs.existsSync(appels) ? fs.readFileSync(appels, "utf8") : "";
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { r, vus };
+  };
+  const URL_PING = "https://veille.exemple/abc";
+
+  test("réussie : l'adresse est appelée", () => {
+    const { r, vus } = lancer([`BACKUP_PING_URL=${URL_PING}`]);
+    expect(r.status).toBe(0);
+    expect(vus).toContain(URL_PING);
+  }, 30000);
+
+  test("ratée : pas d'appel, la surveillance alertera", () => {
+    const { r, vus } = lancer([`BACKUP_PING_URL=${URL_PING}`], "exit 1");
+    expect(r.status).not.toBe(0);
+    expect(vus).toBe("");
+  }, 30000);
+
+  test("sans adresse : rien ne change", () => {
+    const { r, vus } = lancer([]);
+    expect(r.status).toBe(0);
+    expect(vus).toBe("");
+  }, 30000);
+});
+
 describe("Envoi des sauvegardes vers l'Object Storage (backup-s3.js)", () => {
   const cfg = { bucket: "mon50cc-sauvegardes" };
   const day = 86400 * 1000;

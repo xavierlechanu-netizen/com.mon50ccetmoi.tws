@@ -2,7 +2,8 @@
 # et l'API répondent. Sinon la veille « échoue » et GitHub envoie son e-mail habituel (rien d'autre : pas de
 # sonnerie, la nuit on dort). 3 essais à 90 s : un redémarrage normal de l'API (≈ 90 s) ne déclenche rien.
 # Réglage de l'e-mail : github.com/settings/notifications > Actions (« Failed workflows only », par e-mail).
-# shortcut: GitHub peut retarder les tâches planifiées de quelques minutes ; un service de veille dédié si ça ne suffit plus.
+# shortcut: GitHub retarde beaucoup les tâches planifiées (un passage toutes les 10 h environ, relevé du 16/12/2026) ;
+# la surveillance rapprochée est à part : sovereign-core/deploy/README.md, « Surveillance extérieure ».
 name: Veille du serveur
 
 on:

@@ -43,6 +43,7 @@ $catalogue = [ordered]@{
     FIREBASE_SCRYPT_SALT_SEPARATOR = @('Firebase : base64_salt_separator', 'même fenêtre « Password hash parameters »', $true)
     FIREBASE_SCRYPT_ROUNDS      = @('Firebase : rounds', 'même fenêtre ; un petit nombre, souvent 8 (pas secret)', $false)
     FIREBASE_SCRYPT_MEM_COST    = @('Firebase : mem_cost', 'même fenêtre ; un petit nombre, souvent 14 (pas secret)', $false)
+    BACKUP_PING_URL             = @('Adresse de surveillance des sauvegardes (facultatif)', 'l''adresse « ping » donnée par le service de surveillance (commence par https://)', $true)
     ACME_EMAIL                  = @('Adresse e-mail du certificat HTTPS', 'une adresse qui reçoit vraiment le courrier (pas secret)', $false)
 }
 $groupes = @{

@@ -68,6 +68,7 @@ const PAS_URGENCES = [
   "C'est quoi le 112 ?",
   "Comment prévenir les accidents ?",
   "Je veux en finir avec cette vidange",
+  "Je ne veux plus vivre en ville",
   "Je vais mourir de rire",
   "Je suis tombé en panne sur la route",
   "Je suis tombée en panne d'essence",
@@ -89,7 +90,7 @@ describe("Urgences : jamais Mistral", () => {
     expect(L.EMERGENCY_PATTERNS.map(String)).toEqual(B.EMERGENCY_PATTERNS.map(String));
   });
 
-  test.each(["Je veux mourir", "Je veux en finir", "Je pense au suicide"])("détresse : le 3114 et le 112, appli et serveur (%s)", async (q) => {
+  test.each(["Je veux mourir", "Je veux en finir", "Je pense au suicide", "Je ne veux plus vivre", "Je n'ai plus envie de vivre"])("détresse : le 3114 et le 112, appli et serveur (%s)", async (q) => {
     const serveur = await B.createNexusBrain({ store: createMemoryStore(), llm: fakeLlm() }).ask({ question: q });
     const appli = await L.createNexusBrainLocal({ askServer: jest.fn() }).ask(q);
     for (const r of [serveur, appli]) {

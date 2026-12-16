@@ -79,6 +79,11 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
     expect(run().stdout).toMatch(/--force-recreate caddy/);
   });
 
+  test("docker-compose.vps.yml changé : dit de l'appliquer", () => {
+    commit(origin, "sovereign-core/docker-compose.vps.yml", "x", "compose");
+    expect(run().stdout).toMatch(/Docker Compose a changé.*up -d/);
+  });
+
   // L'image de l'API embarque aussi ces fichiers (prix, points, factures…) : voir le Dockerfile
   test("code partagé functions/api changé : le signale aussi", () => {
     commit(origin, "functions/api/payments-catalog.js", "x", "prix");

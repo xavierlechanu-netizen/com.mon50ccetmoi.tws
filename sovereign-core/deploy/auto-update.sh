@@ -61,4 +61,7 @@ fi
 if grep -qx 'sovereign-core/deploy/Caddyfile' <<<"$changes"; then
     log "⚠️  Le Caddyfile a changé : Caddy garde l'ancien → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d --force-recreate caddy"
 fi
+if grep -qx 'sovereign-core/docker-compose.vps.yml' <<<"$changes"; then
+    log "⚠️  Le fichier Docker Compose a changé : à appliquer à la main → cd $CORE_DIR && sudo docker compose -f docker-compose.vps.yml up -d"
+fi
 log "Terminé."

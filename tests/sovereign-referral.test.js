@@ -136,3 +136,11 @@ test("RGPD : aucun pseudo dans le grand livre, qui ne s'efface pas (audit du 05/
   expect(textes).toMatch(/Parrainage/);
   expect(textes).not.toMatch(/Filleul|XavBike/);
 });
+
+test("un parrainage versé laisse une trace au journal d'audit", async () => {
+  const { app, store } = setup();
+  const res = await inscrire(app, "Filleul", "XavBike");
+  expect(await store.listAudit()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ action: "points.referral", actorUid: res.body.uid, targetId: PARRAIN }),
+  ]));
+});

@@ -462,6 +462,20 @@ sudo /opt/mon50cc/sovereign-core/deploy/restore.sh --list            # sauvegard
 sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom> --yes       # REMPLACE la base par cette sauvegarde
 ```
 
+### Surveillance extérieure
+
+La « Veille du serveur » de GitHub est demandée toutes les 30 minutes, mais GitHub la retarde beaucoup :
+relevé du 16/12/2026 sur 40 passages, un toutes les 10 h environ (26 h au pire). Elle ne suffit pas seule.
+
+1. **Site et SOS** : un service de surveillance qui appelle
+   `https://api.mon50ccetmoi.com/api/v1/health` toutes les 5 minutes, cherche le mot `"sms":"ok"` et
+   envoie un e-mail quand il manque. UptimeRobot annonce gratuitement un contrôle « Keyword » toutes les 5 minutes
+   et ses conditions autorisent l'usage commercial (lues le 16/12/2026 : uptimerobot.com/terms). Vérifiez à la création que l'alerte par e-mail est bien activée.
+   Juste après un redémarrage de l'API, une fausse alerte est possible.
+2. **Sauvegardes** : un service qui attend un appel par jour et alerte quand il ne vient pas. Copiez
+   son adresse dans `BACKUP_PING_URL` (`sudo deploy/set-secret.sh BACKUP_PING_URL`), puis lancez
+   `sudo deploy/backup.sh` pour faire le premier appel. Sans ce réglage, rien ne change.
+
 ### Mettre à jour l'application
 
 **Le site se met à jour tout seul.** Toutes les 5 minutes, `deploy/auto-update.sh` regarde s'il y a
