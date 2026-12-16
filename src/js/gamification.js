@@ -73,12 +73,7 @@ window.Gamification = {
         let totalXp = baseXP;
         const reasons = [];
 
-        // 1. Bonus Conduite Prudente (Driving Score > 80)
-        const drivingScore = window.DrivingScore ? window.DrivingScore.currentScore : 100;
-        if (drivingScore >= 80) {
-            totalXp += 50;
-            reasons.push("Conduite Prudente (+50)");
-        }
+        // Plus de bonus « Conduite Prudente » : le score de conduite n'était jamais calculé (retiré le 15/12/2026)
 
         // 2. Bonus Communauté (Ghost Mode désactivé)
         const ghostMode = window.RadarSocial ? window.RadarSocial.isGhostMode : true;

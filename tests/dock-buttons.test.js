@@ -46,7 +46,7 @@ function definingScript(root) {
 
 describe("Barre d'outils : aucun bouton mort", () => {
   test("la barre contient bien ses boutons", () => {
-    expect(buttons.length).toBeGreaterThanOrEqual(28); // 28 depuis le retrait de « Vision AR » et du « Mode Sentinelle » (11/12/2026)
+    expect(buttons.length).toBeGreaterThanOrEqual(26); // 26 depuis le retrait du « Score de Pilotage » et du « Décibelmètre », deux chiffres inventés (15/12/2026)
   });
 
   test.each(buttons.map((b) => [b.label || b.text || b.id, b]))("%s", (_label, button) => {

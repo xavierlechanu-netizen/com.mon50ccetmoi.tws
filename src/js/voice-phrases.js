@@ -182,8 +182,6 @@ export const PHRASES = {
   "Rapport de boîte noire exporté avec succès.": { en: "Black box report exported.", es: "Informe de la caja negra exportado." },
   "Accès au microphone autorisé. Démarrez le moteur et donnez un coup de gaz franc.": { en: "Microphone access granted. Start the engine and give it a firm rev.", es: "Acceso al micrófono autorizado. Arranque el motor y dé un acelerón firme." },
   "Erreur. L'accès au microphone a été refusé.": { en: "Error. Microphone access was denied.", es: "Error. Se ha denegado el acceso al micrófono." },
-  "Décibelmètre activé. Faites tourner le moteur au ralenti.": { en: "Sound meter on. Let the engine idle.", es: "Sonómetro activado. Deje el motor al ralentí." },
-  "Erreur d'accès au microphone pour le décibelmètre.": { en: "Microphone access error for the sound meter.", es: "Error de acceso al micrófono para el sonómetro." },
   "Analyse terminée. Compte Premium détecté. Rapport expert offert.": { en: "Analysis complete. Premium account detected. Expert report included.", es: "Análisis terminado. Cuenta Premium detectada. Informe experto incluido." },
   "Analyse terminée. Rapport basique disponible.": { en: "Analysis complete. Basic report available.", es: "Análisis terminado. Informe básico disponible." },
   "Paiement validé. Rapport expert déverrouillé. Voici mon diagnostic.": { en: "Payment confirmed. Expert report unlocked. Here is my diagnosis.", es: "Pago validado. Informe experto desbloqueado. Este es mi diagnóstico." },
@@ -284,8 +282,6 @@ export const PATTERNS = [
   { re: /^Alerte Crew ! Le gang (.+) vient de s'emparer du secteur (.+)\.$/, en: "Crew alert! The gang $1 has just taken sector $2.", es: "¡Alerta crew! La banda $1 acaba de hacerse con el sector $2." },
   { re: /^Attention\. (.+)\. Votre score de conduite baisse\.$/, en: "Caution. $1. Your riding score is dropping.", es: "Atención. $1. Su puntuación de conducción baja." },
   { re: /^Entretien enregistré pour : (.+)\.$/, en: "Service saved for: $1.", es: "Mantenimiento registrado para: $1." },
-  { re: /^Analyse terminée\. Pic à (.+) décibels\. Échappement homologué\.$/, en: "Analysis complete. Peak at $1 decibels. Exhaust is road-legal.", es: "Análisis terminado. Pico de $1 decibelios. Escape homologado." },
-  { re: /^Alerte\. Pic sonore à (.+) décibels\. Votre pot d'échappement dépasse la limite légale\.$/, en: "Alert. Noise peak at $1 decibels. Your exhaust exceeds the legal limit.", es: "Alerta. Pico de ruido de $1 decibelios. Su escape supera el límite legal." },
   { re: /^Alerte SOS : Pilote en détresse à (.+) kilomètres\.$/, en: "SOS alert: rider in distress $1 kilometres away.", es: "Alerta SOS: piloto en apuros a $1 kilómetros." },
   { re: /^Bonne nouvelle\. (.+) est en route pour vous aider\.$/, en: "Good news. $1 is on the way to help you.", es: "Buenas noticias. $1 va de camino para ayudarle." },
   // Guidage pendant le trajet (route-guidance.js, route-planner.js). Les consignes IGN restent en français.

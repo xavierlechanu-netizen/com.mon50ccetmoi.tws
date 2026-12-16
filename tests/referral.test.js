@@ -33,9 +33,7 @@ test("le bouton Parrainer est actif et gratuit", () => {
 
 test("plus aucune écriture dans la collection en pause referral_rewards", () => {
   expect(read("js/referral.js")).not.toMatch(/collection\("referral_rewards"\)/);
-  for (const f of ["js/app-features.js", "js/driving-score.js"]) {
-    expect(read(f)).not.toMatch(/ReferralManager/);
-  }
+  expect(read("js/app-features.js")).not.toMatch(/ReferralManager/);
 });
 
 test("la page d'accueil charge le parrainage : le lien ?ref= est gardé dès l'arrivée", () => {

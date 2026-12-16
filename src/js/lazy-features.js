@@ -13,7 +13,7 @@
 const FEATURES = {
   // Avocat de poche (Nexus Atlas Juridique)
   PocketLawyer: () => import("./pocket-lawyer.js"),
-  // Diagnostic acoustique et décibelmètre
+  // Diagnostic acoustique
   MecaWizard: () => import("./meca-wizard.js"),
   // Dossier pour l'assureur, ouvert depuis l'écran Boîte Noire (le portail assureur est assureur.html)
   LitigationAI: () => import("./litigation-ai.js"),
