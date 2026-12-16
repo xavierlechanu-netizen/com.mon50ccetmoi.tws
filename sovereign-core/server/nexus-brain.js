@@ -54,6 +54,9 @@ const EMERGENCY_PATTERNS = [
     /\b(samu|pompiers|ambulance|112)\b/,
     // « il ne bouge plus » : une personne (un « il » qui désigne le scooter donne une alerte à annuler, côté sûr)
     /\b(il|elle|ils|elles) ne (bouge|bougent|respire|respirent) plus\b|\bmalaise\b/,
+    // Ajout du 16/12/2026 : phrases passées à côté (« je me suis fait renverser », « mon ami ne respire plus »)
+    /\b(fait|faite) (renverser|percuter|faucher)\b|\baccrochage\b|\bne (respire|respirent) plus\b/,
+    /\bje suis (a|par) terre\b|\b(me|se) relever\b|\bcasse la (gueule|figure)\b|\bme suis (pris|prise) (une voiture|un camion|un mur|un poteau|un arbre)\b/,
     /\bje (vais|veux) mourir\b|\bsuicid/,
 ];
 // « Tomber en panne » n'est pas une chute
@@ -78,6 +81,8 @@ const LAW_PATTERNS = [
     /\b(debrid\w*|kit|pot non homologue)\b/,
     /\b(assurance|assureur|constat|responsabilite|litige|avocat|tribunal|plainte)\b/,
     /\b(crit ?air|zfe|vignette)\b/,
+    /\b(le droit|piste cyclable|voie de bus|trottoir|nationale)\b|\b(emmener|transporter|prendre) (un |une )?(passager|passagere)\b/,
+    /\b(telephon\w*|ecouteurs|oreillettes?)\b.*\b(roul|condui)\w*|\b(roul|condui)\w*.*\b(telephon\w*|ecouteurs|oreillettes?)\b/,
     /\b(casque|gants)\b.*\b(obligatoire|homologue)\b|\b(obligatoire|homologue)\b.*\b(casque|gants)\b/,
 ];
 

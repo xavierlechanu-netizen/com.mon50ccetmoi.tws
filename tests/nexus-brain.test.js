@@ -19,6 +19,13 @@ const localCode = fs.readFileSync(path.join(__dirname, "..", "src", "js", "nexus
 const L = new Function(`${localCode}; return { createNexusBrainLocal, isEmergency, legalAnswer, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_EMERGENCY };`)();
 
 const URGENCES = [
+    "je me suis fait renverser par une voiture",
+    "je me suis fait percuter",
+    "je me suis cassé la figure",
+    "je suis par terre, je n'arrive plus à me relever",
+    "je me suis pris une voiture",
+    "mon ami ne respire plus",
+    "j'ai eu un accrochage",
   "Je suis tombé, j'ai mal à la jambe",
   "je suis tombé",
   "Accident avec une voiture au rond-point",
@@ -351,4 +358,11 @@ test("Nexus n'affirme jamais qu'une chose a marché sans pouvoir le voir (leçon
     expect(p).toMatch(/alerte SOS envoyée/);
     expect(p).toMatch(/je ne peux pas\s+le vérifier/);
   }
+});
+
+test.each([
+    "puis-je rouler sur la piste cyclable", "est-ce que je peux emmener un passager", "peut-on rouler sur la nationale",
+    "je peux téléphoner en roulant", "je peux rouler avec des écouteurs",
+])("loi, jamais Mistral : %s", (q) => {
+    expect(B.isLawQuestion(q)).toBe(true);
 });
