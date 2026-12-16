@@ -37,17 +37,23 @@ window.VirtualGarage = {
   },
 
   getAppDistance: function () {
-    return parseFloat(localStorage.getItem("total_distance") || "0");
+    return window.session?.totalDistance || 0; // odomètre de l'appli (app-features.js)
   },
 
   getTotalKm: function () {
-    return this.data.initialKm + this.getAppDistance();
+    // Le compteur saisi contient déjà les km roulés avant la saisie : on n'ajoute que la suite
+    if (this.data.appKmBase === undefined && window.session) {
+      this.data.appKmBase = this.getAppDistance();
+      this.saveData();
+    }
+    return this.data.initialKm + Math.max(0, this.getAppDistance() - (this.data.appKmBase ?? this.getAppDistance()));
   },
 
   updateVehicle: function () {
     // Les champs sont lus ici : un data-action ne sait pas passer leur valeur
     this.data.model = document.getElementById("garage-model").value.trim();
     this.data.initialKm = parseFloat(document.getElementById("garage-initial-km").value) || 0;
+    this.data.appKmBase = this.getAppDistance();
     this.saveData();
     this.renderUI();
   },

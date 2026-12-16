@@ -74,7 +74,7 @@ window.BVCManager = {
     try {
       const res = await pointsSouverains.mouvement({ action, reason, amount, metadata });
       this.setBalance(res.balance);
-      return true;
+      return res.idempotent ? "deja" : true;
     } catch (e) {
       console.warn(`[BVC] ${action} refusé :`, e && (e.status || ""), e && e.message);
       // Plafond du jour ou solde insuffisant : le pilote doit savoir pourquoi rien ne bouge

@@ -37,7 +37,7 @@ window.SafeRider = {
   },
 
   getAppDistance: function () {
-    return parseFloat(localStorage.getItem("total_distance") || "0");
+    return window.session?.totalDistance || 0; // odomètre de l'appli (app-features.js)
   },
 
   checkMilestones: function () {
@@ -49,17 +49,22 @@ window.SafeRider = {
     for (const milestone of this.milestones) {
       if (distance >= milestone.km && !claimed.includes(milestone.km)) {
         this.awardMilestone(milestone);
-        claimed.push(milestone.km);
       }
     }
-
-    localStorage.setItem("safe_rider_claimed", JSON.stringify(claimed));
   },
 
-  awardMilestone: function (milestone) {
-    if (typeof window.BVCManager === "undefined") return;
+  // Un seul essai par ouverture de l'appli ; un refus ou une panne sera retenté à la suivante
+  tried: new Set(),
 
-    window.BVCManager.add(milestone.reward, "SAFE_RIDER_MILESTONE", { milestoneKm: milestone.km });
+  awardMilestone: async function (milestone) {
+    if (typeof window.BVCManager === "undefined" || this.tried.has(milestone.km)) return;
+    this.tried.add(milestone.km);
+
+    const ok = await window.BVCManager.add(milestone.reward, "SAFE_RIDER_MILESTONE", { milestoneKm: milestone.km });
+    if (!ok) return; // pas accordé : ni marqué « reçu », ni annoncé
+    const claimed = JSON.parse(localStorage.getItem("safe_rider_claimed") || "[]");
+    localStorage.setItem("safe_rider_claimed", JSON.stringify([...claimed, milestone.km]));
+    if (ok === "deja") return; // déjà versé (autre téléphone)
 
     // Notification UI
     const msg = `🏆 Challenge Réussi : ${milestone.name} ! Vous avez gagné ${milestone.reward} Pts mon50cc !`;
