@@ -159,7 +159,7 @@ Le projet traite des données à caractère personnel hautement sensibles (géol
 | Article RGPD | Exigence | Implémentation mon 50cc et moi |
 | :--- | :--- | :--- |
 | **Art. 5** | Principes de minimisation et de limitation | Les données de santé (rythme cardiaque, biométrie) restent en **100% local** (Edge Computing) et ne sont jamais téléversées. Seules les données strictement nécessaires sont collectées. |
-| **Art. 6** | Bases légales du traitement | Consentement explicite (opt-in obligatoire sur `beta.html`, modale de consentement géolocalisation sur `index.html`). Intérêt légitime pour la sécurité routière (détection de chute, SOS). |
+| **Art. 6** | Bases légales du traitement | Consentement explicite (opt-in obligatoire sur la liste d'attente de la Boîte Noire, `marketplace.html`, modale de consentement géolocalisation sur `index.html`). Intérêt légitime pour la sécurité routière (détection de chute, SOS). |
 | **Art. 7 & 8** | Conditions du consentement & mineurs | Case à cocher obligatoire de consentement RGPD sur tout formulaire collectant des données. Gestion spécifique pour les mineurs (conducteurs BSR dès 14 ans). |
 | **Art. 13 & 14** | Information de la personne concernée | Politique de confidentialité exhaustive (`privacy.html`) couvrant RGPD, CCPA, PIPL, APPI, PDPA et POPIA. Mentions légales détaillées (`mentions-legales.html`). |
 | **Art. 17** | Droit à l'effacement (*droit à l'oubli*) | Cloud Function `deleteUserAccount` (Protocole 0) purgeant **toutes** les collections Firestore associées à l'UID (`users`, `blackbox_reports`, `balades`, `hazards`, `bvc_points`, `fido_credentials`, etc.). |

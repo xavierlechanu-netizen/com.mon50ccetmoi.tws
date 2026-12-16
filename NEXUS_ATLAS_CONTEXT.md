@@ -20,7 +20,7 @@ Le projet utilise **Firebase (Firestore & Auth)**. La sécurité est critique (O
 
 ## ⚖️ 3. Conformité Légale (RGPD & International)
 L'application est soumise à des règles internationales strictes en matière de protection des données.
-*   **Opt-in RGPD :** Tout formulaire collectant des e-mails ou des données (ex: `beta.html`) DOIT comporter une case à cocher obligatoire de consentement.
+*   **Opt-in RGPD :** Tout formulaire collectant des e-mails ou des données (ex : la liste d'attente de la Boîte Noire, `marketplace.html`) DOIT comporter une case à cocher obligatoire de consentement.
 *   **Couverture Mondiale :** La politique de confidentialité (`privacy.html`) est en conformité avec :
     *   🇪🇺 **Europe** : RGPD, DSA, IA Act.
     *   🇺🇸 **Amériques** : CCPA, COPPA, HIPAA.
