@@ -3,6 +3,16 @@
 # Prérequis : des enregistrements DNS A vers l'adresse IP du VPS (deploy/README.md, étape 2).
 {
 	email {$ACME_EMAIL}
+	# RGPD : rien après « ? » dans les journaux (positions, départ, arrivée). Les journaux d'erreur
+	# notent la demande même avec « log_skip » (API en redémarrage) : le filtre est donc ici aussi.
+	log default {
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp \?.* ""
+			}
+		}
+	}
 }
 
 # ---------------------------------------------------------------------------
@@ -86,7 +96,12 @@
 
 	log {
 		output stdout
-		format console
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp \?.* ""
+			}
+		}
 	}
 }
 
@@ -134,7 +149,12 @@
 
 	log {
 		output stdout
-		format console
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp \?.* ""
+			}
+		}
 	}
 }
 

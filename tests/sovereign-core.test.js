@@ -16,6 +16,7 @@ const {
 const { SovereignWormStorage } = require("../sovereign-core/server/storage-worm");
 const { createSovereignApp, SOVEREIGN_CSP } = require("../sovereign-core/server/index");
 const blackboxCore = require("../functions/api/blackbox-core");
+const { createPgStore } = require("../sovereign-core/server/store-pg");
 
 function invokeRequest(app, method, url, body = null, headers = {}) {
     return new Promise((resolve, reject) => {
@@ -94,6 +95,16 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         expect(() => {
             vault.verifyAndReadEvidence(receipt.storagePath, "0".repeat(64));
         }).toThrow("WORM_INTEGRITY_VIOLATION_DETECTED");
+    });
+
+    // La veille GitHub n'appelle que cette route : « OK » avec une base en panne cacherait un SOS mort
+    test("Santé : 503 quand la base ne répond pas", async () => {
+        const store = createPgStore({ connectionString: "postgresql://u:p@127.0.0.1:1/x" });
+        const app = createSovereignApp({ store, wormDir: tmpWormDir });
+        const health = await invokeRequest(app, "GET", "/api/v1/health");
+        expect(health.status).toBe(503);
+        expect(health.body.status).toBe("ERROR");
+        await store.pool.end();
     });
 
     test("3. Cycle complet Serveur Souverain : Register -> Login -> Upload Télémétrie ECDSA -> Purge RGPD", async () => {

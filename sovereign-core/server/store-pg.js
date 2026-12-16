@@ -117,6 +117,10 @@ function createPgStore({ connectionString, pool } = {}) {
         kind: "postgres",
         pool: db,
 
+        async ping() {
+            await db.query("SELECT 1");
+        },
+
         async createUser({ uid, email, username, passwordHash, role = "user" }) {
             try {
                 const { rows } = await db.query(

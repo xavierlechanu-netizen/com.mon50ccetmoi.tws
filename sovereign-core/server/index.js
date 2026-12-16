@@ -415,9 +415,17 @@ function createSovereignApp(options = {}) {
 
         // 1. HEALTHCHECK SOUVERAIN
         if (req.method === "GET" && pathname === "/api/v1/health") {
-            res.statusCode = 200;
+            // La base est interrogée : sans elle, ni connexion ni SOS, la veille doit échouer
+            let dbOk = true;
+            try {
+                await store.ping();
+            } catch (e) {
+                dbOk = false;
+                console.error("[Santé] Base injoignable :", e.message);
+            }
+            res.statusCode = dbOk ? 200 : 503;
             res.end(JSON.stringify({
-                status: "OK",
+                status: dbOk ? "OK" : "ERROR",
                 architecture: "mon50ccetmoi-sovereign-core",
                 googleDependencies: 0,
                 firebaseDependencies: 0,

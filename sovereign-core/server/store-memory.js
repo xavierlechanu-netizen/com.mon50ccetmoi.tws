@@ -64,6 +64,8 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
     return {
         kind: "memory",
 
+        async ping() {},
+
         async createUser({ uid, email, username, passwordHash, role = "user" }) {
             if (usersByEmail.has(email)) throw new StoreError("EMAIL_TAKEN", "Cet email est déjà enregistré.");
             if (usernames.has(username)) throw new StoreError("USERNAME_TAKEN", "Ce pseudonyme est déjà pris.");
