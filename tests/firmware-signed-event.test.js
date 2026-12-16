@@ -55,7 +55,8 @@ if (run.skipped) {
 function verifyEvent(ev, publicKey) {
     const frames = blackboxCore.normalizeTelemetryFrames(ev.frames.map((raw) => ({ raw })));
     const chain = blackboxCore.verifyMerkleChain(frames, ev.seed);
-    const sigOk = blackboxCore.verifyEcdsaP256Signature(Buffer.from(ev.root, "hex"), ev.sig, publicKey);
+    const sigOk = blackboxCore.verifyEcdsaP256Signature(
+        blackboxCore.eventSignedMessage(ev.seed, ev.startSeq, ev.endSeq, ev.root), ev.sig, publicKey);
     return { frames, chain, sigOk };
 }
 
@@ -152,7 +153,7 @@ describeIfBuilt("Boîte noire : accident figé et signé par le firmware, vérif
         expect(r.event1AfterRing.root).toBe(r.event1.root);
         expect(r.event1AfterRing.unreadable).toBe(0);
         expect(r.ringUnreadable).toBe(0);
-        expect(r.ringChecked).toBe(6636);
+        expect(r.ringChecked).toBe(3948);
         expect(r.overwrittenReadRefused).toBe(1);
         expect(r.maxSectorErases).toBeLessThanOrEqual(5);   // avant : le même secteur 10 fois par seconde
         expect(r.headerSectorErases).toBeLessThan(20);      // avant : ~460 pour ce trajet
@@ -172,7 +173,7 @@ describeIfBuilt("Boîte noire : accident figé et signé par le firmware, vérif
         expect(r.event2.endSeq - r.event2.impactSeq).toBe(50);
     });
 
-    test("deux accidents en attente : un troisième ne les écrase pas ; après acquittement la place se libère", () => {
+    test("six accidents en attente : un septième ne les écrase pas ; après acquittement la place se libère", () => {
         expect(r.thirdKeptOld).toBe(1);
         expect(r.ackOk).toBe(1);
         expect(r.ackByte).toBe(0);

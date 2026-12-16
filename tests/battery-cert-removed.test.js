@@ -21,8 +21,7 @@ describe("Certificat batterie retiré de la vente", () => {
     const screens = fs.readdirSync(path.join(ROOT, "src/public/screens"));
     expect(screens.filter((f) => /battery/.test(f))).toEqual([]);
     expect(fs.readFileSync(path.join(ROOT, "src/js/dock.js"), "utf8")).not.toMatch(/Santé Batterie/);
-    const cert = fs.readFileSync(path.join(ROOT, "src/js/certificate.js"), "utf8");
-    expect(cert).not.toMatch(/purchaseBatteryCert|generateBattery|soh: "92%"/);
+    expect(fs.existsSync(path.join(ROOT, "src/js/certificate.js"))).toBe(false);
   });
 
   test("ni la page d'accueil ni les CGV ne le proposent", () => {

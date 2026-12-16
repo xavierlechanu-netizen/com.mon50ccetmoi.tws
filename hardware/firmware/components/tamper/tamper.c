@@ -6,8 +6,7 @@
  *
  * Flux de sécurité :
  *   [ Capteur déclenché ] → [ ISR GPIO ] → [ tamper_zeroize() ]
- *       → Effacement clé AES (RAM)
- *       → Effacement NVS (Flash)
+ *       → Accident en cours signé, clé de signature détruite (blackbox_storage)
  *       → Burn eFuse "DESTROYED"
  *       → Reboot en mode brick
  *
@@ -25,20 +24,17 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "esp_sleep.h"
 #include "esp_partition.h"
 #include "nvs_flash.h"
 #include "esp_efuse.h"
 #include "esp_efuse_table.h"
-#include "mbedtls/platform_util.h"
 
 #include "tamper.h"
 #include "../../main/blackbox_pins.h"
 
 /* ---- Tag de log ---- */
 static const char *TAG = "TAMPER";
-
-/* ---- Clé AES-256 en RAM volatile (32 octets = 256 bits) ---- */
-static volatile uint8_t s_aes_key[32] __attribute__((aligned(4)));
 
 /* ---- État courant ---- */
 static volatile tamper_state_t s_tamper_state = TAMPER_STATE_SAFE;
@@ -102,14 +98,9 @@ static void IRAM_ATTR tamper_isr_handler(void *arg)
 
     s_zeroize_triggered = true;
 
-    /* ---- ÉTAPE 1 ISR-SAFE (< 1 µs en IRAM) : Destruction immédiate clé RAM ----
-     * Conformité FIPS 140-3 / ESP-IDF ISR Rules :
-     * Aucun appel Flash SPI / Mutex FreeRTOS dans l'ISR pour éviter un Guru Meditation Panic.
-     * La destruction Flash NVS, blackbox_data et eFuse est exécutée hors ISR par tamper_zeroize().
-     */
-    for (size_t k = 0; k < sizeof(s_aes_key); k++) {
-        s_aes_key[k] = 0x00;
-    }
+    /* Seulement un drapeau : aucun appel Flash ni verrou FreeRTOS dans une ISR. La clé de
+     * signature est détruite hors ISR, après avoir signé l'accident en cours
+     * (blackbox_storage_tamper_wipe). */
 }
 
 /* ============================================================================
@@ -171,6 +162,20 @@ esp_err_t tamper_init(void)
     ));
     #endif
 
+    /* Boîtier ouvert pendant le sommeil profond : aucun front ne viendra, on lit l'état au réveil.
+     * Seulement après un sommeil, pas à la mise sous tension : en usine le boîtier est ouvert.
+     * shortcut: un boîtier ouvert éteint (sans batterie) n'est pas vu ; à couvrir avec le plan
+     * de l'usine. */
+    if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED) {
+        vTaskDelay(pdMS_TO_TICKS(20)); /* les entrées se stabilisent */
+        #if (PIN_TAMPER_LIGHT >= 0)
+        if (gpio_get_level(PIN_TAMPER_LIGHT) == 1) s_tamper_state = TAMPER_STATE_LIGHT;
+        #endif
+        #if (PIN_TAMPER_MESH >= 0)
+        if (gpio_get_level(PIN_TAMPER_MESH) == 0) s_tamper_state = TAMPER_STATE_MESH_CUT;
+        #endif
+    }
+
     /* ---- Configuration du Deep Sleep Wake-up sur ces GPIOs ---- */
     /* L'ESP32-C3 supporte le wake-up par GPIO en Deep Sleep */
     ESP_LOGI(TAG, "Wake-up Deep Sleep configuré sur GPIO %d et GPIO %d",
@@ -206,16 +211,6 @@ tamper_state_t tamper_get_state(void)
  */
 void tamper_zeroize(void)
 {
-    /*
-     * ╔═══════════════════════════════════════════════════════════╗
-     * ║  ÉTAPE 1 : Effacement de la clé AES-256 en RAM (~1 µs)  ║
-     * ╚═══════════════════════════════════════════════════════════╝
-     *
-     * mbedtls_platform_zeroize() est résistant aux optimisations
-     * du compilateur (contrairement à memset). Conformité OWASP A02.
-     */
-    mbedtls_platform_zeroize((void *)s_aes_key, sizeof(s_aes_key));
-
     /*
      * ╔═══════════════════════════════════════════════════════════╗
      * ║  ÉTAPE 2 : Effacement de la partition NVS (clés backup)  ║

@@ -500,6 +500,17 @@ function verifyMerkleChain(frames, initialSeedHex) {
 }
 
 /**
+ * Ce que signe le boîtier pour un accident : graine ‖ 1re trame ‖ dernière trame (32 bits LE) ‖ racine.
+ * La racine seule laissait couper le début de la fenêtre (avec une graine prise plus loin).
+ */
+function eventSignedMessage(seedHex, startSeq, endSeq, rootHex) {
+    const seqs = Buffer.alloc(8);
+    seqs.writeUInt32LE(startSeq >>> 0, 0);
+    seqs.writeUInt32LE(endSeq >>> 0, 4);
+    return Buffer.concat([Buffer.from(seedHex, "hex"), seqs, Buffer.from(rootHex, "hex")]);
+}
+
+/**
  * Valide le format d'une clé publique ECDSA P-256 (secp256r1) :
  * - Format non-compressé SEC1 hex : 65 octets ("04" + 128 caractères hex)
  * - Format PEM : "-----BEGIN PUBLIC KEY-----..."
@@ -675,6 +686,6 @@ module.exports = {
     isKnownStatus, canTransition, manualTransitions, isAssignmentOnlyTransition, requiresReason,
     normalizeMac, isValidFirmwareVersion, normalizeBatchNumber, parseIsoDate, sanitizeText,
     computeWarranty, computeShopOrder,
-    computeMerkleStep, verifyMerkleChain, isValidEcdsaPublicKey, verifyEcdsaP256Signature, filterCrashWindowFrames,
+    computeMerkleStep, verifyMerkleChain, eventSignedMessage, isValidEcdsaPublicKey, verifyEcdsaP256Signature, filterCrashWindowFrames,
     shortUid,
 };

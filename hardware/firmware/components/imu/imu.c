@@ -26,6 +26,46 @@ static const char *TAG = "IMU";
 static bool imu_ready = false;
 static uint8_t s_addr = 0x6A;   /* 0x6B si la broche SA0 est au 3,3 V */
 
+/* Lecture la plus forte depuis la dernière trame : un choc dure souvent moins que les 100 ms
+ * entre deux trames et passait entre deux lectures.
+ * shortcut: lecture à chaque tic (10 ms) ; la FIFO du capteur si un pic est encore manqué. */
+static imu_data_t s_peak;
+static bool s_peak_set;
+static portMUX_TYPE s_peak_mux = portMUX_INITIALIZER_UNLOCKED;
+
+static void imu_sample_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        imu_data_t d;
+        imu_read_data(&d);
+        portENTER_CRITICAL(&s_peak_mux);
+        if (!s_peak_set || d.accel_g > s_peak.accel_g) {
+            s_peak = d;
+            s_peak_set = true;
+        }
+        portEXIT_CRITICAL(&s_peak_mux);
+        vTaskDelay(1);
+    }
+}
+
+void imu_take_peak(imu_data_t *out_data)
+{
+    if (!out_data) {
+        return;
+    }
+    portENTER_CRITICAL(&s_peak_mux);
+    const bool have = s_peak_set;
+    if (have) {
+        *out_data = s_peak;
+        s_peak_set = false;
+    }
+    portEXIT_CRITICAL(&s_peak_mux);
+    if (!have) {
+        imu_read_data(out_data);
+    }
+}
+
 static esp_err_t imu_write_reg(uint8_t reg_addr, uint8_t val)
 {
     i2c_cmd_handle_t cmd = i2c_cmd_link_create();
@@ -116,6 +156,7 @@ void imu_init(void)
     if (ret == ESP_OK) {
         ESP_LOGI(TAG, "IMU LSM6DSOX initialisé (±16 g, ±2000 °/s).");
         imu_ready = true;
+        xTaskCreate(imu_sample_task, "imu", 2048, NULL, 6, NULL);
     } else {
         ESP_LOGW(TAG, "IMU LSM6DSOX non détecté sur le bus I2C (mode simulation activé).");
     }

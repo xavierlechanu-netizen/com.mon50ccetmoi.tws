@@ -51,7 +51,7 @@ function signedUpload(serial, privateKey, extra = {}) {
         { seqId: 2, timestamp: 1730000101, prevHashHex: h1.slice(0, 32), payload: "p2", gForce: 4.2 }
     ];
     const root = blackboxCore.verifyMerkleChain(frames, seedHex).finalHashHex;
-    const sig = crypto.sign("sha256", Buffer.from(root, "hex"), privateKey).toString("hex");
+    const sig = crypto.sign("sha256", blackboxCore.eventSignedMessage(seedHex, blackboxCore.normalizeTelemetryFrames(frames)[0].seqId, blackboxCore.normalizeTelemetryFrames(frames).at(-1).seqId, root), privateKey).toString("hex");
     return { hardwareId: serial, payloads: frames, merkleSeedHex: seedHex, ecdsaSignature: sig, ...extra };
 }
 

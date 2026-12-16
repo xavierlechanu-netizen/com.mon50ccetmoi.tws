@@ -216,7 +216,7 @@ btn.innerHTML = '<i class="fa-brands fa-bluetooth"></i> Connecter';
     };
 
     window.BlackBox.onDiagnosticUpdate = (diag) => {
-      document.getElementById("bb-batt").innerText = diag.battery_mv + " mV";
+      document.getElementById("bb-batt").innerText = diag.battery_mv ? diag.battery_mv + " mV" : "non mesurée";
       const tamperEl = document.getElementById("bb-tamper");
       if (tamperEl) {
         if (diag.tamper_state === 1) {

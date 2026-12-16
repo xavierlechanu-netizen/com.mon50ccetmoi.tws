@@ -29,4 +29,9 @@ void imu_init(void);
  */
 void imu_read_data(imu_data_t *out_data);
 
+/**
+ * La lecture au choc le plus fort depuis le dernier appel (le capteur est lu en continu).
+ */
+void imu_take_peak(imu_data_t *out_data);
+
 #endif /* IMU_H */

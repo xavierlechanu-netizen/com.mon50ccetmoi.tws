@@ -16,6 +16,8 @@ test("page de connexion : rien de faux sur la sécurité ni sur les fonctions", 
   for (const faux of ["Firebase Auth", "FIDO2", "loginBiometric", "$MON50", "Squad Link", "Sentinel OS", "secours automatiques", "Intercom"]) {
     expect(login).not.toContain(faux);
   }
+  // Bouton « Lier cet appareil » retiré le 16/12/2026 : il appelait des fonctions Google supprimées
+  expect(read("src/public/screens/security-settings-screen.html")).not.toContain("FIDO2");
   expect(login).toContain("Données hébergées en France (OVHcloud)");
   // La détection de chute ne marche qu'appli ouverte (l'AAB ne demande pas la position en arrière-plan)
   expect(login).toContain("Appli ouverte pendant ton trajet, la détection de chute te laisse 15 secondes pour répondre");

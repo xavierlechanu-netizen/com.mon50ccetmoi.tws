@@ -368,6 +368,14 @@ function createSovereignApp(options = {}) {
         return verif.valid && !verif.payload.purpose ? verif.payload : null;
     }
 
+    /** Droits admin ou usine : c'est la base qui fait foi, pas le jeton (valable 1 h). */
+    async function extractPrivilegedUser(req) {
+        const claimed = extractBearerUser(req);
+        if (!claimed || claimed.role === "user") return claimed;
+        const account = await store.findUserById(claimed.uid);
+        return account ? { ...claimed, role: account.role } : claimed;
+    }
+
     /**
      * Note une action dans le journal d'audit (audit-log.js). Ne bloque jamais la réponse : un
      * effacement RGPD ou une alerte SOS ne doivent pas échouer parce que le journal est indisponible.
@@ -696,7 +704,7 @@ function createSovereignApp(options = {}) {
                 return;
             }
             const ecdsaVerified = blackboxCore.verifyEcdsaP256Signature(
-                Buffer.from(merkleVerification.finalHashHex, "hex"),
+                blackboxCore.eventSignedMessage(merkleSeedHex, frames[0].seqId, frames[frames.length - 1].seqId, merkleVerification.finalHashHex),
                 ecdsaSignature,
                 unit.ecdsaPublicKey
             );
@@ -804,7 +812,7 @@ function createSovereignApp(options = {}) {
 
         // 4b. PROVISIONNEMENT D'UN BOÎTIER (admin) : la clé publique est figée à cette étape
         if (req.method === "POST" && pathname === "/api/v1/admin/blackbox/units") {
-            const authUser = extractBearerUser(req);
+            const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
                 if (authUser) {
                     await audit({ action: AUDIT_ACTIONS.ADMIN_BLACKBOX_PROVISION, outcome: "denied",
@@ -909,7 +917,7 @@ function createSovereignApp(options = {}) {
         // 4b-ter. CONSOLE DES BOÎTIERS (admin-blackbox.html) : liste, historique, état, attribution, infos
         const unitAdminMatch = pathname.match(/^\/api\/v1\/admin\/blackbox\/units(?:\/([A-Za-z0-9-]{1,32})\/(history|status|assign|unassign|info))?$/);
         if (unitAdminMatch && (req.method === "GET" || unitAdminMatch[1])) {
-            const authUser = extractBearerUser(req);
+            const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
                 // Un compte connecté qui tente la console sans être admin laisse une trace (audit 11/12/2026)
                 if (authUser) {
@@ -956,7 +964,7 @@ function createSovereignApp(options = {}) {
         // le boîtier signe un défi du serveur (une usine ne peut pas présenter une clé fabriquée
         // sur son propre PC sans que la puce l'ait signée). Comptes « factory » ou « admin ».
         if (req.method === "POST" && (pathname === "/api/v1/factory/challenge" || pathname === "/api/v1/factory/units")) {
-            const authUser = extractBearerUser(req);
+            const authUser = await extractPrivilegedUser(req);
             if (!authUser || (authUser.role !== "factory" && authUser.role !== "admin")) {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Réservé à la mise en service en usine." }));
@@ -1325,7 +1333,7 @@ function createSovereignApp(options = {}) {
             }
             let plan;
             try {
-                plan = pointsRules.planTransaction(body, { isAdmin: authUser.role === "admin" });
+                plan = pointsRules.planTransaction(body, { isAdmin: (await extractPrivilegedUser(req)).role === "admin" });
             } catch (e) {
                 if (e instanceof pointsRules.RuleError) {
                     res.statusCode = { "permission-denied": 403, "out-of-range": 400 }[e.code] || 400;
@@ -1559,7 +1567,7 @@ function createSovereignApp(options = {}) {
         //              d'abord) et décision (valider, corriger, refuser). Chaque lecture et décision est notée.
         const nexusEntryMatch = pathname.match(/^\/api\/v1\/admin\/nexus\/carnet(?:\/(\d{1,12}))?$/);
         if (nexusEntryMatch && (req.method === "GET" || req.method === "POST")) {
-            const authUser = extractBearerUser(req);
+            const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Réservé aux administrateurs." }));
@@ -1602,7 +1610,7 @@ function createSovereignApp(options = {}) {
         // 5 ter. PAIEMENTS, administrateur : commandes récentes (avec ce qu'il reste à faire à la main)
         //        et factures à émettre (CSV pour Kolecto). Chaque lecture est notée dans le journal.
         if (req.method === "GET" && (pathname === "/api/v1/admin/payments" || pathname === "/api/v1/admin/payments/invoices.csv")) {
-            const authUser = extractBearerUser(req);
+            const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Réservé aux administrateurs." }));
@@ -1765,7 +1773,7 @@ function createSovereignApp(options = {}) {
         // 7. JOURNAL D'AUDIT (administrateurs) : lecture par pages et vérification de la chaîne.
         //    Chaque lecture est elle-même notée (on sait qui a regardé le journal).
         if (req.method === "GET" && (pathname === "/api/v1/admin/audit" || pathname === "/api/v1/admin/audit/verify")) {
-            const authUser = extractBearerUser(req);
+            const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Réservé aux administrateurs." }));

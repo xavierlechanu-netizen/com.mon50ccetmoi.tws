@@ -114,9 +114,6 @@ export const PHRASES = {
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
 
   // --- Antivol, parking, sentinelle ---
-  "Mode parking activé. Votre scooter est sous surveillance.": { en: "Parking mode on. Your scooter is being watched.", es: "Modo aparcamiento activado. Su scooter está vigilado." },
-  "Mode parking désactivé.": { en: "Parking mode off.", es: "Modo aparcamiento desactivado." },
-  "Alerte ! Mouvement suspect détecté sur votre scooter !": { en: "Alert! Suspicious movement detected on your scooter!", es: "¡Alerta! ¡Movimiento sospechoso detectado en su scooter!" },
 
   // --- Dangers et météo ---
   "Merci de votre vigilance.": { en: "Thank you for staying alert.", es: "Gracias por su atención." },
@@ -214,9 +211,6 @@ export const PHRASES = {
   "Génération du rapport PDF en cours. Il sera envoyé automatiquement à votre assurance.": { en: "Generating the PDF report. It will be sent to your insurer automatically.", es: "Generando el informe PDF. Se enviará automáticamente a su aseguradora." },
   "Coffre-fort créé. Transmettez ce code litige à votre assureur.": { en: "Vault created. Give this claim code to your insurer.", es: "Caja fuerte creada. Facilite este código de expediente a su aseguradora." },
   "Code dossier copié.": { en: "Case code copied.", es: "Código de expediente copiado." },
-  "Génération de votre Certificat de Conformité Digital. Analyse des données de bord en cours.": { en: "Generating your Digital Compliance Certificate. Analysing on-board data.", es: "Generando su Certificado de Conformidad Digital. Analizando los datos de a bordo." },
-  "Génération du certificat de batterie pour la revente.": { en: "Generating the battery certificate for resale.", es: "Generando el certificado de batería para la reventa." },
-  "Connexion bancaire sécurisée pour l'achat du certificat.": { en: "Secure bank connection for the certificate purchase.", es: "Conexión bancaria segura para la compra del certificado." },
   "Caméra certifiée activée. Ciblez le dommage.": { en: "Certified camera on. Aim at the damage.", es: "Cámara certificada activada. Apunte al daño." },
   "Preuve horodatée certifiée et enregistrée dans votre galerie.": { en: "Time-stamped proof certified and saved to your gallery.", es: "Prueba con fecha y hora certificada y guardada en su galería." },
   "Document chiffré et enregistré dans votre coffre-fort numérique.": { en: "Document encrypted and saved in your digital vault.", es: "Documento cifrado y guardado en su caja fuerte digital." },
@@ -273,7 +267,6 @@ export const PATTERNS = [
   { re: /^Escouade (.+) rejointe\. Activation du radar partagé\.$/, en: "Squad $1 joined. Shared radar on.", es: "Escuadra $1 unida. Radar compartido activado." },
   { re: /^Alerte Safe Ride : (.+) sur votre itinéraire\. Équipez-vous et soyez très prudent avant de prendre la route\.$/, en: "Safe Ride alert: $1 on your route. Gear up and be very careful before setting off.", es: "Alerta Safe Ride: $1 en su ruta. Equípese y tenga mucho cuidado antes de salir." },
   { re: /^Connexion au groupe (.+) en cours\.\.\.$/, en: "Joining group $1...", es: "Conectando con el grupo $1..." },
-  { re: /^Performance réalisée : (.+) secondes\.$/, en: "Performance: $1 seconds.", es: "Marca conseguida: $1 segundos." },
   { re: /^Événement détecté : (.+) à (.+)\. Destination pré-chargée\.$/, en: "Event detected: $1 at $2. Destination preloaded.", es: "Evento detectado: $1 a las $2. Destino precargado." },
   { re: /^Objectif d'arrivée fixé à (.+)\. Chronos Guard surveille désormais votre fenêtre de départ\.$/, en: "Arrival target set for $1. Chronos Guard is now watching your departure window.", es: "Hora de llegada fijada a las $1. Chronos Guard vigila ahora su hora de salida." },
   { re: /^Alerte Ponctualité : Il est temps de vous équiper\. Départ dans (.+) minutes\.$/, en: "Punctuality alert: time to gear up. Leaving in $1 minutes.", es: "Alerta de puntualidad: es hora de equiparse. Salida en $1 minutos." },

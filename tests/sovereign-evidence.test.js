@@ -55,7 +55,7 @@ function chainedBatch(privateKey, { count = 3, t0 = 1730000100, seedHex = "d".re
         prev = blackboxCore.computeMerkleStep(prev, payload);
     }
     const root = blackboxCore.verifyMerkleChain(frames, seedHex).finalHashHex;
-    const sig = crypto.sign("sha256", Buffer.from(root, "hex"), privateKey).toString("hex");
+    const sig = crypto.sign("sha256", blackboxCore.eventSignedMessage(seedHex, frames[0].seqId, frames.at(-1).seqId, root), privateKey).toString("hex");
     return { frames, seedHex, root, sig };
 }
 
@@ -161,6 +161,15 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         expect(sealedCount()).toBe(0);
     });
 
+    test("début de l'accident coupé (graine prise plus loin) → 422", async () => {
+        const app = makeApp();
+        const { frames, seedHex, sig } = chainedBatch(device.privateKey, { count: 4 });
+        const laterSeed = blackboxCore.verifyMerkleChain(frames.slice(0, 2), seedHex).finalHashHex;
+        expect(blackboxCore.verifyMerkleChain(frames.slice(2), laterSeed).valid).toBe(true); // la chaîne seule ne le voit pas
+        const r = await upload(app, { hardwareId: "BB50V1-P02", payloads: frames.slice(2), merkleSeedHex: laterSeed, ecdsaSignature: sig });
+        expect(r.status).toBe(422);
+    });
+
     test("trame modifiée (force G gonflée) → signature invalide, 422", async () => {
         const app = makeApp();
         const { frames, seedHex, sig } = chainedBatch(device.privateKey);
@@ -191,7 +200,7 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         // Tout ce qu'il faut pour revérifier la signature sans faire confiance au serveur
         const recomputed = blackboxCore.verifyMerkleChain(sealed.data.frames, sealed.data.merkleSeedHex);
         expect(blackboxCore.verifyEcdsaP256Signature(
-            Buffer.from(recomputed.finalHashHex, "hex"), sealed.data.ecdsaSignature, sealed.data.ecdsaPublicKey
+            blackboxCore.eventSignedMessage(sealed.data.merkleSeedHex, 1, 120, recomputed.finalHashHex), sealed.data.ecdsaSignature, sealed.data.ecdsaPublicKey
         )).toBe(true);
     });
 
@@ -216,10 +225,12 @@ describe("Envoi de preuves : signature obligatoire et lot complet vérifié", ()
         frame.writeUInt32LE(1, 25);
         seed.copy(frame, 37, 0, 16); // empreinte précédente = début de la graine
         const root = crypto.createHash("sha256").update(seed).update(frame).digest();
+        const n = frame.readUInt32LE(25);
+        const signed = blackboxCore.eventSignedMessage(seed.toString("hex"), n, n, root.toString("hex"));
         const raw = frame.toString("hex");
         const r = await upload(app, {
             hardwareId: "BB50V1-P02", payloads: [{ raw, gForce: 9.9 }], merkleSeedHex: seed.toString("hex"),
-            ecdsaSignature: crypto.sign("sha256", root, device.privateKey).toString("hex")
+            ecdsaSignature: crypto.sign("sha256", signed, device.privateKey).toString("hex")
         });
         expect(r.status).toBe(201);
         const sealed = app.wormVault.verifyAndReadEvidence(r.body.wormStoragePath, r.body.wormSha256Hex);

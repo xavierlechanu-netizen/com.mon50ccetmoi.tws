@@ -530,7 +530,7 @@ function resumeOfflineRoute() {
   window.currentRouteDestination = saved.destination;
   const ticket = ++routeTicket;
   clearRouteLayers();
-  showRoute(ticket, { path: saved.path, leg: saved.leg }, saved.destination);
+  showRoute(ticket, { path: saved.path, leg: saved.leg, warnings: saved.warnings }, saved.destination);
   speak("Pas de réseau. Reprise de l'itinéraire enregistré.");
 }
 if (typeof window !== "undefined") setTimeout(resumeOfflineRoute, 3000);

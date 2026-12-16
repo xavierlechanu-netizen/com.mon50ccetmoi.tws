@@ -20,6 +20,7 @@ export function parseEventInfo(view) {
     startSeq: view.getUint32(o + 4, true),
     endSeq: view.getUint32(o + 8, true),
     impactSeq: view.getUint32(o + 12, true),
+    slot: view.getUint8(o + 154),
     seedHex: hex(view, o + 16, 32),
     sigHex: hex(view, o + 81, Math.min(view.getUint8(o + 80), 72)),
   };
@@ -47,24 +48,38 @@ export function frameCollector({ startSeq, endSeq, impactSeq }) {
 }
 
 /**
+ * Envoie tous les accidents gardés, du plus ancien au plus récent.
  * @returns {Promise<"aucun"|"non-signe"|"incomplet"|"envoye">}
  * upload() lève une erreur si le serveur n'a pas répondu 201 : l'accident reste alors dans le boîtier.
+ * Un accident refusé (422) est passé, sans être acquitté, pour ne pas bloquer les suivants.
  */
-export async function sendCrashEvent({ hardwareId, readInfo, exportSlot, upload, ack }) {
-  const event = parseEventInfo(await readInfo());
-  if (!event) return "aucun";
-  if (!event.sigHex) return "non-signe";
-  // Le boîtier ne dit pas l'emplacement : 0, puis 1
-  const frames = (await exportSlot(0, event)) || (await exportSlot(1, event));
-  if (!frames) return "incomplet";
-  await upload({
-    hardwareId,
-    payloads: frames.payloads,
-    merkleSeedHex: event.seedHex,
-    ecdsaSignature: event.sigHex,
-    isCrashReport: true,
-    impactTimestamp: frames.impactTimestamp,
-  });
-  await ack(event.endSeq);
-  return "envoye";
+export async function sendCrashEvent({ hardwareId, readInfo, exportSlot, skip, upload, ack }) {
+  let result = "aucun";
+  let refusal = null;
+  for (let i = 0; i < 6; i++) { // BLACKBOX_EVENT_SLOTS
+    const event = parseEventInfo(await readInfo());
+    if (!event) break;
+    if (!event.sigHex) return "non-signe";
+    const frames = await exportSlot(event.slot, event);
+    if (!frames) return "incomplet";
+    try {
+      await upload({
+        hardwareId,
+        payloads: frames.payloads,
+        merkleSeedHex: event.seedHex,
+        ecdsaSignature: event.sigHex,
+        isCrashReport: true,
+        impactTimestamp: frames.impactTimestamp,
+      });
+    } catch (error) {
+      if (error.status !== 422) throw error;
+      refusal = error;
+      await skip(event.slot);
+      continue;
+    }
+    await ack(event.endSeq);
+    result = "envoye";
+  }
+  if (refusal) throw refusal;
+  return result;
 }

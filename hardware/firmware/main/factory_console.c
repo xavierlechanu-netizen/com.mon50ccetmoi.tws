@@ -10,9 +10,9 @@
 #include "driver/uart.h"
 #include "esp_system.h"
 #include "blackbox_storage.h"
+#include "ble_comm.h"
 #include "factory_console.h"
 
-#define FW_VERSION      "1.1.0"
 #define LINE_MAX_LEN    160
 
 static int hexval(char c)
@@ -37,7 +37,7 @@ static void handle_line(const char *line)
             printf("BB50 ERR cles absentes\n");
             return;
         }
-        printf("BB50 INFO {\"fw\":\"%s\",\"pub\":\"", FW_VERSION);
+        printf("BB50 INFO {\"fw\":\"%s\",\"pub\":\"", BB_FW_VERSION);
         print_hex(pub, sizeof(pub));
         printf("\",\"pin\":\"%06lu\"}\n", (unsigned long)pin);
         return;

@@ -5,7 +5,7 @@
 #
 # Layout :
 #   - nvs          : Stockage clé AES-256 (chiffrée si NVS Encryption ON)
-#   - otadata      : Gestion OTA pour les mises à jour FOTA
+#   - otadata      : Réservé aux mises à jour à distance (pas encore écrites)
 #   - ota_0 / ota_1: Double slot firmware (A/B update)
 #   - blackbox_data: Stockage chiffré des trames télémétriques (768 Ko)
 #   - nvs_key      : Clé de chiffrement NVS (si activé)

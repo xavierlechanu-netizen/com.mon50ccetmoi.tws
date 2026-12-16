@@ -65,7 +65,7 @@ static void gps_power_off(void);
 static bool is_external_power_present(void);
 static void telemetry_task(void *pvParameters);
 static void enter_deep_sleep(void);
-static void on_export_request(uint32_t start_index, uint32_t count);
+static uint32_t s_refused[BLACKBOX_EVENT_SLOTS]; /* impact_seq + 1 des accidents refusés */
 static uint16_t on_event_info(uint8_t *buf, uint16_t cap);
 static void on_event_export(uint8_t slot);
 static void on_ack(uint32_t seq);
@@ -153,7 +153,6 @@ void app_main(void)
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "ERREUR : BLE non initialisé.");
     } else {
-        ble_comm_set_export_callback(on_export_request);
         ble_comm_set_event_callbacks(on_event_info, on_event_export, on_ack);
         xTaskCreate(event_export_task, "evt_export", 3072, NULL, 4, &s_event_export_task);
         ESP_LOGI(TAG, "  ✓ BLE GATT Server actif (Notify + Indicate + ACK_SEQ_ID).");
@@ -187,6 +186,7 @@ static void telemetry_task(void *pvParameters)
     uint8_t gps_buf[GPS_BUF_SIZE];
     int64_t last_ext_power_time = esp_timer_get_time();
     bool was_ext_powered = true;
+    int64_t last_gps_data_time = 0;
 
     while (1) {
         /* ---- Priorité 0 : Vérifier l'état d'intrusion physique (Two-Stage Zeroization) ---- */
@@ -215,7 +215,8 @@ static void telemetry_task(void *pvParameters)
         }
 
         /* Batterie qui faiblit : figer et signer tout de suite plutôt que tout perdre */
-        if (blackbox_event_pending() && read_battery_mv() < BATTERY_LOW_MV) {
+        const uint16_t vbat = read_battery_mv(); /* 0 = pas mesurée */
+        if (blackbox_event_pending() && vbat > 0 && vbat < BATTERY_LOW_MV) {
             ESP_LOGW(TAG, "Batterie faible : accident en cours signé sans attendre la fin de la fenêtre.");
             blackbox_event_seal_now();
         }
@@ -228,6 +229,7 @@ static void telemetry_task(void *pvParameters)
 
         if (len > 0) {
             gps_parser_feed(gps_buf, (uint16_t)len);
+            last_gps_data_time = esp_timer_get_time();
         }
 
         /* ---- Construire la trame depuis les données GPS ---- */
@@ -235,7 +237,8 @@ static void telemetry_task(void *pvParameters)
         blackbox_frame_t frame;
         memset(&frame, 0, sizeof(frame));
 
-        if (gps->valid) {
+        /* GPS muet depuis 2 s (câble, panne) : la dernière position n'est plus « valide » */
+        if (gps->valid && esp_timer_get_time() - last_gps_data_time < 2000000) {
             gps_parser_to_frame(gps, &frame);
         }
 
@@ -253,7 +256,7 @@ static void telemetry_task(void *pvParameters)
 
         /* ---- Lire le capteur inertiel (IMU LSM6DSOX) ---- */
         imu_data_t imu_data;
-        imu_read_data(&imu_data);
+        imu_take_peak(&imu_data);
         frame.g_force_x10    = (uint16_t)(imu_data.accel_g * 10.0f);
         frame.lean_angle_deg = (uint8_t)imu_data.lean_angle;
         frame.accel_x_mg     = imu_data.accel_x_mg;
@@ -315,9 +318,10 @@ static void telemetry_task(void *pvParameters)
 static uint16_t read_battery_mv(void)
 {
     /* À FAIRE avec le plan de l'usine (CONFIG_BB_PIN_VBAT_ADC) : lecture ADC réelle.
-     * En attendant, valeur nominale : la signature anticipée sur batterie faible ne
-     * se déclenche jamais, celle à +30 s et au redémarrage restent actives. */
-    return 3300;
+     * En attendant : 0 = pas mesurée (l'appli l'affiche ainsi), jamais une valeur inventée.
+     * La signature anticipée sur batterie faible ne se déclenche pas ; celle à +30 s et au
+     * redémarrage restent actives. */
+    return 0;
 }
 
 /* ============================================================================
@@ -411,11 +415,11 @@ static void enter_deep_sleep(void)
 {
     ESP_LOGI(TAG, "Entrée en Deep Sleep...");
 
-    #if (PIN_TAMPER_LIGHT >= 0) && (PIN_TAMPER_MESH >= 0)
-    esp_deep_sleep_enable_gpio_wakeup(
-        (1ULL << PIN_TAMPER_LIGHT) | (1ULL << PIN_TAMPER_MESH),
-        ESP_GPIO_WAKEUP_GPIO_HIGH
-    );
+    /* Réveil par la lumière seulement : le maillage intact est au niveau haut, le mettre ici
+     * réveillait le boîtier aussitôt endormi. Un maillage coupé pendant le sommeil est vu au
+     * réveil (tamper_init), au plus tard 30 min après. */
+    #if (PIN_TAMPER_LIGHT >= 0)
+    esp_deep_sleep_enable_gpio_wakeup(1ULL << PIN_TAMPER_LIGHT, ESP_GPIO_WAKEUP_GPIO_HIGH);
     #endif
 
     /* Réveil périodique toutes les 30 minutes pour envoyer un "heartbeat" */
@@ -423,10 +427,6 @@ static void enter_deep_sleep(void)
     esp_deep_sleep_start();
 }
 
-/* ============================================================================
- * on_export_request() — Callback BLE d'export des trames
- * ============================================================================
- */
 /* ============================================================================
  * Événements d'accident signés : lecture, export (tâche dédiée), acquittement
  * ============================================================================
@@ -440,11 +440,20 @@ static uint16_t on_event_info(uint8_t *buf, uint16_t cap)
         memset(buf, 0, 65);
     }
     uint16_t n = 65;
-    int slot = blackbox_event_oldest_unacked();
-    blackbox_event_t ev;
-    if (slot >= 0 && cap >= n + sizeof(ev) && blackbox_event_get((uint8_t)slot, &ev) == ESP_OK) {
-        memcpy(buf + n, &ev, sizeof(ev));
-        n += sizeof(ev);
+    /* Le plus ancien accident signé à envoyer, en sautant ceux que le serveur a refusés */
+    int slot = -1;
+    blackbox_event_t ev, best = {0};
+    for (uint8_t k = 0; k < BLACKBOX_EVENT_SLOTS; k++) {
+        if (blackbox_event_get(k, &ev) == ESP_OK && ev.ack == 0xFF && ev.sig_len > 0 &&
+            s_refused[k] != ev.impact_seq + 1 && (slot < 0 || ev.impact_seq < best.impact_seq)) {
+            best = ev;
+            slot = k;
+        }
+    }
+    if (slot >= 0 && cap >= n + sizeof(best)) {
+        best.reserved[0] = (uint8_t)slot; /* l'appli exporte le bon emplacement du premier coup */
+        memcpy(buf + n, &best, sizeof(best));
+        n += sizeof(best);
     }
     return n;
 }
@@ -452,6 +461,14 @@ static uint16_t on_event_info(uint8_t *buf, uint16_t cap)
 /* Appelé depuis la tâche BLE : on ne fait que réveiller la tâche d'export */
 static void on_event_export(uint8_t slot)
 {
+    if (slot & 0x80) { /* refusé par le serveur : gardé, mais plus proposé jusqu'au redémarrage */
+        blackbox_event_t ev;
+        const uint8_t k = slot & 0x7F;
+        if (k < BLACKBOX_EVENT_SLOTS && blackbox_event_get(k, &ev) == ESP_OK) {
+            s_refused[k] = ev.impact_seq + 1;
+        }
+        return;
+    }
     if (slot < BLACKBOX_EVENT_SLOTS && s_event_export_task != NULL) {
         s_event_export_slot = slot;
         xTaskNotifyGive(s_event_export_task);
@@ -486,40 +503,4 @@ static void event_export_task(void *arg)
             vTaskDelay(pdMS_TO_TICKS(20));
         }
     }
-}
-
-static void on_export_request(uint32_t start_index, uint32_t count)
-{
-    uint32_t total = blackbox_storage_count();
-
-    if (start_index >= total) {
-        ESP_LOGW(TAG, "Export : index de départ invalide (%lu >= %lu)",
-                 (unsigned long)start_index, (unsigned long)total);
-        return;
-    }
-
-    if (count == 0 || start_index + count > total) {
-        count = total - start_index;
-    }
-
-    ESP_LOGI(TAG, "Export BLE : trames %lu à %lu (%lu trames)...",
-             (unsigned long)start_index,
-             (unsigned long)(start_index + count - 1),
-             (unsigned long)count);
-
-    for (uint32_t i = start_index; i < start_index + count; i++) {
-        blackbox_frame_t frame;
-        esp_err_t err = blackbox_storage_read(i, &frame);
-
-        if (err == ESP_OK) {
-            ble_comm_notify_frame((const uint8_t *)&frame, sizeof(frame));
-            vTaskDelay(pdMS_TO_TICKS(50));
-        } else {
-            ESP_LOGW(TAG, "Export : erreur lecture trame #%lu", (unsigned long)i);
-        }
-
-        memset(&frame, 0, sizeof(frame));
-    }
-
-    ESP_LOGI(TAG, "Export BLE terminé.");
 }

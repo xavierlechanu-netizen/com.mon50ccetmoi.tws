@@ -9,7 +9,6 @@
  *   │              GATT Server "BB50-XXXX"            │
  *   │                                                 │
  *   │  ┌── Service Télémétrie (0x0001) ──────────┐   │
- *   │  │  CHR Frame Count   (read)               │   │
  *   │  │  CHR Frame Data    (notify)              │   │
  *   │  │  CHR Export Cmd    (write)               │   │
  *   │  └─────────────────────────────────────────┘   │
@@ -18,15 +17,9 @@
  *   │  │  CHR Battery        (read)              │   │
  *   │  │  CHR Tamper State   (read)              │   │
  *   │  │  CHR FW Version     (read)              │   │
- *   │  │  CHR Memory Usage   (read)              │   │
  *   │  │  CHR Uptime         (read)              │   │
  *   │  └─────────────────────────────────────────┘   │
  *   │                                                 │
- *   │  ┌── Service FOTA (0x0003) ────────────────┐   │
- *   │  │  CHR OTA Control    (write)             │   │
- *   │  │  CHR OTA Data       (write no resp)     │   │
- *   │  │  CHR OTA Status     (notify)            │   │
- *   │  └─────────────────────────────────────────┘   │
  *   └─────────────────────────────────────────────────┘
  *
  * CONFORMITÉ :
@@ -64,10 +57,6 @@
 /* ---- Tag de log ---- */
 static const char *TAG = "BLE_COMM";
 
-/* ---- Version firmware ---- */
-#define FW_VERSION_STR      "1.0.0-proto"
-#define FW_VERSION_LEN      11
-
 /* ---- UUID 128 bits : 50ccXXXX-0000-4d6f-6e35-306363657431 (XXXX = identifiant court) ----
  * Correctif : les services étaient déclarés en UUID 16 bits (0x0001, 0x0101…), réservés
  * par le Bluetooth SIG, alors que l'appli cherche les UUID 128 bits ci-dessus : aucune
@@ -91,16 +80,13 @@ static uint16_t chr_short_id(const ble_uuid_t *uuid)
 static ble_conn_state_t s_ble_state = BLE_STATE_IDLE;
 static uint16_t s_conn_handle = 0;
 static uint16_t s_frame_notify_handle = 0;
-static uint16_t s_ota_status_handle = 0;
-static ble_export_request_cb_t s_export_cb = NULL;
 static ble_event_info_cb_t   s_event_info_cb = NULL;
 static ble_event_export_cb_t s_event_export_cb = NULL;
 static ble_ack_cb_t          s_ack_cb = NULL;
 
 /* ---- Valeurs des caractéristiques (mises à jour en temps réel) ---- */
-static uint16_t s_battery_mv = 3700;
+static uint16_t s_battery_mv = 0; /* 0 = pas mesurée */
 static uint8_t  s_tamper_state_val = 0;
-static uint32_t s_frame_count = 0;
 static uint32_t s_last_acked_seq = 0;
 static uint32_t s_pending_shock_seq = 0;
 static char     s_device_name[16] = "BB50-0000";
@@ -113,8 +99,6 @@ static int  ble_gap_event_handler(struct ble_gap_event *event, void *arg);
 static int  ble_gatt_telemetry_access(uint16_t conn, uint16_t attr,
                 struct ble_gatt_access_ctxt *ctxt, void *arg);
 static int  ble_gatt_diagnostic_access(uint16_t conn, uint16_t attr,
-                struct ble_gatt_access_ctxt *ctxt, void *arg);
-static int  ble_gatt_fota_access(uint16_t conn, uint16_t attr,
                 struct ble_gatt_access_ctxt *ctxt, void *arg);
 static void ble_generate_device_name(void);
 
@@ -135,13 +119,6 @@ static const struct ble_gatt_svc_def s_gatt_services[] = {
         .type = BLE_GATT_SVC_TYPE_PRIMARY,
         .uuid = SVC_UUID(BLE_UUID_SVC_TELEMETRY),
         .characteristics = (struct ble_gatt_chr_def[]) {
-            {
-                /* Frame Count (lecture seule) */
-                .uuid       = CHR_UUID(BLE_UUID_CHR_FRAME_COUNT),
-                .access_cb  = ble_gatt_telemetry_access,
-                .flags      = BLE_GATT_CHR_F_READ
-                            | BLE_GATT_CHR_F_READ_ENC,
-            },
             {
                 /* Frame Data (notification temps réel + indication GATT sur choc > 3.0G) */
                 .uuid       = CHR_UUID(BLE_UUID_CHR_FRAME_DATA),
@@ -204,51 +181,10 @@ static const struct ble_gatt_svc_def s_gatt_services[] = {
                 .flags      = BLE_GATT_CHR_F_READ,
             },
             {
-                /* Memory Usage (lecture chiffrée) */
-                .uuid       = CHR_UUID(BLE_UUID_CHR_MEMORY_USAGE),
-                .access_cb  = ble_gatt_diagnostic_access,
-                .flags      = BLE_GATT_CHR_F_READ
-                            | BLE_GATT_CHR_F_READ_ENC,
-            },
-            {
                 /* Uptime (lecture) */
                 .uuid       = CHR_UUID(BLE_UUID_CHR_UPTIME),
                 .access_cb  = ble_gatt_diagnostic_access,
                 .flags      = BLE_GATT_CHR_F_READ,
-            },
-            { 0 },
-        },
-    },
-
-    /* ================================================================
-     * SERVICE 3 : FOTA (Firmware Over-The-Air)
-     * ================================================================ */
-    {
-        .type = BLE_GATT_SVC_TYPE_PRIMARY,
-        .uuid = SVC_UUID(BLE_UUID_SVC_FOTA),
-        .characteristics = (struct ble_gatt_chr_def[]) {
-            {
-                /* OTA Control (écriture authentifiée + chiffrée) */
-                .uuid       = CHR_UUID(BLE_UUID_CHR_OTA_CTRL),
-                .access_cb  = ble_gatt_fota_access,
-                .flags      = BLE_GATT_CHR_F_WRITE
-                            | BLE_GATT_CHR_F_WRITE_ENC
-                            | BLE_GATT_CHR_F_WRITE_AUTHEN,
-            },
-            {
-                /* OTA Data (écriture rapide sans réponse) */
-                .uuid       = CHR_UUID(BLE_UUID_CHR_OTA_DATA),
-                .access_cb  = ble_gatt_fota_access,
-                .flags      = BLE_GATT_CHR_F_WRITE_NO_RSP
-                            | BLE_GATT_CHR_F_WRITE_ENC
-                            | BLE_GATT_CHR_F_WRITE_AUTHEN,
-            },
-            {
-                /* OTA Status (notification) */
-                .uuid       = CHR_UUID(BLE_UUID_CHR_OTA_STATUS),
-                .access_cb  = ble_gatt_fota_access,
-                .val_handle = &s_ota_status_handle,
-                .flags      = BLE_GATT_CHR_F_NOTIFY,
             },
             { 0 },
         },
@@ -386,13 +322,22 @@ ble_conn_state_t ble_comm_get_state(void)
     return s_ble_state;
 }
 
+/* La position ne part qu'après le code à 6 chiffres : liaison chiffrée ET authentifiée.
+ * Avant : envoyée dès la connexion, à n'importe quel téléphone à portée. */
+static bool _liaison_sure(void)
+{
+    struct ble_gap_conn_desc desc;
+    return ble_gap_conn_find(s_conn_handle, &desc) == 0 &&
+           desc.sec_state.encrypted && desc.sec_state.authenticated;
+}
+
 /* ============================================================================
  * ble_comm_notify_frame() — Envoi d'une trame par notification
  * ============================================================================
  */
 esp_err_t ble_comm_notify_frame(const uint8_t *data, uint16_t len)
 {
-    if (s_ble_state != BLE_STATE_CONNECTED || data == NULL) {
+    if (s_ble_state != BLE_STATE_CONNECTED || data == NULL || !_liaison_sure()) {
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -416,7 +361,7 @@ esp_err_t ble_comm_notify_frame(const uint8_t *data, uint16_t len)
  */
 esp_err_t ble_comm_indicate_shock_frame(const uint8_t *data, uint16_t len, uint32_t seq_id)
 {
-    if (s_ble_state != BLE_STATE_CONNECTED || data == NULL) {
+    if (s_ble_state != BLE_STATE_CONNECTED || data == NULL || !_liaison_sure()) {
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -447,15 +392,6 @@ esp_err_t ble_comm_indicate_shock_frame(const uint8_t *data, uint16_t len, uint3
 uint32_t ble_comm_get_last_acked_seq(void)
 {
     return s_last_acked_seq;
-}
-
-/* ============================================================================
- * ble_comm_set_export_callback()
- * ============================================================================
- */
-void ble_comm_set_export_callback(ble_export_request_cb_t cb)
-{
-    s_export_cb = cb;
 }
 
 void ble_comm_set_event_callbacks(ble_event_info_cb_t info_cb,
@@ -583,10 +519,7 @@ static int ble_gatt_telemetry_access(
 
     switch (ctxt->op) {
         case BLE_GATT_ACCESS_OP_READ_CHR:
-            if (uuid16 == BLE_UUID_CHR_FRAME_COUNT) {
-                return os_mbuf_append(ctxt->om, &s_frame_count,
-                                      sizeof(s_frame_count));
-            } else if (uuid16 == BLE_UUID_CHR_ECDSA_SIG && s_event_info_cb != NULL) {
+            if (uuid16 == BLE_UUID_CHR_ECDSA_SIG && s_event_info_cb != NULL) {
                 uint8_t info[65 + 160];
                 uint16_t n = s_event_info_cb(info, sizeof(info));
                 return os_mbuf_append(ctxt->om, info, n) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -595,41 +528,21 @@ static int ble_gatt_telemetry_access(
 
         case BLE_GATT_ACCESS_OP_WRITE_CHR:
             if (uuid16 == BLE_UUID_CHR_EXPORT_CMD) {
-                /* Commande d'export : [start_index (4B)] [count (4B)] */
                 uint16_t om_len = OS_MBUF_PKTLEN(ctxt->om);
 
-                /* Export d'un événement d'accident : [0xEE][emplacement] */
+                /* [0xEE][emplacement] : exporter ; [0xEF][emplacement] : passer au suivant */
                 if (om_len == 2) {
                     uint8_t evt_cmd[2];
                     os_mbuf_copydata(ctxt->om, 0, 2, evt_cmd);
-                    if (evt_cmd[0] != 0xEE) {
+                    if (evt_cmd[0] != 0xEE && evt_cmd[0] != 0xEF) {
                         return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
                     }
                     if (s_event_export_cb != NULL) {
-                        s_event_export_cb(evt_cmd[1]);
+                        s_event_export_cb(evt_cmd[0] == 0xEF ? (uint8_t)(evt_cmd[1] | 0x80) : evt_cmd[1]);
                     }
                     break;
                 }
-
-                /* Validation taille (CIS 16.10 / OWASP A03) */
-                if (om_len != 8) {
-                    ESP_LOGW(TAG, "Export cmd : taille invalide (%d)", om_len);
-                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
-                }
-
-                uint8_t cmd_buf[8];
-                os_mbuf_copydata(ctxt->om, 0, 8, cmd_buf);
-
-                uint32_t start_idx, count;
-                memcpy(&start_idx, cmd_buf, 4);
-                memcpy(&count, cmd_buf + 4, 4);
-
-                ESP_LOGI(TAG, "Export demandé : start=%lu, count=%lu",
-                         (unsigned long)start_idx, (unsigned long)count);
-
-                if (s_export_cb != NULL) {
-                    s_export_cb(start_idx, count);
-                }
+                return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
             } else if (uuid16 == BLE_UUID_CHR_ACK_SEQ) {
                 /* Acquittement applicatif de séquence : [ack_seq_id (4B Little Endian)] */
                 uint16_t om_len = OS_MBUF_PKTLEN(ctxt->om);
@@ -679,14 +592,7 @@ static int ble_gatt_diagnostic_access(
                                   sizeof(s_tamper_state_val));
 
         case BLE_UUID_CHR_FW_VERSION:
-            return os_mbuf_append(ctxt->om, FW_VERSION_STR, FW_VERSION_LEN);
-
-        case BLE_UUID_CHR_MEMORY_USAGE: {
-            /* Pourcentage d'utilisation de la Flash blackbox */
-            /* TODO : Calculer depuis blackbox_storage_count() */
-            uint8_t usage_pct = 42;
-            return os_mbuf_append(ctxt->om, &usage_pct, 1);
-        }
+            return os_mbuf_append(ctxt->om, BB_FW_VERSION, strlen(BB_FW_VERSION));
 
         case BLE_UUID_CHR_UPTIME: {
             uint32_t uptime_s = (uint32_t)(esp_timer_get_time() / 1000000);
@@ -698,66 +604,6 @@ static int ble_gatt_diagnostic_access(
     }
 
     return BLE_ATT_ERR_UNLIKELY;
-}
-
-/* ---- FOTA ---- */
-static int ble_gatt_fota_access(
-    uint16_t conn, uint16_t attr,
-    struct ble_gatt_access_ctxt *ctxt, void *arg)
-{
-    (void)conn;
-    (void)attr;
-    (void)arg;
-
-    uint16_t uuid16 = chr_short_id(ctxt->chr->uuid);
-
-    if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        if (uuid16 == BLE_UUID_CHR_OTA_CTRL) {
-            /* Commande OTA : 0x01 = start, 0x02 = finish, 0x03 = abort */
-            uint8_t cmd = 0;
-            os_mbuf_copydata(ctxt->om, 0, 1, &cmd);
-
-            switch (cmd) {
-                case 0x01:
-                    ESP_LOGI(TAG, "🔄 FOTA : Démarrage mise à jour...");
-                    s_ble_state = BLE_STATE_OTA_IN_PROG;
-                    /* TODO : Initialiser la partition OTA cible */
-                    break;
-
-                case 0x02:
-                    ESP_LOGI(TAG, "✓ FOTA : Finalisation...");
-                    /* TODO : Valider le firmware + redémarrer */
-                    break;
-
-                case 0x03:
-                    ESP_LOGW(TAG, "⚠ FOTA : Annulation.");
-                    s_ble_state = BLE_STATE_CONNECTED;
-                    break;
-
-                default:
-                    ESP_LOGW(TAG, "FOTA : Commande inconnue (0x%02x)", cmd);
-                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
-            }
-        } else if (uuid16 == BLE_UUID_CHR_OTA_DATA) {
-            /* Réception d'un chunk de firmware */
-            if (s_ble_state != BLE_STATE_OTA_IN_PROG) {
-                ESP_LOGW(TAG, "FOTA : Données reçues hors séquence.");
-                return BLE_ATT_ERR_WRITE_NOT_PERMITTED;
-            }
-
-            uint16_t chunk_len = OS_MBUF_PKTLEN(ctxt->om);
-
-            /* Limite de sécurité : max 512 octets par chunk (CIS 16.10) */
-            if (chunk_len > 512) {
-                return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
-            }
-
-            /* TODO : Écrire dans la partition OTA cible */
-            ESP_LOGD(TAG, "FOTA : Chunk reçu (%d octets)", chunk_len);
-        }
-    }
-
-    return 0;
 }
 
 /* ============================================================================

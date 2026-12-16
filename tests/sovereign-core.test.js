@@ -145,7 +145,7 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         ];
         const merkleVerif = blackboxCore.verifyMerkleChain(chainedFrames, seedHex);
         const sigDerHex = crypto
-            .sign("sha256", Buffer.from(merkleVerif.finalHashHex, "hex"), privateKey)
+            .sign("sha256", blackboxCore.eventSignedMessage(seedHex, 1, 2, merkleVerif.finalHashHex), privateKey)
             .toString("hex");
 
         // Provisionnement du boîtier par un admin : la clé publique est figée côté serveur

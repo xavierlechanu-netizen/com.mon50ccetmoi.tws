@@ -370,7 +370,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
       { seqId: 2, timestamp: 1730000101, prevHashHex: h1.slice(0, 32), payload: "p2", gForce: 4.4 },
     ];
     const root = blackboxCore.verifyMerkleChain(frames, seed).finalHashHex;
-    const sig = crypto.sign("sha256", Buffer.from(root, "hex"), privateKey).toString("hex");
+    const sig = crypto.sign("sha256", blackboxCore.eventSignedMessage(seed, blackboxCore.normalizeTelemetryFrames(frames)[0].seqId, blackboxCore.normalizeTelemetryFrames(frames).at(-1).seqId, root), privateKey).toString("hex");
     const up = await call(app, "POST", "/api/v1/telemetry/upload",
       { hardwareId: "BB50V1-P05", payloads: frames, isCrashReport: true, impactTimestamp: 1730000101, merkleSeedHex: seed, ecdsaSignature: sig },
       { Authorization: `Bearer ${userJwt}` });

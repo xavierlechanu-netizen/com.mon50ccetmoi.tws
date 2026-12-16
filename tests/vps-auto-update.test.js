@@ -74,6 +74,11 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
     expect(r.stdout).toMatch(/code de l'API a changé/);
   });
 
+  test("Caddyfile changé : dit de recréer Caddy", () => {
+    commit(origin, "sovereign-core/deploy/Caddyfile", "x", "caddy");
+    expect(run().stdout).toMatch(/--force-recreate caddy/);
+  });
+
   // L'image de l'API embarque aussi ces fichiers (prix, points, factures…) : voir le Dockerfile
   test("code partagé functions/api changé : le signale aussi", () => {
     commit(origin, "functions/api/payments-catalog.js", "x", "prix");

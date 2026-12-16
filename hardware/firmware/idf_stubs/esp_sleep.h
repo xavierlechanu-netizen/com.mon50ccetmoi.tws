@@ -17,6 +17,8 @@ esp_err_t esp_deep_sleep_enable_gpio_wakeup(uint64_t gpio_pin_mask, esp_deepslee
 esp_err_t esp_sleep_enable_timer_wakeup(uint64_t time_in_us);
 void esp_deep_sleep_start(void);
 
+typedef enum { ESP_SLEEP_WAKEUP_UNDEFINED = 0 } esp_sleep_wakeup_cause_t;
+esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause(void);
 #ifdef __cplusplus
 }
 #endif

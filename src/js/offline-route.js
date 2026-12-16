@@ -11,7 +11,7 @@
  * Plan IGN (Géoplateforme) : Licence Ouverte Etalab, sans clé. On télécharge peu (plafond MAX_TILES,
  * 4 requêtes à la fois) pour rester dans un usage raisonnable du service public.
  */
-import { IGN_TILES, readLatLng, distanceMeters } from "./map-engine.js";
+import { IGN_TILES, readLatLng, distanceMeters, enFrance } from "./map-engine.js";
 
 export const TILE_CACHE = "mon50cc-tuiles";
 export const ROUTE_KEY = "mon50cc_offline_route";
@@ -127,7 +127,8 @@ export async function saveRouteOffline(route, destination) {
   await new Promise((r) => setTimeout(r, 5000)); // laisse d'abord la carte et les annonces se charger
   if (ticket !== saving) return 0; // un autre itinéraire a été demandé entre-temps
   cacheAppItself();
-  return fetchTiles(tilesForPath(route.path));
+  // Tuiles IGN : la carte ne les affiche qu'en France (gmaps-compat.js)
+  return fetchTiles(tilesForPath(route.path.map(readLatLng).filter((p) => p && enFrance(p))));
 }
 
 /**

@@ -117,10 +117,10 @@ int main(int argc, char **argv)
     printf(",\"event1\":"); dump_event(first);
 
     /* 2. Longue suite de trajet : l'anneau fait 3 tours ; l'accident figé ne bouge pas */
-    uint32_t target = s_written + 3 * 6678;
+    uint32_t target = s_written + 3 * 3990;
     while (s_written < target) put_frame(10);
     uint32_t count = blackbox_storage_count(), unreadable = 0, ring = 0;
-    for (uint32_t s = count - (6678 - 42); s < count; s++) {  /* garanti lisible */
+    for (uint32_t s = count - (3990 - 42); s < count; s++) {  /* garanti lisible */
         blackbox_frame_t f;
         ring++;
         if (blackbox_storage_read(s, &f) != ESP_OK || f.seq_id != s) unreadable++;
@@ -151,17 +151,33 @@ int main(int argc, char **argv)
     int sealed_now = blackbox_event_seal_now();
     printf(",\"powerCutSealed\":%d", sealed_now == ESP_OK);
     int second = -1;
-    for (int k = 0; k < BLACKBOX_EVENT_SLOTS; k++) if (k != first) second = k;
+    for (int k = 0; k < BLACKBOX_EVENT_SLOTS; k++) {
+        blackbox_event_t e;
+        if (k != first && blackbox_event_get((uint8_t)k, &e) == ESP_OK) second = k;
+    }
     printf(",\"event2\":"); dump_event(second);
 
-    /* 5. Troisième choc alors que les deux accidents attendent l'envoi : les anciens sont gardés */
+    /* 5. Les places restantes se remplissent, puis un choc de trop : les anciens sont gardés */
+    for (int n = 2; n < BLACKBOX_EVENT_SLOTS; n++) {
+        for (int i = 0; i < 400; i++) put_frame(10);
+        put_frame(60);
+        for (int i = 0; i < 300; i++) put_frame(10);
+    }
     for (int i = 0; i < 400; i++) put_frame(10);
+    uint32_t extra_impact = blackbox_storage_count();
     put_frame(60);
     for (int i = 0; i < 300; i++) put_frame(10);
+    int full = 0, extra_stored = 0;
+    for (int k = 0; k < BLACKBOX_EVENT_SLOTS; k++) {
+        blackbox_event_t e;
+        if (blackbox_event_get((uint8_t)k, &e) != ESP_OK) continue;
+        full++;
+        if (e.impact_seq == extra_impact) extra_stored = 1;
+    }
     blackbox_event_t e1, e2;
     blackbox_event_get((uint8_t)first, &e1);
     blackbox_event_get((uint8_t)second, &e2);
-    printf(",\"thirdKeptOld\":%d", e1.impact_seq == 700 && e2.impact_seq != 0 && e2.impact_seq < e1.impact_seq + 30000);
+    printf(",\"thirdKeptOld\":%d", full == BLACKBOX_EVENT_SLOTS && !extra_stored && e1.impact_seq == 700 && e2.impact_seq != 0);
 
     /* 6. Acquittement du 1er (preuve reçue par le serveur) puis 4e choc : il prend la place */
     int acked = blackbox_event_ack(e1.end_seq) == ESP_OK;

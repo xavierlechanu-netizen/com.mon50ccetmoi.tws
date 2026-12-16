@@ -173,7 +173,9 @@ export function createGuidance({ steps = [], path = [], destination, durationSec
     const out = [];
 
     // 1. Arrivée : fin du guidage, plus jamais de recalcul ensuite
-    if (dest && distanceMeters(p, dest) <= ARRIVAL_M) {
+    // Adresse en retrait de la route : le bout du tracé, tous les virages passés, vaut arrivée
+    const end = pts[pts.length - 1];
+    if (dest && (distanceMeters(p, dest) <= ARRIVAL_M || (state.next >= st.length && end && distanceMeters(p, end) <= ARRIVAL_M))) {
       state.finished = true;
       return [{ kind: "arrive", text: PHRASE_ARRIVEE }];
     }

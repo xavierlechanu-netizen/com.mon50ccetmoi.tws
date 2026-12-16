@@ -27,7 +27,7 @@ demandé par la CNIL. Il ne remplace pas l'avis d'un juriste ou d'un DPO.
 | Notion | Rapports d'erreur — **à l'arrêt** | États-Unis | DPF | **à vérifier** |
 | IGN, OpenStreetMap (Nominatim) | Cartes, itinéraires, adresses — positions sans identité, IP du visiteur | France, Allemagne, Royaume-Uni | Adéquation (R.-U.) | Services publics / conditions d'usage (pas de DPA) |
 | Météo-France | Vigilance et météo (bandeau et trajet : AROME PI depuis le 11/12/2026, à la place d'Open-Meteo), appelées par notre serveur | France | Aucune donnée personnelle envoyée (carré de ~2 km sans identité ni IP) | — |
-| FreeTSA, OpenTimestamps | Horodatage (empreinte seule) — **à l'arrêt** | Allemagne / Bitcoin | Aucune donnée personnelle | — |
+| data.economie.gouv.fr (prix des carburants) | Stations proches (position arrondie à ~100 m, adresse IP) | Non indiqué | Position arrondie | — |
 
 **Supprimés le 17/11/2026** (plus aucun appel) : Cloudflare cdnjs (icônes), Unsplash (images), ipify (adresse IP).
 

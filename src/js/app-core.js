@@ -49,10 +49,6 @@ window.hazardMarkers = [];
 window.wakeLock = null;
 window.isRiding = false;
 window.nightModeActive = false;
-window.isParkingMode = false;
-window.parkingStartPos = null;
-window.perfStartTime = null;
-window.isPerfTracking = false;
 
 window.isRodageActive = false;
 window.isGarageVisible = false;
@@ -566,9 +562,6 @@ function updatePosition(position) {
       Habits.recordEnd(currentPosition);
   }
   calculateDistanceAndBadges(lat, lng);
-
-  // --- NEW: Parking Mode Security ---
-  handleParkingMode(lat, lng);
 
   // Rendu Map (uniquement en ligne)
   if (map) {

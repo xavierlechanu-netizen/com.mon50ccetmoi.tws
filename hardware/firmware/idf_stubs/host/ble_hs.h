@@ -120,6 +120,7 @@ typedef struct {
 } ble_addr_t;
 
 struct ble_gap_conn_desc {
+    struct { unsigned encrypted : 1; unsigned authenticated : 1; } sec_state;
     ble_addr_t peer_id_addr;
 };
 

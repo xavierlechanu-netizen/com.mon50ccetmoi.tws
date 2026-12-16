@@ -72,13 +72,13 @@ _Static_assert(sizeof(blackbox_frame_t) == 64,
  *   2. 30 s après le choc (ou à la coupure d'alimentation), il copie les trames
  *      chiffrées de la fenêtre dans un emplacement protégé, hors de l'anneau
  *      (elles ne seront plus écrasées par la suite du trajet) ;
- *   3. il signe la racine de chaîne : ECDSA P-256 sur SHA-256(racine), ce que
- *      vérifie le serveur (crypto.verify("sha256", racine, cléPublique, sig)).
+ *   3. il signe graine ‖ start_seq ‖ end_seq ‖ racine (ECDSA P-256 / SHA-256), ce que
+ *      vérifie le serveur (eventSignedMessage, functions/api/blackbox-core.js).
  * L'emplacement n'est libéré qu'après acquittement de l'appli (preuve reçue par
- * le serveur). Deux emplacements : si les deux attendent un acquittement, un
+ * le serveur). Six emplacements : si tous attendent un acquittement, un
  * nouvel événement n'écrase pas les anciens (le premier accident fait foi).
  */
-#define BLACKBOX_EVENT_SLOTS        2
+#define BLACKBOX_EVENT_SLOTS        6
 #define BLACKBOX_EVENT_PRE_FRAMES   300   /**< 30 s avant le choc à 10 Hz */
 #define BLACKBOX_EVENT_POST_FRAMES  300   /**< 30 s après le choc à 10 Hz */
 #define BLACKBOX_EVENT_MAGIC        0x31545645UL /* "EVT1" */
@@ -90,9 +90,9 @@ typedef struct __attribute__((packed)) {
     uint32_t end_seq;                /**< Dernière trame de la fenêtre */
     uint32_t impact_seq;             /**< Trame du choc */
     uint8_t  seed[32];               /**< Hash de chaîne avant start_seq (graine de vérification) */
-    uint8_t  root[32];               /**< Hash de chaîne après end_seq (racine signée) */
+    uint8_t  root[32];               /**< Hash de chaîne après end_seq (racine) */
     uint8_t  sig_len;                /**< 0 si la signature a échoué (clé absente) */
-    uint8_t  sig[BLACKBOX_SIG_MAX];  /**< ECDSA P-256 DER sur SHA-256(root) */
+    uint8_t  sig[BLACKBOX_SIG_MAX];  /**< ECDSA P-256 DER (graine, bornes, racine) */
     uint8_t  ack;                    /**< 0xFF = en attente, 0x00 = acquitté (écrit sans effacement) */
     uint8_t  reserved[2];
 } blackbox_event_t;

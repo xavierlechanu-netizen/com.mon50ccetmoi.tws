@@ -67,8 +67,8 @@ describe("Voix de Nexus Atlas : dictionnaire intégré", () => {
   });
 
   test("l'inventaire trouve bien les phrases du site", () => {
-    expect(literals.length).toBeGreaterThan(80); // 149 après retrait du code mort (7/11/2026), 119 sans l'ancien code garage (25/11/2026), 94 sans les faux écrans, 85 sans les écrans litige morts (11/12/2026)
-    expect(templates.length).toBeGreaterThan(9); // 14 après la fusion du convoi dans le cortège (24/11/2026), 10 sans le décibelmètre (15/12/2026)
+    expect(literals.length).toBeGreaterThan(70); // 77 sans le mode parking et le certificat (16/12/2026) ; avant : 149 après retrait du code mort (7/11/2026), 119 sans l'ancien code garage (25/11/2026), 94 sans les faux écrans, 85 sans les écrans litige morts (11/12/2026)
+    expect(templates.length).toBeGreaterThan(8); // 9 sans le chrono 0-50 (16/12/2026) ; avant : 14 après la fusion du convoi dans le cortège (24/11/2026), 10 sans le décibelmètre (15/12/2026)
   });
 
   test.each(["en", "es"])("toutes les phrases fixes sont traduites (%s)", (lang) => {

@@ -47,7 +47,9 @@ window.CommunityGas = {
   fetchGovData: async function (lat, lon) {
     try {
       // API du Gouvernement Français : les 20 stations les plus proches, jusqu'à 30 km
-      const url = `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?where=within_distance(geom, geom'POINT(${lon} ${lat})', ${GAS_RADIUS_KM}km)&order_by=distance(geom, geom'POINT(${lon} ${lat})')&limit=20`;
+      // Position arrondie à environ 100 m : suffisant pour trier les stations proches
+      const point = `geom'POINT(${lon.toFixed(3)} ${lat.toFixed(3)})'`;
+      const url = `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?where=within_distance(geom, ${point}, ${GAS_RADIUS_KM}km)&order_by=distance(geom, ${point})&limit=20`;
       const response = await fetch(url);
       if (!response.ok) throw new Error("Erreur API Gouvernementale");
 

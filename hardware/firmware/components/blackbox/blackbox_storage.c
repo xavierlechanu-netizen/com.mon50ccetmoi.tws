@@ -7,7 +7,7 @@
  *
  * Architecture mémoire :
  *   Partition "blackbox_data" (768 Ko) : en-tête, anneau de trames (42 par
- *   secteur de 4 Ko), puis 2 emplacements d'événement d'accident figés et
+ *   secteur de 4 Ko), puis 6 emplacements d'événement d'accident figés et
  *   signés (voir la disposition détaillée plus bas).
  *
  *   Chaque frame stockée (96 octets alignés) :
@@ -59,9 +59,9 @@ static const char *TAG = "BB_STORE_GCM";
 /*
  * Disposition de la partition (768 Ko = 192 secteurs) :
  *   secteur 0                 : en-tête
- *   secteurs 1 .. N-33        : anneau de trames (42 trames de 96 o par secteur,
+ *   secteurs 1 .. N-97        : anneau de trames (42 trames de 96 o par secteur,
  *                               aucune trame à cheval sur deux secteurs)
- *   32 derniers secteurs      : 2 emplacements d'événement de 16 secteurs
+ *   96 derniers secteurs      : 6 emplacements d'événement de 16 secteurs
  *                               (1 secteur d'enregistrement + 15 secteurs de trames)
  *
  * Correctif : l'ancien anneau mettait 42,67 trames par secteur et réécrivait
@@ -593,7 +593,7 @@ static esp_err_t _seal_event(uint32_t end_seq)
         if (e == ESP_OK && ev.ack == 0x00 && ev.impact_seq < oldest) { slot = k; oldest = ev.impact_seq; }
     }
     if (slot < 0) {
-        ESP_LOGE(TAG, "Deux accidents en attente d'envoi : le nouvel événement #%lu n'est pas figé.",
+        ESP_LOGE(TAG, "Tous les emplacements attendent un envoi : le nouvel événement #%lu n'est pas figé.",
                  (unsigned long)s_header.pend_impact_seq);
         s_header.pend_active = 0;
         _write_header();
@@ -629,9 +629,15 @@ static esp_err_t _seal_event(uint32_t end_seq)
     ev.reserved[0] = 0xFF;
     ev.reserved[1] = 0xFF;
 
-    /* Signature de SHA-256(racine) : le serveur vérifie crypto.verify("sha256", racine, ...) */
+    /* Signé : graine ‖ 1re trame ‖ dernière trame ‖ racine. La racine seule laissait couper le
+     * début de la fenêtre (eventSignedMessage, functions/api/blackbox-core.js). */
+    uint8_t msg[SHA256_DIGEST_SIZE * 2 + 8];
+    memcpy(msg, ev.seed, SHA256_DIGEST_SIZE);
+    memcpy(msg + SHA256_DIGEST_SIZE, &start, 4);
+    memcpy(msg + SHA256_DIGEST_SIZE + 4, &end_seq, 4);
+    memcpy(msg + SHA256_DIGEST_SIZE + 8, ev.root, SHA256_DIGEST_SIZE);
     uint8_t digest[SHA256_DIGEST_SIZE];
-    mbedtls_sha256(ev.root, SHA256_DIGEST_SIZE, digest, 0);
+    mbedtls_sha256(msg, sizeof(msg), digest, 0);
     size_t sig_len = 0;
     if (blackbox_storage_sign_digest(digest, ev.sig, &sig_len) == ESP_OK && sig_len <= BLACKBOX_SIG_MAX) {
         ev.sig_len = (uint8_t)sig_len;

@@ -21,7 +21,6 @@ class BlackBoxBLE {
     this.SVC_DIAGNOSTIC = this.buildUuid("0002");
 
     // Caractéristiques Télémétrie
-    this.CHR_FRAME_COUNT = this.buildUuid("0101");
     this.CHR_FRAME_DATA  = this.buildUuid("0102");
     this.CHR_EXPORT_CMD  = this.buildUuid("0103");
     this.CHR_ACK_SEQ     = this.buildUuid("0104"); // Acquittement d'un accident
@@ -188,6 +187,8 @@ class BlackBoxBLE {
         hardwareId: this.device.name,
         readInfo: async () => (await this.telemetryService.getCharacteristic(this.CHR_ECDSA_SIG)).readValue(),
         exportSlot: (slot, event) => this.exportSlot(slot, event),
+        skip: async (slot) =>
+          (await this.telemetryService.getCharacteristic(this.CHR_EXPORT_CMD)).writeValue(new Uint8Array([0xef, slot])),
         upload: (body) => {
           if (!window.sovereignClient) throw new Error("Connectez-vous à votre compte.");
           return window.sovereignClient.uploadBlackboxTelemetry(body);

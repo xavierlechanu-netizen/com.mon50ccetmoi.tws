@@ -79,6 +79,12 @@ describe("Fonctions pures", () => {
     expect(G.distanceToPath(P(0, 0), [])).toBe(Infinity);
   });
 
+  test("adresse à 50 m de la route : l'arrivée est dite au bout du tracé", () => {
+    const g = G.createGuidance({ steps: [{ instructions: "Partez" }], path: [P(0, 0), P(100, 0)], destination: P(100, 50) });
+    expect(g.update(P(10, 0), 0)).toEqual([]);
+    expect(g.update(P(95, 0), 1000).map((e) => e.kind)).toEqual(["arrive"]);
+  });
+
   test("annonce de départ : sans autoroute, puis « Bonne route et prudence »", () => {
     expect(G.departureMessage("12,3 km", "14:35")).toBe("Itinéraire calculé sans autoroute. 12,3 km, arrivée prévue à 14:35. Bonne route et prudence.");
     expect(G.departureMessage("12,3 km", "14:35", { rodage: true })).toMatch(/^Itinéraire rodage calculé sans autoroute\. 12,3 km à parcourir/);
