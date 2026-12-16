@@ -31,20 +31,8 @@ if (sovereignSession) {
 }
 
 /** Après la connexion Firebase réussie (comptes sur "FIREBASE"). Renvoie vrai si l'alerte SOS automatique est prête. */
-export async function connectSovereign(email, password) {
-  return sovereignSession ? sovereignSession.connect(email, password) : false;
-}
 
 /** À la déconnexion. */
-export function forgetSovereign() {
-  if (sovereignSession) sovereignSession.forget();
-  try {
-    window.localStorage.removeItem(SOS_TOKEN_KEY);
-    window.localStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* rien à effacer */
-  }
-}
 
 /**
  * Profil du pilote sur le serveur souverain : sans argument le lit, avec des changements

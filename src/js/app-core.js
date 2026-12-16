@@ -56,9 +56,6 @@ window.garageStatus = "dispo";
 window.getVehicleIcon = vehicleIconFor;
 
 // --- SECURITY SYSTEMS STATE ---
-window.lastMovementTime = Date.now();
-window.isGuardianPromptActive = false;
-window.guardianCheckInterval = null;
 window.gForceThreshold = 4.5; // G force for impact detection
 window.currentLeanAngle = 0;
 window.maxLeanAngle = 0;
@@ -301,31 +298,6 @@ window.startApp = function () {
 
 // Fonctions de menu déplacées au début pour sécurité
 
-window.showAdvantages = function () {
-  const pop = document.getElementById("advantages-popup");
-  if (pop) pop.classList.remove("hidden");
-};
-
-window.closeAdvantages = function () {
-  const pop = document.getElementById("advantages-popup");
-  if (pop) pop.classList.add("hidden");
-};
-
-window.toggleTraffic = function () {
-  if (trafficLayer.getMap()) {
-    trafficLayer.setMap(null);
-    speak("Info trafic désactivée.");
-  } else {
-    trafficLayer.setMap(map);
-    speak("Info trafic activée.");
-  }
-};
-
-window.toggleTilt = function () {
-  const currentTilt = map.getTilt();
-  map.setTilt(currentTilt === 45 ? 0 : 45);
-};
-
 // ─── Wake Lock résilient (se réactive automatiquement en cas de perte) ────────
 let wakeLockRef = null;
 async function requestWakeLock() {
@@ -520,11 +492,8 @@ function updatePosition(position) {
 
     // DYNAMIC MAP INTELLIGENCE (Auto-Zoom & Tilt)
     if (map) {
-      // Update movement time for Guardian
       if (speedKmh > 5) {
-        lastMovementTime = Date.now();
-        window.lastRidingAt = lastMovementTime;
-        if (isGuardianPromptActive) dismissGuardian();
+        window.lastRidingAt = Date.now();
       }
 
       // Innovation: Map adapts to rider pace (Invisibly)

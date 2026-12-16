@@ -63,33 +63,6 @@ window.fetchWeather = async function (lat, lon) {
 };
 
 const maintenanceIntervals = { oil: 2000, belt: 5000, tires: 10000 };
-window.renderDynamicGarage = function () {
-  if (!window.session) return;
-  const c = document.getElementById("dynamic-garage-list");
-  if (!c) return;
-  c.replaceChildren();
-  Object.keys(maintenanceIntervals).forEach((k) => {
-    const total = window.session.totalDistance || 0;
-    const last = (window.session.maintenance || {})[k] || 0;
-    const percent = Math.min(
-      ((total - last) / maintenanceIntervals[k]) * 100,
-      100,
-    );
-    const item = document.createElement("div");
-    item.className = "garage-item";
-    const span = document.createElement("span");
-    span.textContent = k.toUpperCase();
-    const barBg = document.createElement("div");
-    barBg.className = "garage-bar-bg";
-    const barFill = document.createElement("div");
-    barFill.className = "garage-bar-fill";
-    barFill.style.width = `${percent}%`;
-    barBg.appendChild(barFill);
-    item.appendChild(span);
-    item.appendChild(barBg);
-    c.appendChild(item);
-  });
-};
 
 // --- 8. GAMIFICATION ODOMETRE ---
 let lastPositionForOdometer = null;
@@ -331,63 +304,8 @@ toast.innerHTML = '<i class="fa-solid fa-wifi"></i> Connexion rétablie';
     }
   }
 }
-window.saveEmergencyContact = function () {
-  const num = document.getElementById("emergency-num").value;
-  secureSetItem("emergency_contact", num);
-  speak("Contact d'urgence enregistré.");
-  vibrate(50);
-};
-
-window.toggleGuardian = function () {
-  const active = secureGetItem("guardian_enabled") === "true";
-  secureSetItem("guardian_enabled", !active);
-  speak(!active ? "Guardian Mode activé." : "Guardian Mode désactivé.");
-};
 
 // --- SECURITY LOGIC ENGINE ---
-
-// 2. GUARDIAN HEARTBEAT
-setInterval(() => {
-  const isGuardian = secureGetItem("guardian_enabled") === "true";
-  if (!isGuardian || !window.isRiding || isGuardianPromptActive) return;
-
-  if (Date.now() - lastMovementTime > 600000) {
-    startGuardianPrompt();
-  }
-}, 60000);
-
-function startGuardianPrompt() {
-  isGuardianPromptActive = true;
-  speak("Guardian Mode : Alerte d'immobilité. Êtes-vous toujours là ?");
-  vibrate([1000, 500, 1000]);
-
-  const toast = document.createElement("div");
-  toast.id = "guardian-prompt";
-  toast.style =
-    "position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:rgba(0,0,0,0.95); border:2px solid #00d2ff; padding:30px; border-radius:30px; z-index:10001; text-align:center; color:white; width:85%; box-shadow:0 0 50px rgba(0,0,0,1);";
-  // eslint-disable-next-line no-restricted-syntax
-toast.innerHTML = `
-        <i class="fa-solid fa-shield-heart fa-beat" style="font-size:4rem; color:#00d2ff; margin-bottom:20px;"></i>
-        <h2>Guardian Mode</h2>
-        <p>Arrêt prolongé détecté. <br>Confirmation requise.</p>
-        <button data-action="dismissGuardian()" style="margin-top:20px; width:100%; border:none; padding:20px; border-radius:50px; background:#00d2ff; color:black; font-weight:bold; font-size:1.2rem;">TOUT VA BIEN ✅</button>
-    `;
-  document.body.appendChild(toast);
-
-  setTimeout(() => {
-    if (isGuardianPromptActive) {
-      dismissGuardian();
-      triggerFallAlert();
-    }
-  }, 45000);
-}
-
-window.dismissGuardian = function () {
-  isGuardianPromptActive = false;
-  lastMovementTime = Date.now();
-  const el = document.getElementById("guardian-prompt");
-  if (el) el.remove();
-};
 
 function checkFerryProximity(lat, lng) {
   if (!window.routeFerries || window.routeFerries.length === 0) return;
@@ -424,11 +342,6 @@ function getSOSActions() {
   return "";
 }
 
-window.saveCTDate = function (val) {
-  secureSetItem("ct_date", val);
-  speak("Date du contrôle technique enregistrée.");
-};
-
 window.refreshRodageUI = function () {
   const btn = document.getElementById("btn-rodage-toggle");
   const badge = document.getElementById("rodage-badge");
@@ -441,52 +354,6 @@ window.refreshRodageUI = function () {
   }
 };
 
-window.toggleRodageHUD = function () {
-  window.isRodageActive = !window.isRodageActive;
-  refreshRodageUI();
-  if (window.isRodageActive) {
-    speak("Mode rodage activé. Ménagez votre moteur.");
-    alert(
-      "Mode Rodage : Le GPS évitera les voies rapides et vous guidera sur des routes tranquilles.",
-    );
-  } else {
-    speak("Mode Rodage désactivé.");
-  }
-};
-
-window.publishProTip = function () {
-  let title = document.getElementById("pro-tip-title").value;
-  let body = document.getElementById("pro-tip-body").value;
-  if (!title || !body) return;
-
-  title = title.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  body = body.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  if (!title || !body) return;
-
-  const tip = {
-    title,
-    body,
-    author: window.session?.username || "Expert Garage",
-    timestamp: Date.now(),
-  };
-
-  let communityTips = JSON.parse(secureGetItem("community_pro_tips") || "[]");
-  communityTips.unshift(tip);
-  secureSetItem("community_pro_tips", JSON.stringify(communityTips));
-
-  speak(
-    "Votre fiche technique a été publiée avec succès ! Elle est maintenant visible par tous les pilotes.",
-  );
-  alert("Félicitations ! Votre conseil d'expert est en ligne.");
-};
-window.resetTelemetry = function () {
-  maxLeanAngle = 0;
-  if (window.session) {
-    window.session.vMax = 0;
-    secureSetItem("session", JSON.stringify(window.session));
-  }
-  speak("Données de télémétrie réinitialisées.");
-};
 // --- AUTO-BOOT & FAIL-SAFE ---
 // On s'assure que le mode holographique n'est pas actif au démarrage (Correction Bug Web)
 document.body.classList.remove("holographic-mode");
@@ -497,87 +364,6 @@ if (typeof google !== "undefined" && google.maps) {
   if (typeof window.initMapController === "function") {
     window.initMapController();
   }
-}
-window.submitArbitre = function () {
-  const q = document.getElementById("arbitre-query");
-  const chat = document.getElementById("arbitre-chat");
-  if (!q.value.trim()) return;
-
-  // Add user message
-  const userDiv = document.createElement("div");
-  userDiv.style =
-    "background:rgba(255,255,255,0.05); padding:10px; border-radius:10px 10px 0 10px; margin-bottom:10px; font-size:0.9rem; text-align:right; align-self:flex-end; border-right:3px solid #666;";
-  userDiv.textContent = q.value;
-  chat.appendChild(userDiv);
-
-  const query = q.value;
-  q.value = "";
-  chat.scrollTop = chat.scrollHeight;
-
-  // Bot response
-  const botDiv = document.createElement("div");
-  botDiv.className = "bot-msg";
-  botDiv.style =
-    "background:rgba(255,183,3,0.1); padding:10px; border-radius:10px 10px 10px 0; margin-bottom:10px; font-size:0.9rem; border-left:3px solid #ffb703;";
-  // eslint-disable-next-line no-restricted-syntax
-botDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analyse des textes de loi...';
-  chat.appendChild(botDiv);
-
-  if (typeof window.processArbitreQuery === "function") {
-    window.processArbitreQuery(query).then((response) => {
-      // eslint-disable-next-line no-restricted-syntax
-botDiv.innerHTML = response;
-      chat.scrollTop = chat.scrollHeight;
-    });
-  } else {
-    setTimeout(() => {
-      // eslint-disable-next-line no-restricted-syntax
-botDiv.innerHTML = "Désolé, le module juridique est en cours de mise à jour.";
-      chat.scrollTop = chat.scrollHeight;
-    }, 1500);
-  }
-};
-
-function generateRideCard() {
-  if (!window.session) {
-    alert(
-      "🔒 La Carte de Score est réservée aux membres. Inscrivez-vous pour partager vos exploits !",
-    );
-    return;
-  }
-
-  speak("Génération de votre carte de score personnalisée.");
-  const overlay = document.createElement("div");
-  overlay.id = "ride-card-overlay";
-  overlay.className = "glassmorphism";
-  overlay.style =
-    "position:fixed; top:0; left:0; width:100%; height:100%; z-index:20000; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:30px; text-align:center; background:radial-gradient(circle, #1a1a1a, #000);";
-
-  const escapeHTML = (str) => String(str).replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t]));
-  const rawOdo = document.getElementById("odometer")?.textContent || "0";
-  const safeOdo = escapeHTML(rawOdo);
-  const safeVmax = escapeHTML(window.session.vMax || 0);
-
-  // eslint-disable-next-line no-restricted-syntax
-overlay.innerHTML = `
-        <div style="border:2px solid var(--accent); padding:40px; border-radius:20px; box-shadow:0 0 50px var(--accent-glow); background:rgba(0,0,0,0.8);">
-            <h1 style="font-size:2rem; color:var(--accent); margin-bottom:5px;">RIDE COMPLETE</h1>
-            <p style="color:#888; letter-spacing:3px; margin-bottom:30px; font-size:0.8rem;">NETIZEN INTERCEPTOR V26</p>
-            
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:40px;">
-                <div><span style="font-size:0.6rem; color:#666; display:block;">DISTANCE</span><strong style="font-size:1.2rem; color:#fff;">${safeOdo} KM</strong></div>
-                <div><span style="font-size:0.6rem; color:#666; display:block;">MAX LEAN</span><strong style="font-size:1.2rem; color:#ff4d4d;">${window.maxLeanAngle || 0}°</strong></div>
-                <div><span style="font-size:0.6rem; color:#666; display:block;">V-MAX</span><strong style="font-size:1.2rem; color:var(--neon-blue);">${safeVmax} KM/H</strong></div>
-                <div><span style="font-size:0.6rem; color:#666; display:block;">STATUS</span><strong style="font-size:1rem; color:#2ecc71;">LEGEND</strong></div>
-            </div>
-            
-            <button class="btn-insurance" style="width:100%; background:var(--accent); color:black; font-weight:bold; padding:15px; margin-bottom:15px; border-radius:10px;">
-                <i class="fa-solid fa-share-nodes"></i> PARTAGER LE SCORE
-            </button>
-            <button data-action="document.getElementById('ride-card-overlay').remove()" style="background:transparent; color:#555; border:none; cursor:pointer;">FERMER</button>
-        </div>
-    `;
-  document.body.appendChild(overlay);
 }
 
 // --- ORACLE: MESSAGES RÉGIONAUX MULTILINGUES ---
@@ -634,19 +420,6 @@ window.triggerRegionalWelcome = function (lat, lng) {
     });
 };
 
-// --- 1. SHADOW MODE ---
-window.toggleShadowMode = function () {
-  const isShadow = document.body.classList.toggle("shadow-mode");
-  const badge = document.getElementById("btn-shadow-toggle");
-  if (badge) {
-    // eslint-disable-next-line no-restricted-syntax
-badge.innerHTML = isShadow
-      ? '<i class="fa-solid fa-eye-slash" style="font-size: 1.2rem; color: #2ecc71;"></i><div style="font-size: 0.65rem; text-align: left; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">Shadow<br><span style="color:#2ecc71;">ON</span></div>'
-      : '<i class="fa-solid fa-eye-slash" style="font-size: 1.2rem; color: #666;"></i><div style="font-size: 0.65rem; text-align: left; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; color:#666;">Shadow<br><span>OFF</span></div>';
-  }
-  if (isShadow) speak("Mode furtif activé. Concentration maximale.");
-};
-
 // --- 2. GRIP INDEX & 6. IA WINGMAN ---
 window.rideStartTime = null;
 
@@ -697,48 +470,6 @@ setInterval(() => {
     window.blackIceAlerted = false;
   }
 }, 30000); // Check toutes les 30s
-
-// --- 5. EXPLORATION TACTIQUE (ROUTE ALÉATOIRE) ---
-window.generateTacticalExploration = function () {
-  if (!navigator.geolocation) {
-    alert("GPS requis pour l'exploration.");
-    return;
-  }
-  // GARDE : ne pas accéder au GPS sans consentement de l'utilisateur
-  if (localStorage.getItem("location_consent_accepted") !== "true") {
-    alert("Vous devez d'abord accepter l'utilisation de la localisation.");
-    return;
-  }
-
-  document.getElementById("route-start").value = "Position Actuelle";
-  document.getElementById("route-search").value = "Génération de boucle...";
-  speak("Calcul d'une boucle d'exploration tactique aléatoire.");
-
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const lat = pos.coords.latitude;
-    const lng = pos.coords.longitude;
-
-    // Générer un point aléatoire à ~10-15km (1 degré lat = ~111km)
-    const radiusInDegrees = (10 + Math.random() * 5) / 111;
-    const randomAngle = Math.random() * Math.PI * 2;
-
-    const destLat = lat + radiusInDegrees * Math.cos(randomAngle);
-    const destLng =
-      lng +
-      (radiusInDegrees * Math.sin(randomAngle)) /
-        Math.cos((lat * Math.PI) / 180);
-
-    const destLatLngStr = `${destLat},${destLng}`;
-
-    setTimeout(() => {
-      const searchEl = document.getElementById("route-search");
-      if (searchEl) searchEl.value = "Zone d'Exploration D-7";
-      if (typeof calculateRouteSansAutoroute === "function") {
-        calculateRouteSansAutoroute({ lat, lng }, { lat: destLat, lng: destLng });
-      }
-    }, 1500);
-  });
-};
 
 // ============================================================
 // --- 6. VIGILANCE ROUGE MÉTÉO-FRANCE ---
@@ -792,7 +523,5 @@ registerAction('calculateDistanceAndBadges', calculateDistanceAndBadges);
 registerAction('saveSessionAndCheckBadges', saveSessionAndCheckBadges);
 registerAction('checkUserBadges', checkUserBadges);
 registerAction('updateOnlineStatus', updateOnlineStatus);
-registerAction('startGuardianPrompt', startGuardianPrompt);
 registerAction('checkFerryProximity', checkFerryProximity);
 registerAction('getSOSActions', getSOSActions);
-registerAction('generateRideCard', generateRideCard);

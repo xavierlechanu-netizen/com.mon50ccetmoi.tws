@@ -65,21 +65,6 @@ window.gpsLastUpdate = Date.now();
 window.isDeadReckoning = false;
 window.deadReckoningInterval = null;
 
-window.updateWatchdogTelemetry = function (speed, heading) {
-  window.lastKnownSpeedKmh = speed;
-  window.lastKnownHeading = heading;
-  window.gpsLastUpdate = Date.now();
-
-  // Si on a récupéré le signal
-  if (window.isDeadReckoning) {
-    window.isDeadReckoning = false;
-    clearInterval(window.deadReckoningInterval);
-    const tunnelAlert = document.getElementById("tunnel-warning");
-    if (tunnelAlert) tunnelAlert.classList.add("hidden");
-    if (typeof speak === "function") speak("Signal GPS récupéré.");
-  }
-};
-
 window.checkGPSSignal = function () {
   const timeSinceLastGPS = Date.now() - window.gpsLastUpdate;
 

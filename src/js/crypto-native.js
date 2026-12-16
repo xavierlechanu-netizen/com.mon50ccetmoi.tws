@@ -97,43 +97,6 @@ window.cryptoSecureSetItem = async function(key, value) {
  * Récupère et déchiffre une valeur AES-GCM du localStorage.
  * IMPORTANT : Utiliser uniquement pour lire des données écrites par cryptoSecureSetItem.
  */
-window.cryptoSecureGetItem = async function(key) {
-  const item = localStorage.getItem(key);
-  if (!item) return null;
-
-  // Rétrocompatibilité : si l'item commence par '{', il n'est pas chiffré
-  if (item.startsWith('{')) {
-    return item;
-  }
-
-  try {
-    const binaryString = atob(item);
-    const combined = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      combined[i] = binaryString.charCodeAt(i);
-    }
-
-    const iv = combined.slice(0, 12);
-    const encryptedData = combined.slice(12);
-    const cryptoKey = await getDerivedKey();
-
-    const decryptedContent = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: iv },
-      cryptoKey,
-      encryptedData
-    );
-
-    const decoder = new TextDecoder();
-    return decoder.decode(decryptedContent);
-  } catch (error) {
-    console.warn("Erreur de déchiffrement, tentative fallback base64", error);
-    try {
-      return atob(item);
-    } catch (fallbackError) {
-      return null;
-    }
-  }
-};
 
 // IMPORTANT : NE PAS écraser window.secureSetItem / window.secureGetItem ici.
 // Ces fonctions sont définies dans config.js (couche hybride IndexedDB + RAM Cache)

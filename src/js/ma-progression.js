@@ -185,13 +185,6 @@ obj.innerHTML = Math.floor(progress * (end - start + start));
   window.requestAnimationFrame(step);
 }
 
-// Bilan IA pour les parents en pause (24/11/2026) : l'IA de Google est coupée et Mistral, sur le serveur,
-// écrit trop lentement (≈ 4 mots par seconde) et ne rend pas un format fiable.
-async function genererBilanEntraineur() {
-  const content = document.getElementById('bilan-content');
-  if (content) content.textContent = "Bientôt disponible : le bilan hebdomadaire pour les parents revient dès qu'il sera prêt.";
-}
-
 // --- Fonctions utilitaires ---
 function computeSecurityScore(data) {
   let score = 40; // Base
@@ -246,7 +239,6 @@ document.addEventListener('DOMContentLoaded', () => {
 registerAction('loadUserProgression', loadUserProgression);
 registerAction('renderProgression', renderProgression);
 registerAction('animateCounter', animateCounter);
-registerAction('genererBilanEntraineur', genererBilanEntraineur);
 registerAction('computeSecurityScore', computeSecurityScore);
 registerAction('scoreColor', scoreColor);
 registerAction('scoreBadge', scoreBadge);

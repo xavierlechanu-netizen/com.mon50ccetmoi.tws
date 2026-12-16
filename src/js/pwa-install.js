@@ -1,23 +1,4 @@
-// PWA Installation Logic
-let deferredPrompt;
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  const btnInstall = document.getElementById("btn-install-pwa");
-  if (btnInstall) btnInstall.classList.remove("hidden");
-});
 
-window.installPWA = async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
-
-  if (outcome === "accepted") {
-    const btnInstall = document.getElementById("btn-install-pwa");
-    if (btnInstall) btnInstall.classList.add("hidden");
-  }
-  deferredPrompt = null;
-};
 
 // Gestion de la touche "Retour" sur Android (PWA)
 window.addEventListener("popstate", (e) => {

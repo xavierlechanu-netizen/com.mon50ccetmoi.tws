@@ -88,7 +88,6 @@ if (typeof window !== 'undefined') {
   window.CONFIG = CONFIG;
 }
 
-
 // --- HYBRID INDEXEDDB / LOCALSTORAGE LAYER (Phase 5) ---
 // Initialize localforage for scalable, non-blocking asynchronous storage
 localforage.config({
@@ -116,25 +115,6 @@ try {
 localforage.iterate((value, key) => {
   memoryCache.set(key, typeof value === 'string' ? value : JSON.stringify(value));
 }).catch(err => console.warn('[Storage] Hydratation IndexedDB:', err));
-
-// Fonctions modernes asynchrones
-export async function setItemAsync(key, value) {
-  const strVal = typeof value === 'string' ? value : JSON.stringify(value);
-  memoryCache.set(key, strVal);
-  try { localStorage.setItem(key, strVal); } catch (e) {}
-  return localforage.setItem(key, strVal);
-}
-
-export async function getItemAsync(key) {
-  if (memoryCache.has(key)) return memoryCache.get(key);
-  const idbVal = await localforage.getItem(key);
-  if (idbVal !== null && idbVal !== undefined) {
-    const str = typeof idbVal === 'string' ? idbVal : JSON.stringify(idbVal);
-    memoryCache.set(key, str);
-    return str;
-  }
-  return localStorage.getItem(key);
-}
 
 // Wrappers synchrones haute performance compatibles avec tout le code existant
 window.secureSetItem = function (key, value) {

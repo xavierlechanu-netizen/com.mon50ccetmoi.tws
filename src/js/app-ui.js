@@ -44,26 +44,6 @@ setTimeout(() => {
 
 document.addEventListener("DOMContentLoaded", () => {});
 
-window.shareApp = async function () {
-  const shareData = {
-    version: "20.0",
-    id: "com.mon50ccetmoi.twa",
-    lang: "fr-FR",
-    title: "mon50ccetmoi",
-    text: "Rejoins la communauté des scooters 50cc ! Navigation GPS, radars et sécurité.",
-    url: window.location.origin,
-  };
-  try {
-    if (navigator.share) {
-      await navigator.share(shareData);
-    } else {
-      alert(
-        "Lien copié ! Partage-le avec tes potes : " + window.location.origin,
-      );
-    }
-  } catch (err) {}
-};
-
 // --- DÉTECTEUR DE CHUTE ---
 let measuringImpact = false; // essai de choc en cours : aucune alerte, donc aucun SMS
 let shockAt = 0;

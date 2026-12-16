@@ -11,10 +11,3 @@ window.toggleMenu = function () {
     console.error("Menu Crash:", e);
   }
 };
-
-window.closeMenu = function () {
-  const sidebar = document.getElementById("sidebar");
-  const overlay = document.getElementById("overlay");
-  if (sidebar) sidebar.classList.remove("active");
-  if (overlay) overlay.classList.remove("active");
-};
