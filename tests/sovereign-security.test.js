@@ -155,13 +155,13 @@ describe("Phase 1 — sécurité du serveur souverain", () => {
     test("E4 : un inconnu qui insiste depuis une adresse ne bloque pas le vrai pilote", async () => {
         const app = makeApp({ authMaxAttempts: 3 });
         const created = await invokeRequest(app, "POST", "/api/v1/auth/register",
-            { email: "victime@example.com", username: "Victime", password: "motdepasse-solide" }, { ip: "7.7.7.0" });
+            { email: "victime@example.com", username: "Victime", password: "Motdepasse-solide!" }, { ip: "7.7.7.0" });
         expect(created.status).toBe(201);
         const login = (password, ip) => invokeRequest(app, "POST", "/api/v1/auth/login",
             { email: "victime@example.com", password }, { ip });
         for (let i = 0; i < 3; i++) expect((await login("mauvais", "6.6.6.6")).status).toBe(401);
         for (let i = 0; i < 20; i++) expect((await login("mauvais", "6.6.6.6")).status).toBe(429);
-        expect((await login("motdepasse-solide", "7.7.7.7")).status).toBe(200);
+        expect((await login("Motdepasse-solide!", "7.7.7.7")).status).toBe(200);
     });
 
     test("E4 : une adresse IP bloquée ne compte plus contre les emails des autres", async () => {
@@ -208,20 +208,20 @@ describe("Phase 1 — sécurité du serveur souverain", () => {
     test("inscription : email mal formé, pseudo avec balise ou mot de passe démesuré → refusés", async () => {
         const app = makeApp();
         const register = (body, ip) => invokeRequest(app, "POST", "/api/v1/auth/register",
-            { email: "pilote@example.com", username: "Pilote", password: "motdepasse-solide", ...body }, { ip });
+            { email: "pilote@example.com", username: "Pilote", password: "Motdepasse-solide!", ...body }, { ip });
         expect((await register({ email: "pas-un-email" }, "5.5.5.1")).status).toBe(400);
         expect((await register({ username: "<img src=x>" }, "5.5.5.2")).status).toBe(400);
         expect((await register({ username: "Bob\" data-action=\"x()" }, "5.5.5.3")).status).toBe(400);
         // Avant : plus de 256 caractères → plantage du hachage, erreur 500
         expect((await register({ password: "a".repeat(257) }, "5.5.5.4")).status).toBe(400);
         // Long mot de passe (phrase de passe) et pseudo avec espace : acceptés
-        expect((await register({ password: "une phrase de passe ".repeat(12), username: "Poste 1" }, "5.5.5.5")).status).toBe(201);
+        expect((await register({ password: "Une phrase de passe, ".repeat(12), username: "Poste 1" }, "5.5.5.5")).status).toBe(201);
     });
 
     test("connexion : un email inconnu prend autant de temps qu'un mauvais mot de passe (pas d'énumération)", async () => {
         const app = makeApp();
         const created = await invokeRequest(app, "POST", "/api/v1/auth/register",
-            { email: "connu@example.com", username: "Connu", password: "motdepasse-solide" }, { ip: "6.6.6.0" });
+            { email: "connu@example.com", username: "Connu", password: "Motdepasse-solide!" }, { ip: "6.6.6.0" });
         expect(created.status).toBe(201);
 
         const timeLogin = async (email, ip) => {

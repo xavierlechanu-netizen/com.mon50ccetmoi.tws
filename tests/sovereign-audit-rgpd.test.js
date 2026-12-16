@@ -51,7 +51,7 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
   afterEach(() => fs.rmSync(wormDir, { recursive: true, force: true }));
 
   async function register(email = "pilote@example.com", username = "PiloteRGPD") {
-    const r = await invoke(app, "POST", "/api/v1/auth/register", { email, username, password: "MotDePasse2026!" });
+    const r = await invoke(app, "POST", "/api/v1/auth/register", { email, username, password: "MotDePasse2026!?" });
     expect(r.status).toBe(201);
     return r.body;
   }
@@ -88,18 +88,18 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
 
     expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", { username: "Nouveau" }, t)).status).toBe(403);
     expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", { username: "Nouveau", currentPassword: "faux" }, t)).status).toBe(403);
-    expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", { username: "<b>x</b>", currentPassword: "MotDePasse2026!" }, t)).status).toBe(400);
-    expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", { username: "AutrePilote", currentPassword: "MotDePasse2026!" }, t)).status).toBe(409);
+    expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", { username: "<b>x</b>", currentPassword: "MotDePasse2026!?" }, t)).status).toBe(400);
+    expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", { username: "AutrePilote", currentPassword: "MotDePasse2026!?" }, t)).status).toBe(409);
     expect((await invoke(app, "PATCH", "/api/v1/rgpd/account", {}, t)).status).toBe(400);
 
     const ok = await invoke(app, "PATCH", "/api/v1/rgpd/account",
-      { username: "Nouveau", email: " Nouveau@Example.com ", currentPassword: "MotDePasse2026!" }, t);
+      { username: "Nouveau", email: " Nouveau@Example.com ", currentPassword: "MotDePasse2026!?" }, t);
     expect(ok.status).toBe(200);
     expect(ok.body).toMatchObject({ username: "Nouveau", email: "nouveau@example.com" });
 
     // L'ancien email ne connecte plus, le nouveau oui
-    expect((await invoke(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!" })).status).toBe(401);
-    expect((await invoke(app, "POST", "/api/v1/auth/login", { email: "nouveau@example.com", password: "MotDePasse2026!" })).status).toBe(200);
+    expect((await invoke(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!?" })).status).toBe(401);
+    expect((await invoke(app, "POST", "/api/v1/auth/login", { email: "nouveau@example.com", password: "MotDePasse2026!?" })).status).toBe(200);
   });
 
   test("opposition : on peut sortir du classement des pilotes (et y revenir)", async () => {
@@ -137,7 +137,7 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
       const del = (body) => invoke(app, "DELETE", "/api/v1/rgpd/account", body, bearer(me.token));
       expect((await del(null)).status).toBe(403);
       expect((await del({ currentPassword: "faux" })).status).toBe(403);
-      expect((await del({ currentPassword: "MotDePasse2026!" })).status).toBe(200);
+      expect((await del({ currentPassword: "MotDePasse2026!?" })).status).toBe(200);
     } finally {
       clock.mockRestore();
     }
@@ -162,8 +162,8 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
   test("journal : minimal (ni email, ni pseudo, ni numéro, ni position, ni IP) et réservé aux administrateurs", async () => {
     const me = await register("secret.pilote@example.com", "PseudoTresReconnaissable");
     await invoke(app, "POST", "/api/v1/auth/login", { email: "secret.pilote@example.com", password: "mauvais-mot-de-passe" });
-    await invoke(app, "POST", "/api/v1/auth/login", { email: "inconnu@example.com", password: "MotDePasse2026!" });
-    await invoke(app, "POST", "/api/v1/auth/login", { email: "secret.pilote@example.com", password: "MotDePasse2026!" });
+    await invoke(app, "POST", "/api/v1/auth/login", { email: "inconnu@example.com", password: "MotDePasse2026!?" });
+    await invoke(app, "POST", "/api/v1/auth/login", { email: "secret.pilote@example.com", password: "MotDePasse2026!?" });
 
     expect((await invoke(app, "GET", "/api/v1/admin/audit", null, bearer(me.token))).status).toBe(403);
     expect((await invoke(app, "GET", "/api/v1/admin/audit")).status).toBe(403);

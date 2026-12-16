@@ -28,7 +28,7 @@ const { SovereignClient } = loadModule("sovereign-core/client/sovereign-sdk.js",
 const S = loadModule("src/js/sovereign-session.js", ["createSovereignSession", "SESSION_KEY", "SOS_TOKEN_KEY"]);
 const E = loadModule("src/js/effacement-compte.js", ["createEffacementCompte", "EFFACEMENT_TEXTES", "EFFACEMENT_CONTACT"]);
 
-const MDP = "MotDePasse-2026";
+const MDP = "MotDePasse-2026!";
 const UID_IMPORTE = "00000000-0000-4000-8000-0000000000e1";
 const UID_DEUX_TEL = "00000000-0000-4000-8000-0000000000e2";
 const UID_PANNE = "00000000-0000-4000-8000-0000000000e3";

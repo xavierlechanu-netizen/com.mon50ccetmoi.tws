@@ -41,7 +41,7 @@ function call(app, method, url, body) {
 
 const inscrire = (app, username, ref) =>
   call(app, "POST", "/api/v1/auth/register", {
-    email: `${username.toLowerCase()}@mon50cc.internal`, username, password: "motdepasse-solide", ...(ref ? { ref } : {}),
+    email: `${username.toLowerCase()}@mon50cc.internal`, username, password: "Motdepasse-solide!", ...(ref ? { ref } : {}),
   });
 
 const solde = async (store, uid) => (await store.findUserById(uid)).braveCoins;

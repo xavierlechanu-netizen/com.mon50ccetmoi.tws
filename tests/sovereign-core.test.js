@@ -110,7 +110,7 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         const reg = await invokeRequest(app, "POST", "/api/v1/auth/register", {
             email: "pilote@mon50ccetmoi.com",
             username: "PiloteSouverain",
-            password: "SovereignPassword2026!"
+            password: "SovereignPassword2026!?"
         });
         expect(reg.status).toBe(201);
         expect(reg.body.token).toBeDefined();
@@ -118,7 +118,7 @@ describe("Architecture Souveraine Autonome (sovereign-core — Zéro Google / Z�
         // Connexion
         const login = await invokeRequest(app, "POST", "/api/v1/auth/login", {
             email: "pilote@mon50ccetmoi.com",
-            password: "SovereignPassword2026!"
+            password: "SovereignPassword2026!?"
         });
         expect(login.status).toBe(200);
         const jwt = login.body.token;

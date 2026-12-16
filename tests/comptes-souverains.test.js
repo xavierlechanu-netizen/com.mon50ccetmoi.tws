@@ -28,11 +28,11 @@ function loadModule(file, names) {
 
 const { SovereignClient } = loadModule("sovereign-core/client/sovereign-sdk.js", ["SovereignClient"]);
 const S = loadModule("src/js/sovereign-session.js", ["createSovereignSession", "SESSION_KEY", "SOS_TOKEN_KEY"]);
-const C = loadModule("src/js/comptes-core.js", ["createComptes", "comptesErrorMessage", "SOVEREIGN_PASSWORD_MIN"]);
+const C = loadModule("src/js/comptes-core.js", ["createComptes", "comptesErrorMessage"]);
 const B = loadModule("src/js/backend-mode.js",
   ["backendModeFor", "readBackendTrial", "normalizeBackendMode", "BACKEND_TRIAL_KEY", "BACKEND_DOMAINS"]);
 
-const MDP = "MotDePasse-2026";
+const MDP = "MotDePasse-2026!";
 
 function memoryStorage(initial = {}) {
   const m = new Map(Object.entries(initial));
@@ -404,10 +404,11 @@ describe("Comptes sur SOVEREIGN : le serveur souverain juge, Firebase sert de po
     expect(firebaseAuth.calls.filter(([k]) => k === "create")).toEqual([]);
   });
 
-  test("inscription : mot de passe de moins de 8 caractères refusé avant tout envoi", async () => {
+  test("inscription : mot de passe trop faible refusé par le serveur", async () => {
     const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN" });
     const err = await comptes.creerCompte({ email: "court@mon50cc.internal", username: "court", password: "abc123" }).catch((e) => e);
-    expect(err.code).toBe("comptes/mot-de-passe-court");
+    expect(err.status).toBe(400);
+    expect(C.comptesErrorMessage(err)).toMatch(/1 majuscule/);
     expect(firebaseAuth.calls).toEqual([]);
   });
 

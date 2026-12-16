@@ -20,8 +20,6 @@
  */
 
 export const COMPTES_MODES = ["FIREBASE", "SOVEREIGN"];
-// Mot de passe : 8 caractères au moins sur le serveur souverain (Firebase en acceptait 6)
-export const SOVEREIGN_PASSWORD_MIN = 8;
 const BRIDGE_TIMEOUT_MS = 8000;
 
 const sameEmail = (a, b) => Boolean(a && b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
@@ -39,7 +37,6 @@ function comptesError(code, message) {
 export function comptesErrorMessage(error) {
   const code = error && error.code;
   const status = error && error.status;
-  if (code === "comptes/mot-de-passe-court") return error.message;
   if (code === "comptes/connexion-google-indisponible") return error.message;
   if (status === 401 || code === "auth/invalid-credential" || code === "auth/wrong-password" ||
       code === "auth/user-not-found" || code === "auth/invalid-login-credentials") {
@@ -163,10 +160,6 @@ export function createComptes({ mode, firebaseAuth, sovereign, pontFirebase = tr
       if (!souverain) {
         const cred = await firebaseAuth.createUserWithEmailAndPassword(email, password);
         return { firebaseUser: (cred && cred.user) || null, compte: null };
-      }
-      if (String(password || "").length < SOVEREIGN_PASSWORD_MIN) {
-        throw comptesError("comptes/mot-de-passe-court",
-          `Mot de passe trop court : ${SOVEREIGN_PASSWORD_MIN} caractères au moins.`);
       }
       const compte = await sovereign.register(email, username, password, ref);
       const bridged = await bridgeCreate(email, password);

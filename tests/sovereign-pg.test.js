@@ -86,7 +86,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("inscription, connexion et doublons (email ou pseudo déjà pris → 409)", async () => {
-    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "Pilote@Example.com", username: "PilotePG", password: "MotDePasse2026!" });
+    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "Pilote@Example.com", username: "PilotePG", password: "MotDePasse2026!?" });
     expect(reg.status).toBe(201);
     expect(reg.body.uid).toMatch(/^[0-9a-f-]{36}$/);
 
@@ -94,17 +94,17 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(rows[0].email).toBe("pilote@example.com");
     expect(rows[0].password_hash.startsWith("scrypt$")).toBe(true); // jamais le mot de passe en clair
 
-    const login = await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!" });
+    const login = await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!?" });
     expect(login.status).toBe(200);
     const bad = await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "faux" });
     expect(bad.status).toBe(401);
 
-    expect((await call(app, "POST", "/api/v1/auth/register", { email: "pilote@example.com", username: "Autre", password: "MotDePasse2026!" })).status).toBe(409);
-    expect((await call(app, "POST", "/api/v1/auth/register", { email: "autre@example.com", username: "PilotePG", password: "MotDePasse2026!" })).status).toBe(409);
+    expect((await call(app, "POST", "/api/v1/auth/register", { email: "pilote@example.com", username: "Autre", password: "MotDePasse2026!?" })).status).toBe(409);
+    expect((await call(app, "POST", "/api/v1/auth/register", { email: "autre@example.com", username: "PilotePG", password: "MotDePasse2026!?" })).status).toBe(409);
   });
 
   test("session de 30 jours (comptes de l'appli) : renouvelée, puis refusée au compte banni", async () => {
-    const login = await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!" });
+    const login = await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!?" });
     expect(login.body.createdAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     const refresh = () => call(app, "POST", "/api/v1/auth/refresh", null, { Authorization: `Bearer ${login.body.refreshToken}` });
     const ok = await refresh();
@@ -114,7 +114,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     await pool.query("UPDATE users SET is_banned = TRUE WHERE uid = $1", [login.body.uid]);
     try {
       expect((await refresh()).status).toBe(401);
-      expect((await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!" })).status).toBe(403);
+      expect((await call(app, "POST", "/api/v1/auth/login", { email: "pilote@example.com", password: "MotDePasse2026!?" })).status).toBe(403);
     } finally {
       await pool.query("UPDATE users SET is_banned = FALSE WHERE uid = $1", [login.body.uid]);
     }
@@ -347,7 +347,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("boîtier + télémétrie signée : enregistrée en base, puis immuable", async () => {
-    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "rider@example.com", username: "RiderPG", password: "MotDePasse2026!" });
+    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "rider@example.com", username: "RiderPG", password: "MotDePasse2026!?" });
     const userJwt = reg.body.token;
     const adminJwt = signSovereignJwt({ uid: crypto.randomUUID(), role: "admin", username: "Admin" });
 
@@ -394,7 +394,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("dangers : signalement, recherche autour d'un point (triée par distance), données invalides refusées", async () => {
-    const a = await call(app, "POST", "/api/v1/auth/register", { email: "danger@example.com", username: "DangerPG", password: "MotDePasse2026!" });
+    const a = await call(app, "POST", "/api/v1/auth/register", { email: "danger@example.com", username: "DangerPG", password: "MotDePasse2026!?" });
     const auth = { Authorization: `Bearer ${a.body.token}` };
     // Plus de 7 jours : seul un compte installé peut dire qu'un danger a disparu
     await pool.query("UPDATE users SET created_at = NOW() - INTERVAL '8 days' WHERE uid = $1", [a.body.uid]);
@@ -447,8 +447,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("points : preuve exigée, gain unique par danger, plafonds, solde, classement, grand livre immuable", async () => {
-    const a = await call(app, "POST", "/api/v1/auth/register", { email: "points@example.com", username: "PointsPG", password: "MotDePasse2026!" });
-    const b = await call(app, "POST", "/api/v1/auth/register", { email: "triche@example.com", username: "TrichePG", password: "MotDePasse2026!" });
+    const a = await call(app, "POST", "/api/v1/auth/register", { email: "points@example.com", username: "PointsPG", password: "MotDePasse2026!?" });
+    const b = await call(app, "POST", "/api/v1/auth/register", { email: "triche@example.com", username: "TrichePG", password: "MotDePasse2026!?" });
     const authA = { Authorization: `Bearer ${a.body.token}` };
     const authB = { Authorization: `Bearer ${b.body.token}` };
     const tx = (auth, data) => call(app, "POST", "/api/v1/points/transact", data, auth);
@@ -478,7 +478,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("RGPD : le compte est anonymisé, les preuves restent, l'ancien jeton ne sert plus", async () => {
-    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "efface@example.com", username: "EffacePG", password: "MotDePasse2026!" });
+    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "efface@example.com", username: "EffacePG", password: "MotDePasse2026!?" });
     const uid = reg.body.uid;
     const jwt = reg.body.token;
     await pool.query(
@@ -497,16 +497,16 @@ describe("Serveur souverain sur PostgreSQL", () => {
     const kept = await pool.query("SELECT count(*)::int AS n FROM telemetry_sessions WHERE user_uid = $1", [uid]);
     expect(kept.rows[0].n).toBe(1); // preuve conservée, rattachée à un identifiant devenu anonyme
 
-    expect((await call(app, "POST", "/api/v1/auth/login", { email: "efface@example.com", password: "MotDePasse2026!" })).status).toBe(401);
+    expect((await call(app, "POST", "/api/v1/auth/login", { email: "efface@example.com", password: "MotDePasse2026!?" })).status).toBe(401);
     const up = await call(app, "POST", "/api/v1/telemetry/upload", { hardwareId: "BB50V1-P05", payloads: [{ timestamp: 1 }] }, { Authorization: `Bearer ${jwt}` });
     expect(up.status).toBe(401);
 
     // L'email libéré peut servir à un nouveau compte
-    expect((await call(app, "POST", "/api/v1/auth/register", { email: "efface@example.com", username: "Nouveau", password: "MotDePasse2026!" })).status).toBe(201);
+    expect((await call(app, "POST", "/api/v1/auth/register", { email: "efface@example.com", username: "Nouveau", password: "MotDePasse2026!?" })).status).toBe(201);
   });
 
   test("RGPD : export, rectification et opposition au classement sur PostgreSQL", async () => {
-    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "export@example.com", username: "ExportPG", password: "MotDePasse2026!" });
+    const reg = await call(app, "POST", "/api/v1/auth/register", { email: "export@example.com", username: "ExportPG", password: "MotDePasse2026!?" });
     const auth = { Authorization: `Bearer ${reg.body.token}` };
     await call(app, "POST", "/api/v1/hazards", { type: "pothole", lat: 45.04, lng: 3.88, description: "trou" }, auth);
     await call(app, "POST", "/api/v1/points/transact", { action: "AWARD", reason: "RIDE_COMPLETED" }, auth);
@@ -523,8 +523,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect((await call(app, "PATCH", "/api/v1/rgpd/account", { leaderboardVisible: false }, auth)).status).toBe(200);
     expect(await top()).not.toContain("ExportPG");
 
-    expect((await call(app, "PATCH", "/api/v1/rgpd/account", { username: "PilotePG", currentPassword: "MotDePasse2026!" }, auth)).status).toBe(409);
-    const ren = await call(app, "PATCH", "/api/v1/rgpd/account", { username: "ExportPG2", currentPassword: "MotDePasse2026!" }, auth);
+    expect((await call(app, "PATCH", "/api/v1/rgpd/account", { username: "PilotePG", currentPassword: "MotDePasse2026!?" }, auth)).status).toBe(409);
+    const ren = await call(app, "PATCH", "/api/v1/rgpd/account", { username: "ExportPG2", currentPassword: "MotDePasse2026!?" }, auth);
     expect(ren.body).toMatchObject({ username: "ExportPG2", leaderboardVisible: false });
   });
 
@@ -568,7 +568,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(check.rows[0].d).toContain("PURCHASE");
     const payApp = createSovereignApp({ store, wormDir, revolut: createRevolutClient({ secretKey: "sk_test", fetchImpl }),
       paymentsOpenProducts: ["GARAGE_FEE", "POINTS_100"], revolutWebhookSecret: "wsk_pg" });
-    const reg = await call(payApp, "POST", "/api/v1/auth/register", { email: "acheteur@example.com", username: "AcheteurPG", password: "MotDePasse2026!" });
+    const reg = await call(payApp, "POST", "/api/v1/auth/register", { email: "acheteur@example.com", username: "AcheteurPG", password: "MotDePasse2026!?" });
     const auth = { Authorization: `Bearer ${reg.body.token}` };
 
     // Pack de points : payé chez Revolut, livré par le suivi (sans webhook)

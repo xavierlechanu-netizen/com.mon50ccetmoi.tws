@@ -443,9 +443,9 @@ function createSovereignApp(options = {}) {
                 rejectTooManyAttempts(res);
                 return;
             }
-            if (!email || !username || !password || String(password).length < 8) {
+            if (!email || !username || !password) {
                 res.statusCode = 400;
-                res.end(JSON.stringify({ error: "Email, pseudonyme et mot de passe (>= 8 car.) requis." }));
+                res.end(JSON.stringify({ error: "Email, pseudonyme et mot de passe requis." }));
                 return;
             }
             const cleanEmail = String(email).trim().toLowerCase();
@@ -456,9 +456,11 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Email (255 car. max) ou pseudonyme (2 à 64 car., sans < > \" ' & `) invalide." }));
                 return;
             }
-            if (String(password).length > PASSWORD_MAX_LENGTH) {
+            // Même règle qu'au changement de mot de passe (password-reset.js) ; la connexion ne l'applique pas
+            const weakPassword = newPasswordError(password);
+            if (weakPassword) {
                 res.statusCode = 400;
-                res.end(JSON.stringify({ error: `Mot de passe trop long (${PASSWORD_MAX_LENGTH} caractères au plus).` }));
+                res.end(JSON.stringify({ error: weakPassword }));
                 return;
             }
 

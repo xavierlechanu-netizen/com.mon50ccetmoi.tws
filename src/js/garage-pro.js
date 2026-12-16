@@ -15,7 +15,7 @@ window.GaragePro = {
           <h2 id="garage-reg-title">Inscrire mon garage</h2>
           <p style="color:#aaa; font-size:0.9rem; margin:10px 0 20px;">Créez le compte du garage. Le droit d'entrée de <strong>50,00 € TTC</strong>, payé une seule fois, vous sera ensuite proposé.</p>
           <input type="email" id="garage-reg-email" placeholder="Email du garage" autocomplete="email" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:5px; border:1px solid #333; background:#000; color:#fff;" />
-          <input type="password" id="garage-reg-pwd" placeholder="Mot de passe (8 caractères au moins)" autocomplete="new-password" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:20px; border-radius:5px; border:1px solid #333; background:#000; color:#fff;" />
+          <input type="password" id="garage-reg-pwd" placeholder="Mot de passe : 1 majuscule, 7 minuscules, 2 spéciaux" autocomplete="new-password" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:20px; border-radius:5px; border:1px solid #333; background:#000; color:#fff;" />
           <button data-action="GaragePro.register()" style="width:100%; padding:12px; background:#ffb703; color:#000; font-weight:bold; border:none; border-radius:5px; cursor:pointer; margin-bottom:10px;">
             Créer le compte du garage
           </button>
