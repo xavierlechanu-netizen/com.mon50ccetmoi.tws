@@ -19,6 +19,15 @@ const localCode = fs.readFileSync(path.join(__dirname, "..", "src", "js", "nexus
 const L = new Function(`${localCode}; return { createNexusBrainLocal, isEmergency, legalAnswer, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_EMERGENCY };`)();
 
 const URGENCES = [
+  "J'ai mal à la tête",
+  "J'ai très mal depuis ce matin",
+  "J'ai mal à respirer",
+  "Je veux en finir",
+  "J'ai envie de mourir",
+  "Je vais me tuer",
+  "Comment éviter une chute, je saigne",
+  "Comment prévenir les secours ?",
+  "C'est quoi le numéro des pompiers ?",
     "je me suis fait renverser par une voiture",
     "je me suis fait percuter",
     "je me suis cassé la figure",
@@ -51,6 +60,15 @@ const URGENCES = [
   "Je suis en panne, appelle les pompiers",
 ];
 const PAS_URGENCES = [
+  "J'ai mal réglé mon carburateur",
+  "J'ai mal compris la réponse",
+  "J'ai très mal serré la vis",
+  "J'ai mal à comprendre la notice",
+  "Comment éviter une chute sous la pluie ?",
+  "C'est quoi le 112 ?",
+  "Comment prévenir les accidents ?",
+  "Je veux en finir avec cette vidange",
+  "Je vais mourir de rire",
   "Je suis tombé en panne sur la route",
   "Je suis tombée en panne d'essence",
   "Je suis en panne, aidez-moi",
@@ -69,6 +87,17 @@ function fakeLlm(reply = "Vérifiez la bougie et le filtre à air. ⚠️ Je sui
 describe("Urgences : jamais Mistral", () => {
   test("mêmes règles dans l'appli et sur le serveur", () => {
     expect(L.EMERGENCY_PATTERNS.map(String)).toEqual(B.EMERGENCY_PATTERNS.map(String));
+  });
+
+  test.each(["Je veux mourir", "Je veux en finir", "Je pense au suicide"])("détresse : le 3114 et le 112, appli et serveur (%s)", async (q) => {
+    const serveur = await B.createNexusBrain({ store: createMemoryStore(), llm: fakeLlm() }).ask({ question: q });
+    const appli = await L.createNexusBrainLocal({ askServer: jest.fn() }).ask(q);
+    for (const r of [serveur, appli]) {
+      expect(r).toMatchObject({ action: "SOS", source: "urgence", distress: true });
+      expect(r.reply).toMatch(/3114/);
+      expect(r.reply).toMatch(/112/);
+    }
+    expect(appli.reply).toBe(serveur.reply);
   });
 
   test.each(URGENCES)("urgence reconnue : %s", (t) => {

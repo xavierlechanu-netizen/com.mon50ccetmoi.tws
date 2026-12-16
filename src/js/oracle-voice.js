@@ -257,6 +257,11 @@ class OracleVoice {
                     // Compte à rebours annulable, comme le bouton SOS
                     if (typeof window.triggerFallAlert === "function") window.triggerFallAlert(true);
                     else alert("⚠️ URGENCE : Appeler le 112");
+                    // Dit après l'annonce du compte à rebours, sinon celle-ci coupe la réponse
+                    if (aiResponse.distress && typeof window.showDistressHelp === "function") {
+                        window.showDistressHelp();
+                        speak(aiResponse.reply);
+                    }
                     break;
                 case "WEATHER":
                     if (typeof window.updateWeatherUI === "function") window.updateWeatherUI(true);

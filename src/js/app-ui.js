@@ -243,7 +243,11 @@ div.innerHTML = `
 window.cancelFallAlert = function () {
   clearInterval(window.fallAlertInterval);
   const el = document.getElementById("fall-screen");
-  if (el) el.remove();
+  if (el && el.dataset.detresse && el.querySelector("#sos-countdown")) {
+    // Détresse : annuler l'alerte ne doit pas faire disparaître le 3114 ; FERMER retire l'écran
+    el.dataset.fini = "1"; // une vraie alerte suivante remplace cet écran
+    renderSosScreen(el, { title: "ALERTE ANNULÉE", color: "#fff", text: "Vos proches ne sont pas prévenus.", buttons: [sosButton("📞 APPELER LE 112", "tel:112", "#ff0000")] });
+  } else if (el) el.remove();
   if (typeof speak === "function") speak("Alerte annulée.");
 };
 
@@ -258,6 +262,15 @@ function sosButton(label, href, background, color = "#fff") {
   return a;
 }
 
+const distressButton = () => sosButton("📞 3114 — PRÉVENTION DU SUICIDE", "tel:3114", "#fff", "#000");
+
+window.showDistressHelp = function () {
+  const div = document.getElementById("fall-screen");
+  if (!div || div.dataset.detresse) return;
+  div.dataset.detresse = "1";
+  div.prepend(distressButton());
+};
+
 function renderSosScreen(div, { title, color, text, buttons }) {
   div.replaceChildren();
   const h1 = document.createElement("h1");
@@ -270,7 +283,7 @@ function renderSosScreen(div, { title, color, text, buttons }) {
   close.textContent = "FERMER";
   close.setAttribute("data-action", "window.cancelFallAlert()");
   close.style.cssText = "margin-top:20px; padding:12px 28px; background:rgba(255,255,255,0.1); color:#fff; border:1px solid #fff; border-radius:50px; font-weight:bold;";
-  div.append(h1, p, ...buttons, close);
+  div.append(h1, p, ...(div.dataset.detresse ? [distressButton()] : []), ...buttons, close);
 }
 
 window.executeAngeGardienProtocol = async function () {

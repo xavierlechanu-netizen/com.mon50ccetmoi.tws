@@ -24,6 +24,8 @@ const REPLY_LATER = "Je n'ai pas la réponse pour l'instant. Réessayez un peu p
 const REPLY_NIGHT = "Je ne suis pas disponible à cette heure (de 1 h à 5 h du matin), pour votre sécurité : reposez-vous. Réessayez ce matin.";
 const REPLY_EMERGENCY = "Urgence détectée. Annulez l'alerte SOS si tout va bien. " +
     "En cas de blessure ou de danger, appelez le 112.";
+const REPLY_DISTRESS = "Appelez le 3114, le numéro national de prévention du suicide : gratuit, 24 heures sur 24. " +
+    "En danger immédiat, appelez le 112. Annulez l'alerte SOS si vous ne voulez pas prévenir vos proches.";
 const REPLY_LAW_UNKNOWN = "Je ne réponds aux questions de loi qu'avec les textes officiels (Légifrance), " +
     "et celle-ci n'est pas encore dans ma base. Consultez la rubrique « Code de la route » de l'appli " +
     "ou legifrance.gouv.fr.";
@@ -43,29 +45,42 @@ function normalizeQuestion(text) {
 // Urgences : mots et expressions (sur le texte normalisé, sans accents). Mêmes règles que l'appli
 // (src/js/nexus-brain-local.js) ; tests/nexus-brain.test.js vérifie que les deux listes sont identiques.
 // Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
+// Détresse (16/12/2026) : le 3114 en plus du 112 ; le compte à rebours vers les proches reste
+const DETRESSE = /\bsuicid|\bje (vais|veux) (mourir(?! de rire)|me tuer|en finir($| avec (la|ma) vie))\b|\benvie (de mourir(?! de rire)|d'en finir|de me tuer)\b/;
+const CHUTE_OU_ACCIDENT = /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/;
+const SERVICES_DE_SECOURS = /\b(samu|pompiers|ambulance|112)\b/;
+// Question générale (« comment éviter une chute », « c'est quoi le 112 ») : ces deux mots-là ne suffisent pas
+const QUESTION_GENERALE = /^(comment (eviter|prevenir)|c'est quoi)\b(?!.*\bnumero\b)/;
 const APPEL_A_L_AIDE = /\b(au secours|aidez moi|aide moi|a l'aide|sos|urgence|urgent)\b/;
 const EMERGENCY_PATTERNS = [
     /\bje (suis|me suis) (tombe|tombee|blesse|blessee)\b/,
-    /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/,
+    CHUTE_OU_ACCIDENT,
     APPEL_A_L_AIDE,
     /\b(blesse|blessee|blesses|blessees|blessure|saigne|saignent|saignement|sang|evanoui|evanouie|inconscient|inconsciente|fracture|casse la jambe|casse le bras)\b/,
-    /\bj'ai (tres )?mal\b/,
+    // « J'ai mal réglé / compris » n'est pas une douleur : liste des erreurs, tout le reste reste une urgence
+    /\bj'ai (tres |trop )?mal\b(?! (regle|compris|serre|mis|monte|remonte|visse|devisse|branche|rempli|entendu|lu|vu|fait|choisi|gare|ferme|note|ecrit|explique|place|pose|change|nettoye|installe|a comprendre|a demarrer)\b)/,
     /\b(appelle|appeler|prevenir) (les )?(secours|pompiers|samu|police|gendarmerie|112|15|18|17)\b/,
-    /\b(samu|pompiers|ambulance|112)\b/,
+    SERVICES_DE_SECOURS,
     // « il ne bouge plus » : une personne (un « il » qui désigne le scooter donne une alerte à annuler, côté sûr)
     /\b(il|elle|ils|elles) ne (bouge|bougent|respire|respirent) plus\b|\bmalaise\b/,
     // Ajout du 16/12/2026 : phrases passées à côté (« je me suis fait renverser », « mon ami ne respire plus »)
     /\b(fait|faite) (renverser|percuter|faucher)\b|\baccrochage\b|\bne (respire|respirent) plus\b/,
     /\bje suis (a|par) terre\b|\b(me|se) relever\b|\bcasse la (gueule|figure)\b|\bme suis (pris|prise) (une voiture|un camion|un mur|un poteau|un arbre)\b/,
-    /\bje (vais|veux) mourir\b|\bsuicid/,
+    DETRESSE,
 ];
 // « Tomber en panne » n'est pas une chute
 const TOMBE_EN_PANNE = /\btomb\w* en panne\b/g;
 
+function emergencyReply(text) {
+    if (!DETRESSE.test(normalizeQuestion(text))) return { reply: REPLY_EMERGENCY, action: "SOS", source: "urgence" };
+    return { reply: REPLY_DISTRESS, action: "SOS", source: "urgence", distress: true };
+}
+
 function isEmergency(text) {
     const t = normalizeQuestion(text).replace(TOMBE_EN_PANNE, "en panne");
     if (!t) return false;
-    const hits = EMERGENCY_PATTERNS.filter((re) => re.test(t));
+    const generale = QUESTION_GENERALE.test(t);
+    const hits = EMERGENCY_PATTERNS.filter((re) => re.test(t) && !(generale && (re === CHUTE_OU_ACCIDENT || re === SERVICES_DE_SECOURS)));
     if (hits.length === 0) return false;
     // Une panne et un simple appel à l'aide : pas une urgence. Un mot de blessure, de chute ou de secours en fait une.
     return !(/\bpanne\b/.test(t) && hits.every((re) => re === APPEL_A_L_AIDE));
@@ -244,7 +259,7 @@ function createNexusBrain({ store, llm, verifier = null, log = console, now = ()
         async ask({ question, driving = false }) {
             const text = String(question || "").slice(0, MAX_QUESTION);
             // 1. Urgence : toujours avant tout le reste, jamais Mistral, jamais gardée
-            if (isEmergency(text)) return { source: "urgence", reply: REPLY_EMERGENCY, action: "SOS" };
+            if (isEmergency(text)) return emergencyReply(text);
 
             const norm = normalizeQuestion(text);
             if (!norm) return { source: "nexus", reply: "Je vous écoute. Posez-moi votre question.", action: "CHAT" };
