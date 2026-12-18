@@ -95,6 +95,7 @@ services:
       OVH_SMS_SERVICE: ${OVH_SMS_SERVICE:-}
       OVH_SMS_SENDER: ${OVH_SMS_SENDER:-}
       SOS_DAILY_SMS_BUDGET: ${SOS_DAILY_SMS_BUDGET:-300}
+      SOS_ADMIN_PHONE: ${SOS_ADMIN_PHONE:-}
       # Vigilance Météo-France ; vide : la route répond « indisponible » (fallback), le serveur démarre
       METEO_FRANCE_API_KEY: ${METEO_FRANCE_API_KEY:-}
       # Comptes importés de Firebase (jour J) : paramètres de hachage du projet Firebase,

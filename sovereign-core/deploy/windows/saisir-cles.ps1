@@ -36,6 +36,7 @@ $catalogue = [ordered]@{
     OVH_SMS_CONSUMER_KEY        = @('SMS : Consumer Key', 'même clé d''API SMS', $true)
     OVH_SMS_SERVICE             = @('SMS : nom du compte SMS', 'de la forme sms-xx12345-1 (pas secret)', $false)
     OVH_SMS_SENDER              = @('SMS : expéditeur validé', 'seulement une fois validé par OVHcloud, ex. Mon50cc (pas secret)', $false)
+    SOS_ADMIN_PHONE             = @('SOS : votre mobile pour l''alerte du budget SMS', '06… ou +33…, sans espaces (pas secret)', $false)
     METEO_FRANCE_API_KEY        = @('Clé d''API Météo-France (API Key)', 'portail-api.meteofrance.fr › Vigilance › Utiliser › API Key › Générer Token : bouton Copier, pas de double-clic', $true)
     REVOLUT_SECRET_KEY          = @('Revolut : clé secrète de l''API (commence par sk_)', 'Revolut Business › API › Merchant API : la NOUVELLE clé, l''ancienne étant révoquée', $true)
     REVOLUT_WEBHOOK_SECRET      = @('Revolut : secret de signature du webhook', 'Revolut Business › API › Webhooks › adresse https://api.mon50ccetmoi.com/api/v1/webhooks/revolut', $true)

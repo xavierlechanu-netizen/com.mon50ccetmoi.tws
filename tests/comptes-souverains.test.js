@@ -398,7 +398,7 @@ describe("Comptes sur SOVEREIGN : le serveur souverain juge, Firebase sert de po
 
   test("inscription : pseudo déjà pris sur le serveur souverain → 409, rien chez Firebase", async () => {
     const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN" });
-    const err = await comptes.creerCompte({ email: "alice@mon50cc.internal", username: "Alice2", password: MDP }).catch((e) => e);
+    const err = await comptes.creerCompte({ email: "alice@mon50cc.internal", username: "Alice", password: MDP }).catch((e) => e);
     expect(err.status).toBe(409);
     expect(C.comptesErrorMessage(err)).toBe("Ce pseudo est déjà utilisé. Choisissez-en un autre.");
     expect(firebaseAuth.calls.filter(([k]) => k === "create")).toEqual([]);

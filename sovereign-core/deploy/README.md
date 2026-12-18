@@ -221,7 +221,8 @@ dit honnêtement et propose d'appeler le 112.
 
 Protections en place : pilote connecté obligatoire, 1 à 3 mobiles français (06/07) ou belges (+32 4…) seulement,
 au plus 3 alertes par 10 minutes et 10 par 24 h et par pilote, et un budget de SMS par jour pour tout
-le serveur (`SOS_DAILY_SMS_BUDGET`, 300 par défaut). Un SMS n'est annoncé comme envoyé que si OVHcloud l'a accepté.
+le serveur (`SOS_DAILY_SMS_BUDGET`, 300 par défaut). À la moitié du budget, un SMS part vers `SOS_ADMIN_PHONE` s'il est rempli
+(`sudo deploy/set-secret.sh SOS_ADMIN_PHONE`), et une même adresse ne crée pas plus de 20 comptes par jour. Un SMS n'est annoncé comme envoyé que si OVHcloud l'a accepté.
 
 **Ces clés restent sur le VPS, jamais dans l'appli** : elles permettent d'envoyer des SMS à nos
 frais. L'appli ne fait que prévenir le serveur, qui envoie les SMS.

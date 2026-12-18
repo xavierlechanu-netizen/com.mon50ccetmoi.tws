@@ -299,6 +299,35 @@ describe("Route POST /api/v1/sos", () => {
             expect(sms.calls).toHaveLength(3);
         });
 
+        // Surveillance du budget SMS (18/12/2026)
+        test("à la moitié du budget, un seul SMS d'alerte par 24 h au numéro d'administration", async () => {
+            const sms = fakeSms();
+            const app = createSovereignApp({
+                users: ["a", "b", "c"].map((uid) => ({ uid, createdAt: "2026-01-01T00:00:00Z" })),
+                smsClient: sms, sosDailySmsBudget: 8, sosAdminPhone: "06 99 99 99 99",
+            });
+            const alertes = () => sms.calls.filter((c) => c.receivers[0] === "+33699999999");
+            await invoke(app, "POST", "/api/v1/sos", body, auth("a")); // 2 SMS sur 8
+            expect(alertes()).toHaveLength(0);
+            await invoke(app, "POST", "/api/v1/sos", body, auth("b")); // 4 sur 8
+            await invoke(app, "POST", "/api/v1/sos", body, auth("c")); // 6 sur 8
+            expect(alertes()).toHaveLength(1);
+            expect(alertes()[0].message).toContain("4 SMS sur 8");
+        });
+
+        test("au plus 20 inscriptions par jour depuis une même adresse", async () => {
+            const app = makeApp(fakeSms());
+            const inscrire = (i) => invoke(app, "POST", "/api/v1/auth/register",
+                { email: `p${i}@exemple.fr`, username: `pilote-n${i}`, password: "Motdepasse!?" });
+            for (let i = 0; i < 20; i++) {
+                expect((await inscrire(i)).status).toBe(201);
+                now += 2 * 60 * 1000; // sous la limite des 10 par quart d'heure
+            }
+            expect((await inscrire(20)).status).toBe(429);
+            now += 24 * 3600 * 1000;
+            expect((await inscrire(21)).status).toBe(201);
+        });
+
         test("un envoi raté chez OVHcloud ne compte pas : le nouvel essai garde la réserve", async () => {
             let panne = true;
             const sms = {

@@ -50,6 +50,22 @@ describe("Règle des nouveaux mots de passe", () => {
   });
 });
 
+describe("Adresses @mon50cc.internal réservées au pseudo (audit du 18/12/2026)", () => {
+  // Sinon un inconnu prend « victime@mon50cc.internal » et reçoit le lien demandé pour ce pseudo
+  test("inscription et changement d'e-mail refusés avec l'adresse interne d'un autre pseudo", async () => {
+    const inscrire = (email, username) => post("/auth/register", { email, username, password: NEW });
+    expect((await inscrire("victime@mon50cc.internal", "intrus")).status).toBe(400);
+    const ok = await inscrire("Nouveau@mon50cc.internal", "Nouveau");
+    expect(ok.status).toBe(201);
+    const r = await fetch(`${baseUrl}/rgpd/account`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${ok.body.token}` },
+      body: JSON.stringify({ email: "victime@mon50cc.internal", currentPassword: NEW }),
+    });
+    expect(r.status).toBe(400);
+  });
+});
+
 describe("Lien de mot de passe oublié", () => {
   test("compte inconnu ou banni : pas de lien", async () => {
     expect(await createResetLink(store, "personne")).toBeNull();

@@ -130,6 +130,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Phrases de passe acceptées jusqu'à la limite du hachage (crypto-auth.js : 256). Au-delà, l'inscription
 // plantait (erreur 500) au lieu de répondre clairement ; à la connexion, rien n'est envoyé au hachage.
 const PASSWORD_MAX_LENGTH = 256;
+// Adresse interne d'un compte sans e-mail : elle sert à retrouver le pseudo (mot de passe oublié)
+const foreignInternalEmail = (email, username) =>
+    email.endsWith("@mon50cc.internal") && email !== `${username.toLowerCase()}@mon50cc.internal`;
 // Le pseudo est affiché aux autres membres : ni balise, ni guillemet, ni caractère de contrôle
 // eslint-disable-next-line no-control-regex
 const UNSAFE_USERNAME_RE = /[<>"'&`\u0000-\u001f\u007f]/;
@@ -228,9 +231,17 @@ function createSovereignApp(options = {}) {
     const sosNumbers = new Map();
     // SMS envoyés par le serveur sur 24 h glissantes : [{ t, n, isNew, numbers }]
     let sosSmsLog = [];
+    // Numéro prévenu quand la moitié du budget SMS du jour est partie , une fois par 24 h
+    const sosAdminPhone = normalizeMobile(options.sosAdminPhone || process.env.SOS_ADMIN_PHONE);
+    let sosAdminAlertAt = 0;
+    // 20 inscriptions par jour et par adresse, contre les comptes créés en série
+    const registerDayLimit = { maxAttempts: 20, windowMs: SOS_DAY_MS, hits: new Map() };
     /** Oublie les numéros et alertes de plus de 24 h (privacy.html : « 25 heures au plus », appelé chaque heure). */
     function purgeSosMemory(now = Date.now()) {
         sosSmsLog = sosSmsLog.filter((e) => now - e.t < SOS_DAY_MS);
+        for (const [ip, hits] of registerDayLimit.hits) {
+            if (!hits.some((t) => now - t < SOS_DAY_MS)) registerDayLimit.hits.delete(ip);
+        }
         for (const [uid, nums] of sosNumbers) {
             for (const [n, t] of nums) if (now - t >= SOS_DAY_MS) nums.delete(n);
             if (!nums.size) sosNumbers.delete(uid);
@@ -472,11 +483,21 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Email (255 car. max) ou pseudonyme (2 à 64 car., sans < > \" ' & `) invalide." }));
                 return;
             }
+            if (foreignInternalEmail(cleanEmail, cleanUsername)) {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ error: "Adresse email invalide." }));
+                return;
+            }
             // Même règle qu'au changement de mot de passe (password-reset.js) ; la connexion ne l'applique pas
             const weakPassword = newPasswordError(password);
             if (weakPassword) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({ error: weakPassword }));
+                return;
+            }
+
+            if (isRateLimited(clientIp(req), registerDayLimit)) {
+                rejectTooManyAttempts(res, registerDayLimit);
                 return;
             }
 
@@ -1313,6 +1334,14 @@ function createSovereignApp(options = {}) {
                     targetType: "user", targetId: authUser.uid, details: { sent, requested: numbers.length, kind: kind || "fall" } });
                 res.statusCode = sent > 0 ? 200 : 502;
                 res.end(JSON.stringify({ sent, requested: numbers.length, invalid: result.invalidReceivers.length }));
+                // Après la réponse, sans l'attendre : l'alerte du pilote ne dépend jamais de celle-ci
+                const used = smsToday + toSend.length;
+                if (sosAdminPhone && sent > 0 && used * 2 >= sosDailySmsBudget && now - sosAdminAlertAt >= SOS_DAY_MS) {
+                    sosAdminAlertAt = now;
+                    smsClient.send({ receivers: [sosAdminPhone],
+                        message: `mon50ccetmoi : ${used} SMS sur ${sosDailySmsBudget} partis en 24 h. Abus possible, verifiez le serveur.` })
+                        .catch(() => console.error("[SOS] Alerte du budget SMS non envoyée."));
+                }
             } catch (e) {
                 uncount();
                 // La réponse d'OVHcloud peut citer un numéro : jamais de numéro dans les journaux (privacy.html)
@@ -1695,6 +1724,11 @@ function createSovereignApp(options = {}) {
                     if (cleanEmail.length > 255 || !EMAIL_RE.test(cleanEmail)) {
                         res.statusCode = 400;
                         res.end(JSON.stringify({ error: "Email invalide (255 caractères au plus)." }));
+                        return;
+                    }
+                    if (foreignInternalEmail(cleanEmail, String(body.username ?? user.username).trim())) {
+                        res.statusCode = 400;
+                        res.end(JSON.stringify({ error: "Adresse email invalide." }));
                         return;
                     }
                     changes.email = cleanEmail;
