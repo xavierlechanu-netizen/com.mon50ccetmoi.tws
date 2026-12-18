@@ -13,9 +13,9 @@ test("chute ignorée pendant le décompte, relancée après le résultat de la p
   jest.useFakeTimers();
   // eslint-disable-next-line no-new-func
   const trigger = new Function(
-    "t", "speak", "getSOSActions", "getSosPosition", "sendSosAuto", "partialSend", "hasBelgianContact", "smsHref", "sosText",
+    "t", "speak", "vibrate", "getSosPosition", "sendSosAuto", "partialSend", "hasBelgianContact", "smsHref", "sosText",
     code + "; return triggerFallAlert;",
-  )((k) => k, () => {}, () => "", async () => null, async () => ({ sent: 0, reason: "Hors réseau." }), () => false, () => false, () => "", () => "");
+  )((k) => k, () => {}, () => {}, async () => null, async () => ({ sent: 0, reason: "Hors réseau." }), () => false, () => false, () => "", () => "");
   const countdown = () => document.getElementById("sos-countdown");
 
   trigger();

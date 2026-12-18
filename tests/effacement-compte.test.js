@@ -131,8 +131,8 @@ describe("Effacement du compte par le serveur du VPS", () => {
     expect(await telA.effacement.effacer()).toEqual({ statut: "sans-session" });
     expect(telA.effacement.possible()).toBe(false);
     expect(telA.storage.m.has(S.SESSION_KEY)).toBe(false);
-    // Une seule demande notée, pas deux
-    expect((await store.listFirebaseErasures()).filter((e) => e.email === "deuxtel@mon50cc.internal")).toHaveLength(1);
+    // Compte né sur le VPS, jamais chez Firebase : rien à y effacer, son adresse n'est pas gardée
+    expect((await store.listFirebaseErasures()).filter((e) => e.email === "deuxtel@mon50cc.internal")).toHaveLength(0);
   });
 
   test("serveur injoignable : erreur, RIEN n'est effacé et la session est gardée pour réessayer", async () => {

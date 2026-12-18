@@ -64,25 +64,6 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 
 -- ============================================================================
--- 3. CLÉS BIOMÉTRIQUES FIDO2 / WEBAUTHN
--- ============================================================================
-CREATE TABLE IF NOT EXISTS fido_credentials (
-    credential_id         TEXT PRIMARY KEY,
-    user_uid              UUID NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
-    credential_public_key TEXT NOT NULL,
-    counter               BIGINT NOT NULL DEFAULT 0,
-    transports            TEXT[] DEFAULT ARRAY['internal'],
-    created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS fido_challenges (
-    user_uid   UUID PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,
-    challenge  TEXT NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '5 minutes'),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
--- ============================================================================
 -- 4. GRAND LIVRE MONÉTAIRE DES POINTS (Append-Only — OWASP ASVS v5.0.0-2.3.3)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS points_ledger (
@@ -274,11 +255,3 @@ CREATE TABLE IF NOT EXISTS litigation_cases (
     expires_at TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_litigation_cases_user ON litigation_cases (user_uid, created_at);
-
--- ============================================================================
--- 9. ROW-LEVEL SECURITY (RLS — Équivalent Souverain de firestore.rules)
--- ============================================================================
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE points_ledger ENABLE ROW LEVEL SECURITY;
-ALTER TABLE telemetry_sessions ENABLE ROW LEVEL SECURITY;
-

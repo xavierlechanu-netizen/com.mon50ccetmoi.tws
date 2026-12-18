@@ -789,3 +789,15 @@ describe("Espace assureur sur PostgreSQL (migration 015)", () => {
     expect(await store.getLitigationCase("LITIGE-PGPG-PGPG-PGPG-PGP2")).toBeNull();
   });
 });
+
+test("compte suspendu : ses dangers sont masqués, puis reviennent (PostgreSQL)", async () => {
+    const store = createPgStore({ pool });
+    const uid = require("crypto").randomUUID();
+    await store.createUser({ uid, email: "suspendu@example.com", username: "SuspenduPg", passwordHash: "!" });
+    await store.createHazard({ uid, type: "police", lat: -10, lng: -10 });
+    const vus = async () => (await store.findHazardsNear({ lat: -10, lng: -10, radiusM: 500 })).length;
+    expect(await store.setBanned(uid, true, "essai")).toBe(true);
+    expect(await vus()).toBe(0);
+    await store.setBanned(uid, false);
+    expect(await vus()).toBe(1);
+});

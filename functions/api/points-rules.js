@@ -39,6 +39,9 @@ const REASON_RULES = {
 /** Paliers de conduite prudente (km → points), alignés sur src/js/safe-rider.js. */
 const SAFE_RIDER_MILESTONES = { 50: 10, 100: 25, 500: 100, 1000: 500 };
 
+/** Âge minimal du compte par palier (~50 km par jour au plus) : la distance est déclarée par l'application. */
+const SAFE_RIDER_MIN_DAYS = { 50: 1, 100: 2, 500: 10, 1000: 20 };
+
 /** Plafond quotidien global des gains non vérifiables (tous motifs "none" confondus). */
 const UNVERIFIED_DAILY_CAP = 100;
 
@@ -69,6 +72,7 @@ function planTransaction({ action, reason, amount, metadata }, { isAdmin = false
     const meta = metadata && typeof metadata === "object" ? metadata : {};
     let finalAmount;
     let forcedIdempotencyKey = null;
+    let minAccountDays = 0;
 
     if (action === "DEDUCT" || rule.serverOnly) {
         finalAmount = Math.floor(Number(amount));
@@ -85,6 +89,7 @@ function planTransaction({ action, reason, amount, metadata }, { isAdmin = false
         }
         finalAmount = SAFE_RIDER_MILESTONES[km];
         forcedIdempotencyKey = `milestone:${km}`;
+        minAccountDays = SAFE_RIDER_MIN_DAYS[km];
     } else {
         // Le montant demandé par l'application est ignoré : le serveur applique le barème.
         finalAmount = rule.fixedAmount;
@@ -103,6 +108,7 @@ function planTransaction({ action, reason, amount, metadata }, { isAdmin = false
         rule,
         amount: finalAmount,
         forcedIdempotencyKey,
+        minAccountDays,
         needsHazardCheck: rule.proof === "hazard",
         unverified: action === "AWARD" && rule.proof === "none",
     };

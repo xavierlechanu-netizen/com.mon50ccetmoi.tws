@@ -48,3 +48,11 @@ test("envoi déjà lancé (plus de décompte) : jamais « proches pas prévenus 
   window.cancelFallAlert();
   expect(document.body.textContent).not.toMatch(/ne sont pas prévenus/);
 });
+
+test("pendant l'envoi : pas de FERMER, les SMS partiraient quand même", () => {
+  document.body.innerHTML = '<div id="fall-screen"></div>';
+  const div = document.getElementById("fall-screen");
+  renderSosScreen(div, { title: "ALERTE EN COURS…", color: "#fff", text: "…", buttons: [], sending: true });
+  expect(div.querySelector("button")).toBeNull();
+  expect(src).toMatch(/"ALERTE EN COURS…"[^\n]*sending: true/);
+});

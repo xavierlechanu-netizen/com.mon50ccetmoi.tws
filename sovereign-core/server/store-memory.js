@@ -121,13 +121,22 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             return u.uid;
         },
 
+        async setBanned(uid, banned) {
+            const u = usersById.get(uid);
+            if (!u || u.deletedAt) return false;
+            u.isBanned = Boolean(banned);
+            return true;
+        },
+
         /** RGPD : identité effacée, preuves conservées sous un identifiant anonyme. */
         async anonymizeUser(uid) {
             const u = usersById.get(uid);
             if (!u || u.deletedAt) return false;
             // Reste à effacer chez Firebase (store-pg.js, même règle)
-            firebaseErasures.push({ id: ++firebaseErasureSeq, email: u.email, firebaseUid: u.firebaseUid || null,
-                requestedAt: new Date().toISOString() });
+            if (u.firebaseUid || u.createdAt < "2026-11-25") {
+                firebaseErasures.push({ id: ++firebaseErasureSeq, email: u.email, firebaseUid: u.firebaseUid || null,
+                    requestedAt: new Date().toISOString() });
+            }
             usersByEmail.delete(u.email);
             usernames.delete(u.username);
             Object.assign(u, {
@@ -504,7 +513,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             const R = 6371000;
             const rad = (d) => (d * Math.PI) / 180;
             return hazards
-                .filter((h) => h.active && (Date.parse(h.createdAt) > sinceMs || confirmed(h)))
+                .filter((h) => h.active && !usersById.get(h.uid)?.isBanned && (Date.parse(h.createdAt) > sinceMs || confirmed(h)))
                 .map((h) => {
                     const a = Math.sin(rad(h.lat - lat) / 2) ** 2 +
                         Math.cos(rad(lat)) * Math.cos(rad(h.lat)) * Math.sin(rad(h.lng - lng) / 2) ** 2;

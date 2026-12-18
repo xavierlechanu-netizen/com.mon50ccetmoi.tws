@@ -1060,9 +1060,10 @@ function createSovereignApp(options = {}) {
                     res.end(JSON.stringify({ error: "Type de danger, position ou description invalide." }));
                     return;
                 }
-                if (!(await store.findUserById(authUser.uid))) {
-                    res.statusCode = 401;
-                    res.end(JSON.stringify({ error: "Compte introuvable ou supprimé." }));
+                const author = await store.findUserById(authUser.uid);
+                if (!author || author.isBanned) {
+                    res.statusCode = author ? 403 : 401;
+                    res.end(JSON.stringify({ error: author ? "Ce compte est suspendu." : "Compte introuvable ou supprimé." }));
                     return;
                 }
                 // Le compte en base d'abord, puis un compteur en mémoire : des envois simultanés lisent tous le même compte
@@ -1100,6 +1101,11 @@ function createSovereignApp(options = {}) {
             if (!voter) {
                 res.statusCode = 401;
                 res.end(JSON.stringify({ error: "Authentification requise." }));
+                return;
+            }
+            if (voter.isBanned) {
+                res.statusCode = 403;
+                res.end(JSON.stringify({ error: "Ce compte est suspendu." }));
                 return;
             }
             const vote = { confirm: 1, resolve: -1 }[body.vote];
@@ -1143,6 +1149,7 @@ function createSovereignApp(options = {}) {
             if (isRateLimited(`live:${authUser.uid}`, liveLimit)) return rejectTooManyAttempts(res, liveLimit);
             const user = await store.findUserById(authUser.uid);
             if (!user) return send(401, { error: "Compte introuvable ou supprimé." });
+            if (user.isBanned) return send(403, { error: "Ce compte est suspendu." });
             const { uid } = authUser;
             const name = user.username || "Pilote";
             const closing = sosMatch && sosMatch[2] === "fin";
@@ -1370,6 +1377,14 @@ function createSovereignApp(options = {}) {
                     return;
                 }
                 throw e;
+            }
+            if (plan.minAccountDays) {
+                const owner = await store.findUserById(authUser.uid);
+                if (owner && Date.now() - Date.parse(owner.createdAt) < plan.minAccountDays * 24 * 3600 * 1000) {
+                    res.statusCode = 403; // pas 429 : l’appli n’affiche pas d’alerte et réessaiera
+                    res.end(JSON.stringify({ error: `Palier accordé quand le compte a au moins ${plan.minAccountDays} jour(s).` }));
+                    return;
+                }
             }
             try {
                 const result = await store.applyPointsTransaction({

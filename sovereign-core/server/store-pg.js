@@ -164,6 +164,16 @@ function createPgStore({ connectionString, pool } = {}) {
             return mapUser(rows[0]);
         },
 
+        /** Suspension (scripts/suspendre.js) : réversible, ses signalements sont masqués tant qu'elle dure. */
+        async setBanned(uid, banned, reason = null) {
+            if (!UUID_RE.test(String(uid))) return false;
+            const { rowCount } = await db.query(
+                "UPDATE users SET is_banned = $2, ban_reason = $3, updated_at = NOW() WHERE uid = $1 AND deleted_at IS NULL",
+                [uid, Boolean(banned), banned ? reason : null]
+            );
+            return rowCount === 1;
+        },
+
         async setBirthDate(uid, birthDate) {
             await db.query("UPDATE users SET birth_date = $2, updated_at = NOW() WHERE uid = $1 AND deleted_at IS NULL", [uid, birthDate]);
         },
@@ -192,7 +202,8 @@ function createPgStore({ connectionString, pool } = {}) {
                 // noté AVANT l'anonymisation, qui retire l'email et l'identifiant Firebase.
                 await client.query(
                     `INSERT INTO rgpd_firebase_a_effacer (email, firebase_uid)
-                     SELECT email, firebase_uid FROM users WHERE uid = $1 AND deleted_at IS NULL`,
+                     SELECT email, firebase_uid FROM users WHERE uid = $1 AND deleted_at IS NULL
+                        AND (firebase_uid IS NOT NULL OR created_at < '2026-11-25')`,
                     [uid]
                 );
                 const { rowCount } = await client.query(
@@ -207,8 +218,6 @@ function createPgStore({ connectionString, pool } = {}) {
                     await client.query("ROLLBACK");
                     return false;
                 }
-                await client.query("DELETE FROM fido_credentials WHERE user_uid = $1", [uid]);
-                await client.query("DELETE FROM fido_challenges WHERE user_uid = $1", [uid]);
                 await client.query("DELETE FROM pilot_achievements WHERE user_uid = $1", [uid]);
                 await client.query("DELETE FROM pilot_profiles WHERE user_uid = $1", [uid]);
                 await client.query("DELETE FROM password_reset_tokens WHERE user_uid = $1", [uid]);
@@ -822,6 +831,7 @@ function createPgStore({ connectionString, pool } = {}) {
                                SELECT 1 FROM hazards o WHERE o.active AND o.type = z.type AND o.user_uid <> z.user_uid
                                   AND o.created_at > to_timestamp($8 / 1000.0)
                                   AND abs(o.lat - z.lat) < 0.00045 AND abs(o.lng - z.lng) < 0.00065)))
+                       AND NOT EXISTS (SELECT 1 FROM users b WHERE b.uid = z.user_uid AND b.is_banned)
                        AND lat BETWEEN $1 - $4 AND $1 + $4 AND lng BETWEEN $2 - $5 AND $2 + $5
                  ) h WHERE distance_m <= $3 ORDER BY distance_m LIMIT $6`,
                 [lat, lng, radiusM, dLat, dLng, limit, sinceMs, confirmedSinceMs]
