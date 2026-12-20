@@ -1,6 +1,7 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import Moderation from './moderation.js';
+import { isEmergency } from './nexus-brain-local.js';
 
 /**
  * Nexus Atlas Chat Interface
@@ -49,7 +50,8 @@ window.NexusAtlasChat = {
         const typingId = this.addTypingIndicator();
 
         // 🛡️ Première barrière invisible : Détection de toxicité locale via Dictionnaire
-        const isToxic = Moderation.isProfane(text);
+        // Jamais pour une urgence : « putain j'ai eu un accident » doit passer
+        const isToxic = !isEmergency(text) && Moderation.isProfane(text);
 
         if (isToxic) {
             setTimeout(() => {
@@ -88,8 +90,11 @@ window.NexusAtlasChat = {
                     return;
                 }
 
-                if (window.OracleVoice && window.OracleVoice.executeAction) {
-                    window.OracleVoice.executeAction(response.action, response.parameter);
+                if (response.action === "SOS") {
+                    // Compte à rebours annulable, comme le bouton SOS (il s'affiche par-dessus le chat)
+                    if (typeof window.triggerFallAlert === "function") window.triggerFallAlert(true);
+                    else alert("⚠️ URGENCE : Appeler le 112");
+                    if (response.distress && typeof window.showDistressHelp === "function") window.showDistressHelp();
                 }
             }
 
