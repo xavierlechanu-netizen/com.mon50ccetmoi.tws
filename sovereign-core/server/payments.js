@@ -33,7 +33,7 @@ const { ORDER_ID_RE } = require("./revolut-merchant");
 const DELIVERABLE_CATEGORIES = new Set([CATEGORIES.GARAGE, CATEGORIES.POINTS, CATEGORIES.GOLD]);
 // Charte des garages partenaires (src/charte-garages.html) : acceptée avant le droit d'entrée,
 // sa version est gardée avec la commande (migration 010). Nouvelle version : changer les deux.
-const GARAGE_CHARTER_VERSION = "2026-11-25";
+const GARAGE_CHARTER_VERSION = "2026-12-20";
 // Après paiement sur la page Revolut (Revolut Pay, carte, Apple Pay, Google Pay), le garage revient ici
 const GARAGE_RETURN_PAGE = "https://mon50ccetmoi.com/garage-dashboard.html";
 const GOLD_RETURN_PAGE = "https://mon50ccetmoi.com/app.html";

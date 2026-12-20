@@ -667,7 +667,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     await pool.query("UPDATE users SET is_certified_garage = TRUE WHERE uid = $1", [garage]);
     const auth = (uid) => ({ Authorization: `Bearer ${signSovereignJwt({ uid, role: "user", username: "x" })}` });
 
-    const fiche = { name: "Garage PG", address: "1 rue du Test, 43110 Aurec-sur-Loire", phone: null, lat: 45.37, lng: 4.2 };
+    const fiche = { name: "Garage PG", address: "1 rue du Test, 43110 Aurec-sur-Loire", phone: null, email: "garage-pg@example.com", lat: 45.37, lng: 4.2 };
     expect((await call(app, "PATCH", "/api/v1/garage/profile", fiche, auth(pilote))).status).toBe(403);
     expect((await call(app, "PATCH", "/api/v1/garage/profile", fiche, auth(garage))).status).toBe(200);
     expect((await call(app, "GET", "/api/v1/garages")).body.garages).toContainEqual(fiche);

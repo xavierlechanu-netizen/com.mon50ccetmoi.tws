@@ -55,6 +55,19 @@ test("commande exécutée : le chat se ferme, sinon il cache la carte et le menu
   expect(window.ScreenManager.close).not.toHaveBeenCalled();
 });
 
+test("rendez-vous : la demande s'affiche dans le chat, qui reste ouvert", async () => {
+  window.ScreenManager = { close: jest.fn() };
+  window.GarageAppointment = { reply: jest.fn().mockResolvedValue({ text: "Vérifiez la demande.", card: document.createElement("form") }) };
+  await envoyer("j'aimerais prendre un rendez-vous au garage", { reply: "Je prépare la demande.", action: "GARAGE_APPOINTMENT", source: "nexus",
+    detectedSuggestion: { idea: "prendre un rendez-vous" } });
+  expect(window.GarageAppointment.reply).toHaveBeenCalledWith("j'aimerais prendre un rendez-vous au garage");
+  expect(document.querySelector("#nexus-atlas-chat-messages form")).toBeTruthy();
+  expect(document.body.textContent).toMatch(/Vérifiez la demande/);
+  expect(document.body.textContent).not.toMatch(/Je prépare/); // une seule réponse : « je prépare » puis « aucun garage » se contredisait
+  expect(document.body.textContent).not.toMatch(/Bonne idée/);
+  expect(window.ScreenManager.close).not.toHaveBeenCalled();
+});
+
 test("une idée n'est jamais annoncée comme transmise ; Nexus dit où l'envoyer", async () => {
   await envoyer("ce serait bien d'ajouter un mode nuit", { reply: "D'accord.", action: "CHAT", source: "mistral", detectedSuggestion: { idea: "Un mode nuit" } });
   expect(document.body.textContent).not.toMatch(/transmise|backlog/);

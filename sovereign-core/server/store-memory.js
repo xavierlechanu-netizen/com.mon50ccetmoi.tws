@@ -160,8 +160,8 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         },
 
         // ─── Espace garage et carnet d'entretien (migration 009) ────────────
-        async saveGarageProfile(uid, { name, address, phone = null, lat, lng }) {
-            garageProfiles.set(uid, { name, address, phone, lat, lng });
+        async saveGarageProfile(uid, { name, address, phone = null, email = null, lat, lng }) {
+            garageProfiles.set(uid, { name, address, phone, email, lat, lng });
         },
 
         async getGarageProfile(uid) {

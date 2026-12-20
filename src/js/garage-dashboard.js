@@ -14,7 +14,7 @@ import { escapeHtml } from './html-escape.js';
 
 let state = { profile: null, clients: [], logs: [] };
 // Version de la charte des garages partenaires (charte-garages.html), la même que le serveur (payments.js)
-const CHARTE_GARAGES = "2026-11-25";
+const CHARTE_GARAGES = "2026-12-20";
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,6 +53,7 @@ function render() {
   $("profile-name").value = profile?.name || "";
   $("profile-address").value = profile?.address || "";
   $("profile-phone").value = profile?.phone || "";
+  $("profile-email").value = profile?.email || "";
 
   $("kpi-clients").textContent = clients.length;
   $("kpi-interventions").textContent = logs.length;
@@ -110,6 +111,7 @@ async function saveGarageProfile() {
   try {
     const res = await sovereignRequest("/garage/profile", { method: "PATCH", body: {
       name: $("profile-name").value, address: place.label || address, phone: $("profile-phone").value.trim() || null,
+      email: $("profile-email").value.trim() || null,
       lat: place.lat, lng: place.lng,
     } });
     state.profile = res.profile;

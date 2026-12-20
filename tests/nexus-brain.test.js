@@ -351,6 +351,15 @@ describe("Appli : Nexus Atlas d'abord", () => {
     expect(askServer).not.toHaveBeenCalled();
   });
 
+  test("rendez-vous au garage : transmis au chat, sans l'exécuter ni demander au serveur", async () => {
+    const localEngine = { processQuery: () => ({ action: "GARAGE_APPOINTMENT", reply: "Je prépare la demande." }), executeAction: jest.fn() };
+    const askServer = jest.fn();
+    const r = await L.createNexusBrainLocal({ localEngine, loadLegal: async () => null, askServer }).ask("prends rendez-vous au garage");
+    expect(r).toEqual({ reply: "Je prépare la demande.", action: "GARAGE_APPOINTMENT", source: "nexus" });
+    expect(localEngine.executeAction).not.toHaveBeenCalled();
+    expect(askServer).not.toHaveBeenCalled();
+  });
+
   test.each(["WEATHER_CHECK", "AI_DIAGNOSTIC", "SOCIAL_RADAR", "GO_HOME", "ASK_DESTINATION"])("%s : une réponse à lire, rien à exécuter", async (a) => {
     const localEngine = { processQuery: () => ({ action: a, reply: "Réponse." }), executeAction: jest.fn() };
     const r = await L.createNexusBrainLocal({ localEngine, loadLegal: async () => null, askServer: jest.fn() }).ask("question");
