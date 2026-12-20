@@ -65,6 +65,14 @@ export function describeWeather(weather, hour) {
     message: "Pas de pluie actuellement sur votre secteur. Bonne route !" };
 }
 
+/** Le conseil et les vrais chiffres : « Pluie en cours. … (12 °C, rafales 20 km/h) ». */
+export function weatherSentence(weather, hour) {
+  // Rafales : AROME PI (Météo-France) ne donne pas le vent moyen
+  const chiffres = [weather.temp != null && `${weather.temp} °C`, weather.rafales != null && `rafales ${weather.rafales} km/h`].filter(Boolean);
+  const { message } = describeWeather(weather, hour);
+  return chiffres.length ? `${message} (${chiffres.join(", ")})` : message;
+}
+
 /** Faut-il (re)demander la météo ? Jamais récupérée, ou plus vieille que 15 minutes. */
 export function weatherIsStale(weather, now = Date.now()) {
   return !weather || !Number.isFinite(weather.at) || now - weather.at > WEATHER_MAX_AGE_MS;

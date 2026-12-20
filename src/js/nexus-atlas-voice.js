@@ -1,5 +1,22 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
+import { weatherIsStale, weatherSentence } from './weather-advice.js';
+
+const FIN_DE_PHRASE = /(?:s['’]il (?:te|vous) pla[iî]t|stp|svp|merci|sans (?:les )?autoroutes?)$/iu;
+const CHEZ_SOI = /^(?:(?:la |ma )?maison|(?:mon )?domicile|moi)$/iu;
+// Un lieu sans nom ni ville : le chercher tel quel mènerait n'importe où
+const LIEU_VAGUE = /^(?:le |la |l['’]|mon |ma |un |une )?(?:garage|garagiste|travail|boulot|bureau|[ée]cole|coll[èe]ge|lyc[ée]e|magasin|station|pompe|droite|gauche|pied)(?:$|\s+(?:demain|aujourd|maintenant|ce|pour|avec|et)(?!\p{L}))/iu;
+
+/** Destination dite par le pilote (« aller à Versailles ? » → « Versailles »), ou null. */
+function destinationDe(phrase) {
+  // « Est-ce que je peux aller à… » demande une permission, pas un itinéraire
+  if (/^\s*(?:est-ce qu|puis-je|peut-on|on peut|je peux|ai-je|a-t-on)/iu.test(phrase)) return null;
+  const m = phrase.match(/(?<!\p{L})(?:(?:emm[eè]ne[sz]?[- ]moi|m['’]emmener|guide[sz]?[- ]moi|aller)\s+(?:jusqu['’])?(?:vers|[àa]|aux?|chez)|(?:itin[eé]raire|guidage)\s+(?:vers|jusqu['’](?:[àa]|aux?)|pour(?!\s+\p{L}+[ei]r\s)))\s+(.+)/iu);
+  if (!m) return null;
+  let lieu = m[1];
+  for (let i = 0; i < 3; i++) lieu = lieu.replace(/[?!.,\s]+$/u, "").replace(FIN_DE_PHRASE, "");
+  return !lieu || /^\d+\s*(?:km|à l['’]heure|$)/iu.test(lieu) ? null : lieu;
+}
 
 /* --- Nexus Atlas 4.0 PROPRIETARY NEURAL ENGINE --- */
 
@@ -16,11 +33,6 @@ window.NexusAtlasEngine = {
       "Je m'en occupe.",
       "Analyse en cours.",
       "Compris, pilote.",
-    ],
-    search: [
-      "Je lance la recherche.",
-      "Recherche dans la base de données locale.",
-      "Cartographie en cours.",
     ],
     error: [
       "Je n'ai pas compris cette instruction.",
@@ -57,9 +69,11 @@ window.NexusAtlasEngine = {
   processQuery: function (transcript) {
     const result = this.detectIntent(transcript);
     const q = transcript.toLowerCase().trim();
-    const question = /^(comment|pourquoi|quand|[àa] quoi|que faire|quel(le)?s?)(?!\p{L})/u.test(q) &&
-      !/météo|quel temps|prix|moins cher|station|quels? (est|sont) (mon|mes)/.test(q);
-    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "JOKE", "IDENTITY"].includes(result.action)) {
+    const commandeQuestion = /m[ée]t[ée]o|quel temps|pleut-il|pleuvoir|fait-il|prix|moins cher|coûte|station|quels? (est|sont) (mon|mes)/.test(q) &&
+      !/^comment (?:connaître|savoir|voir) /.test(q);
+    const question = !commandeQuestion &&
+      (/^(?:comment|pourquoi|quand|combien|[àa] quoi|quel(?:le)?s?)(?!\p{L})|que faire/u.test(q) || /\p{L}-(?:t-)?(?:ils?|elles?|on|je)(?!\p{L})/u.test(q));
+    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "ASK_DESTINATION", "JOKE", "IDENTITY"].includes(result.action)) {
       return { action: "UNKNOWN", reply: this.getRandomResponse("error") };
     }
     return result;
@@ -68,6 +82,7 @@ window.NexusAtlasEngine = {
   detectIntent: function (transcript) {
     // « 2 temps » / « 4 temps » désigne un moteur, pas la météo.
     const t = transcript.toLowerCase().replace(/([24]|deux|quatre)[ -]?temps/g, "$1T");
+    const destination = destinationDe(transcript);
 
     // 1. Détection d'intentions complexes (Intent Parsing)
 
@@ -77,7 +92,6 @@ window.NexusAtlasEngine = {
         "urgence",
         "accident grave",
         "secours",
-        "police",
         "samu",
         "pompier",
         "pompiers",
@@ -89,51 +103,44 @@ window.NexusAtlasEngine = {
         reply: `Attention. Mode urgence activé. Je prépare l'appel aux services de secours.`,
       };
     }
-    // Comparaison Carburant
+    // Prix des stations. « Mon scooter sent l'essence » n'en est pas une demande.
     else if (
-      this.matchAny(t, ["essence", "carburant", "plein", "station", "sec"]) &&
-      this.matchAny(t, ["moins cher", "prix", "compare", "où"])
+      this.matchAny(t, ["station", "panne sèche"]) ||
+      /^(?:de )?(?:l['’]|d['’])?(?:essence|carburant)$/.test(t.trim()) ||
+      (this.matchAny(t, ["essence", "carburant", "plein", "sp95", "sp98"]) &&
+        this.matchAny(t, ["moins cher", "prix", "coûte", "compare", "(?<!d['’])où"]))
     ) {
       return {
         action: "COMPARE_GAS_PRICES",
-        reply: `Analyse des prix du carburant dans un rayon de 3 kilomètres en cours.`,
-      };
-    } else if (this.matchAny(t, ["essence", "station", "carburant", "sec"])) {
-      return {
-        action: "COMPARE_GAS_PRICES",
-        reply: `${this.getRandomResponse("search")} J'affiche le radar communautaire des prix du carburant.`,
+        reply: `Je cherche les prix des stations autour de vous.`,
       };
     }
-    // Navigation Spécifique
+    // Retour chez soi : l'appli ne garde pas l'adresse du pilote (avant : elle cherchait un lieu nommé « Domicile »)
     else if (
-      this.matchAny(t, [
-        "emmène-moi",
-        "itinéraire vers",
-        "aller à",
-        "guidage vers",
-      ])
+      CHEZ_SOI.test(destination || t.trim()) ||
+      /(?<!\p{L})(?:rentr|retour|ram[eè]ne)\p{L}*.*(?:maison|domicile|chez moi)/u.test(t)
     ) {
-      // Extraction basique de la destination
-      let destination = "votre destination";
-      const navKeywords = ["vers", "à "];
-      for (const kw of navKeywords) {
-        if (t.includes(kw)) {
-          destination = t.split(kw)[1].trim();
-          break;
-        }
-      }
+      return {
+        action: "GO_HOME",
+        reply: `Je ne connais pas votre adresse. Dites ou écrivez « aller à », suivi de l'adresse et de la ville.`,
+      };
+    }
+    // Navigation
+    else if (destination && !LIEU_VAGUE.test(destination)) {
       return {
         action: "NAVIGATE_TO",
         payload: destination,
-        reply: `Calcul de l'itinéraire optimal vers ${destination}.`,
+        reply: `Je cherche un itinéraire sans autoroute vers ${destination}.`,
+      };
+    } else if (destination || /(?<!\p{L})emm[eè]ne[sz]?[- ]moi/u.test(t)) {
+      return {
+        action: "ASK_DESTINATION",
+        reply: `Où voulez-vous aller ? Dites ou écrivez « aller à », suivi de l'adresse et de la ville.`,
       };
     }
-    // Maison
-    else if (this.matchAny(t, ["maison", "domicile", "rentrer", "retour"])) {
-      return {
-        action: "GO_HOME",
-        reply: `Calcul du trajet vers votre domicile. ${this.getRandomResponse("ack")}`,
-      };
+    // Avant les signalements : « radar social » n'est pas un radar
+    else if (this.matchAny(t, ["radar social"])) {
+      return { action: "SOCIAL_RADAR", reply: `Le Radar Social n'est pas encore disponible.` };
     }
     // Signalements (Dangers / Animaux / Police)
     else if (this.matchAny(t, ["accident", "danger", "obstacle", "travaux"])) {
@@ -142,66 +149,38 @@ window.NexusAtlasEngine = {
         reply: `Rien n'est encore envoyé : touchez le type de danger dans le menu pour le signaler.`,
       };
     } else if (
-      this.matchAny(t, ["animal", "animaux", "biche", "sanglier", "chien"])
+      this.matchAny(t, ["animal", "animaux", "biche", "sanglier", "(?<!mon |mes )chien"])
     ) {
       return {
         action: "REPORT_ANIMAL",
         reply: `Soyez prudent. Rien n'est encore envoyé : touchez l'animal dans le menu pour le signaler.`,
       };
-    // « contrôle technique » : un rendez-vous au garage, pas la police
-    } else if (this.matchAny(t, ["radar", "flics", "contrôle(?!s? technique)", "police"])) {
+    // « contrôle technique » : un rendez-vous au garage ; « police d'assurance » : un contrat
+    } else if (
+      this.matchAny(t, ["radar", "flics", "contrôle(?!s? technique)", "police(?!s? d['’]assurance)"]) &&
+      !/(?<!\p{L})(?:vol|volée?s?|voleurs?|plainte|appel\p{L}*|prévenir)(?!\p{L})/u.test(t)
+    ) {
       return {
         action: "REPORT_POLICE",
         reply: `Rien n'est encore envoyé : choisissez dans le menu des signalements.`,
       };
     }
-    // Social
-    else if (
-      this.matchAny(t, [
-        "meute",
-        "amis",
-        "social",
-        "radar social",
-        "pilotes",
-        "motards",
-      ])
-    ) {
-      return {
-        action: "SOCIAL_RADAR",
-        reply: `Activation du balayage social. Recherche de pilotes alliés dans le secteur.`,
-      };
-    }
-    // Diagnostic Moto
-    else if (
-      this.matchAny(t, [
-        "diagnostic",
-        "état",
-        "santé",
-        "mécanique",
-        "panne",
-        "moteur",
-      ])
-    ) {
+    // Diagnostic : à l'arrêt depuis le 14/11/2026 (CGU, article 4). « Mon moteur cale » va aux réponses de Nexus.
+    else if (this.matchAny(t, ["diagnostic"])) {
       return {
         action: "AI_DIAGNOSTIC",
-        reply: `J'ouvre le panneau de télémétrie prédictive de votre engin.`,
+        reply: `Le diagnostic automatique est à l'arrêt pour l'instant. Décrivez-moi la panne avec vos mots, puis faites confirmer par un garagiste.`,
       };
     }
-    // Météo
+    // Météo : celle de Météo-France déjà reçue par l'appli (fetchWeather), jamais une météo inventée
     else if (
-      this.matchAny(t, [
-        "météo",
-        "temps",
-        "pluie",
-        "pleuvoir",
-        "froid",
-        "chaud",
-      ])
+      this.matchAny(t, ["m[ée]t[ée]o", "quel temps(?! pour)", "temps qu'il fait", "pleut-il", "qu'il pleut", "pleuvoir", "de la pluie", "fait-il froid", "fait-il chaud"])
     ) {
-      return {
-        action: "WEATHER_CHECK",
-        reply: `Je vérifie les conditions météorologiques sur votre parcours actuel.`,
-      };
+      let reply;
+      if (!weatherIsStale(window.currentWeather)) reply = `En ce moment, autour de vous : ${weatherSentence(window.currentWeather, new Date().getHours())}`;
+      else if (window.currentPosition) reply = `La météo n'est pas disponible pour l'instant. Réessayez un peu plus tard.`;
+      else reply = `Il me faut votre position GPS pour connaître la météo. Activez-la, puis redemandez-moi.`;
+      return { action: "WEATHER_CHECK", reply };
     }
     // Profil
     else if (
@@ -217,33 +196,6 @@ window.NexusAtlasEngine = {
         reply: `Affichage de vos statistiques et de votre profil de pilote.`,
       };
     }
-    // Statistiques de l'application
-    else if (
-      this.matchAny(t, [
-        "combien d'utilisateurs",
-        "statistiques",
-        "téléchargements",
-        "audience",
-        "pays",
-      ])
-    ) {
-      return {
-        action: "APP_STATS",
-        reply: `D'après mes dernières analyses en date du 4 juillet 2026, l'application compte 4 installations uniques. 3 pilotes sont en France, et nous avons 1 pilote en Indonésie.`,
-      };
-    }
-    // Publication Facebook (Admin uniquement)
-    else if (this.matchAny(t, ["publie sur facebook", "poster sur facebook", "facebook", "réseaux sociaux", "post facebook"])) {
-      let content = t;
-      ["publie sur facebook", "poster sur facebook", "poste sur facebook"].forEach(kw => {
-        if (t.includes(kw)) content = t.split(kw)[1]?.trim() || t;
-      });
-      return {
-        action: "FACEBOOK_POST",
-        payload: content,
-        reply: `Je prépare la publication sur la Page Facebook mon50ccetmoi.`
-      };
-    }
     // Identité / Blague
     else if (this.matchAny(t, ["blague", "humour", "fais-moi rire"])) {
       return { action: "JOKE", reply: this.getRandomResponse("jokes") };
@@ -257,7 +209,7 @@ window.NexusAtlasEngine = {
     ) {
       return {
         action: "IDENTITY",
-        reply: `Je suis Nexus Atlas, l'intelligence artificielle de Mon 50cc et Moi. Je suis connecté à votre télémétrie, au réseau communautaire et prêt à vous assister sur la route.`,
+        reply: `Je suis Nexus Atlas, l'assistant de mon50ccetmoi, une intelligence artificielle. Je cherche un itinéraire sans autoroute, les prix des stations ou la météo, et je réponds à vos questions sur les 50 cc et les voitures sans permis. En cas d'urgence : bouton SOS ou 112.`,
       };
     // Drogue au volant : plus de réponse écrite ici (peine fausse, et « joint de culasse » ou « test de la
     // batterie » la déclenchaient). La fiche Légifrance de legal-database.js répond (audit du 12/12/2026).
@@ -272,13 +224,7 @@ window.NexusAtlasEngine = {
   },
 
   executeAction: function (result) {
-    // Retour visuel (si disponible dans le DOM)
-    const nexusAtlasFeedback = document.getElementById("nexus-atlas-feedback-text");
-    if (nexusAtlasFeedback) {
-      nexusAtlasFeedback.innerText = result.reply;
-      nexusAtlasFeedback.classList.add("visible");
-      setTimeout(() => nexusAtlasFeedback.classList.remove("visible"), 5000);
-    }
+    if (result.reply && typeof window.showToast === "function") window.showToast(result.reply, "info");
 
     if (result.reply) {
       this.speak(result.reply);
@@ -301,43 +247,14 @@ window.NexusAtlasEngine = {
         if (typeof window.searchDestination === "function")
           window.searchDestination();
         break;
-      case "GO_HOME":
-        if (document.getElementById("route-search"))
-          document.getElementById("route-search").value = "Domicile";
-        if (typeof window.searchDestination === "function")
-          window.searchDestination();
-        break;
       case "REPORT_HAZARD":
       case "REPORT_ANIMAL":
       case "REPORT_POLICE":
         // Le pilote choisit et envoie lui-même : un mot entendu de travers ne doit rien publier
         if (document.getElementById("hazard-options")?.classList.contains("hidden")) window.toggleHazardMenu?.();
         break;
-      case "SOCIAL_RADAR":
-        if (typeof window.toggleSocialRadar === "function")
-          window.toggleSocialRadar();
-        break;
-      case "AI_DIAGNOSTIC":
-        const modal = document.getElementById("ai-diagnostic-modal");
-        if (modal) {
-          modal.classList.remove("hidden");
-          if (window.PredictiveMeca) window.PredictiveMeca.updateDashboardUI();
-        }
-        break;
-      case "WEATHER_CHECK":
-        if (typeof window.showWeatherWidget === "function")
-          window.showWeatherWidget();
-        break;
       case "OPEN_PROFILE":
-        if (typeof window.openProfile === "function") window.openProfile();
-        else window.location.href = "profile.html";
-        break;
-      case "FACEBOOK_POST":
-        if (window.NexusAtlasFacebook) {
-          window.NexusAtlasFacebook.publishToFacebook(result.payload)
-            .then(() => this.speak("Publication Facebook réussie."))
-            .catch(e => this.speak("Échec de la publication : " + e.message));
-        }
+        window.location.href = "profile.html";
         break;
     }
   },

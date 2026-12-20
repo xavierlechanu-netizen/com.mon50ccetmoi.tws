@@ -5,7 +5,7 @@ import { isEmergency } from './nexus-brain-local.js';
 
 /**
  * Nexus Atlas Chat Interface
- * Gère la fenêtre de discussion avec l'IA Gemini (Nexus Atlas 4.0).
+ * Gère la fenêtre de discussion (réponses : nexus-atlas-gemini.js, nom gardé, plus rien de Google).
  */
 
 window.NexusAtlasChat = {
@@ -62,46 +62,39 @@ window.NexusAtlasChat = {
         }
 
         try {
-            if (!window.NexusAtlasGemini) throw new Error("Gemini non initialisé.");
+            if (!window.NexusAtlasGemini) throw new Error("Nexus Atlas n'est pas encore chargé. Réessayez dans un instant.");
             
             const response = await window.NexusAtlasGemini.ask(text);
             this.removeElement(typingId);
 
             // Afficher la réponse
             if (response.reply) {
-                this.addMessage("Nexus Atlas", response.reply, "ai");
+                this.addMessage(response.isAIGenerated ? "Nexus Atlas (réponse d'IA)" : "Nexus Atlas", response.reply, "ai");
             }
 
-            // Notification d'analyse sémantique autonome (Idée d'amélioration captée)
+            // Commande exécutée : le résultat (carte, stations, menu) est derrière le chat
+            if (response.executed) {
+                this.close();
+                window.ScreenManager?.close();
+                return;
+            }
+
+            // Idée d'amélioration repérée : rien n'est envoyé, on dit où l'écrire
             if (response.detectedSuggestion) {
-                this.addMessage("Nexus Atlas (Boîte à Idées)", `💡 Merci pour cette suggestion : "${response.detectedSuggestion.idea}" ! Nexus Atlas l'a automatiquement transmise au backlog d'amélioration continue.`, "ai");
+                this.addMessage("Nexus Atlas (Boîte à Idées)", `💡 Bonne idée ! Je ne peux pas la transmettre moi-même : écrivez-la à contact@mon50ccetmoi.com.`, "ai");
             }
 
-            // Si Nexus Atlas doit déclencher une action visuelle (comme ouvrir le GPS ou lancer le mode avocat)
-            if (response.action && response.action !== "NONE" && response.action !== "CHAT") {
-                console.log("[NexusAtlasChat] Exécution de l'action :", response.action);
-
-                // Gestion spéciale pour Facebook : confirmation avant publication
-                if (response.action === "FACEBOOK" && response.parameter) {
-                    this.addMessage("Nexus Atlas", `📘 Voulez-vous publier ceci sur Facebook ?\n\n"${response.parameter}"\n\nDites "oui" ou publiez directement via commande vocale.`, "ai");
-                    window.NexusAtlasFacebook.publishToFacebook(response.parameter)
-                        .then(() => this.addMessage("Système", "Publication Facebook réussie.", "ai"))
-                        .catch(e => this.addMessage("Système", "Échec : " + e.message, "error"));
-                    return;
-                }
-
-                if (response.action === "SOS") {
-                    // Compte à rebours annulable, comme le bouton SOS (il s'affiche par-dessus le chat)
-                    if (typeof window.triggerFallAlert === "function") window.triggerFallAlert(true);
-                    else alert("⚠️ URGENCE : Appeler le 112");
-                    if (response.distress && typeof window.showDistressHelp === "function") window.showDistressHelp();
-                }
+            if (response.action === "SOS") {
+                // Compte à rebours annulable, comme le bouton SOS (il s'affiche par-dessus le chat)
+                if (typeof window.triggerFallAlert === "function") window.triggerFallAlert(true);
+                else alert("⚠️ URGENCE : Appeler le 112");
+                if (response.distress && typeof window.showDistressHelp === "function") window.showDistressHelp();
             }
 
         } catch (err) {
             console.error(err);
             this.removeElement(typingId);
-            const userFriendlyMsg = err.message ? `Erreur IA : ${err.message}` : "Erreur de connexion au serveur IA. Veuillez vérifier votre réseau.";
+            const userFriendlyMsg = err.message ? `Erreur : ${err.message}` : "Erreur de connexion au serveur IA. Veuillez vérifier votre réseau.";
             this.addMessage("Système", userFriendlyMsg, "error");
         }
     },
