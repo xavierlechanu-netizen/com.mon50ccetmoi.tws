@@ -81,7 +81,7 @@ export function isEmergency(text) {
 }
 
 // Réponses de nexus-atlas-voice.js qui ne sont pas des commandes : on les affiche, rien à exécuter
-const INFO_ACTIONS = new Set(["JOKE", "IDENTITY", "WEATHER_CHECK", "AI_DIAGNOSTIC", "SOCIAL_RADAR", "GO_HOME", "ASK_DESTINATION"]);
+const INFO_ACTIONS = new Set(["JOKE", "IDENTITY", "WEATHER_CHECK", "AI_DIAGNOSTIC", "SOCIAL_RADAR", "GO_HOME", "ASK_DESTINATION", "APPOINTMENT_INFO"]);
 
 /**
  * Texte simple à partir d'un extrait HTML de la base juridique (<strong>, <br>…).
@@ -147,6 +147,8 @@ export function createNexusBrainLocal({ localEngine, loadLegal, askServer, log =
         }
         // « police » seul n'est pas une urgence : le contrôle ci-dessus fait foi
         if (local && local.action && local.action !== "UNKNOWN" && local.action !== "EMERGENCY_CALL") {
+          // Le chat affiche le formulaire (garage-appointment.js) : il doit rester ouvert
+          if (local.action === "GARAGE_APPOINTMENT") return { reply: local.reply, action: local.action, source: "nexus" };
           if (!INFO_ACTIONS.has(local.action) && typeof localEngine.executeAction === "function") {
             localEngine.executeAction(local);
             return { reply: local.reply, action: "NONE", source: "nexus", executed: true };

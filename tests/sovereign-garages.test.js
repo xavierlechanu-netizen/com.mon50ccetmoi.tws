@@ -61,7 +61,7 @@ function call(app, method, url, { body, uid } = {}) {
   });
 }
 
-const FICHE = { name: "Garage du Petit Fontenay", address: "Rue du Petit Fontenay, 43110 Aurec-sur-Loire", phone: "04 77 00 00 00", lat: 45.37, lng: 4.2 };
+const FICHE = { name: "Garage du Petit Fontenay", address: "Rue du Petit Fontenay, 43110 Aurec-sur-Loire", phone: "04 77 00 00 00", email: "atelier@example.com", lat: 45.37, lng: 4.2 };
 
 async function lier(app) {
   const c = await call(app, "POST", "/api/v1/maintenance/code", { uid: PILOTE, body: { km: 9000 } });
@@ -78,6 +78,11 @@ describe("Espace garage", () => {
 
     expect((await call(app, "PATCH", "/api/v1/garage/profile", { uid: GARAGE, body: { ...FICHE, lat: "nord" } })).status).toBe(400);
     expect((await call(app, "PATCH", "/api/v1/garage/profile", { uid: GARAGE, body: { ...FICHE, name: "<script>" } })).status).toBe(400);
+    // L'e-mail sert à un lien « mailto: » chez les pilotes : rien qui puisse y ajouter un destinataire ou un en-tête
+    for (const email of ["pas un e-mail", "a@b.fr?bcc=x@y.fr", "a@b.fr,c@d.fr", "a@b.fr\r\nBcc: x@y.fr", "a&b@c.fr", `${"a".repeat(250)}@b.fr`]) {
+      expect((await call(app, "PATCH", "/api/v1/garage/profile", { uid: GARAGE, body: { ...FICHE, email } })).status).toBe(400);
+    }
+    expect((await call(app, "PATCH", "/api/v1/garage/profile", { uid: GARAGE, body: { ...FICHE, email: "" } })).body.profile.email).toBeNull();
     expect((await call(app, "PATCH", "/api/v1/garage/profile", { uid: GARAGE, body: FICHE })).status).toBe(200);
 
     const carte = await call(app, "GET", "/api/v1/garages");

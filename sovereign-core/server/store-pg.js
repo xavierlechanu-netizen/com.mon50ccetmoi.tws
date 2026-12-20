@@ -273,27 +273,27 @@ function createPgStore({ connectionString, pool } = {}) {
         },
 
         // ─── Espace garage et carnet d'entretien (migration 009, garages.js) ─
-        async saveGarageProfile(uid, { name, address, phone = null, lat, lng }) {
+        async saveGarageProfile(uid, { name, address, phone = null, email = null, lat, lng }) {
             await db.query(
-                `INSERT INTO garage_profiles (user_uid, name, address, phone, lat, lng) VALUES ($1, $2, $3, $4, $5, $6)
+                `INSERT INTO garage_profiles (user_uid, name, address, phone, email, lat, lng) VALUES ($1, $2, $3, $4, $5, $6, $7)
                  ON CONFLICT (user_uid) DO UPDATE SET name = EXCLUDED.name, address = EXCLUDED.address,
-                   phone = EXCLUDED.phone, lat = EXCLUDED.lat, lng = EXCLUDED.lng, updated_at = NOW()`,
-                [uid, name, address, phone, lat, lng]
+                   phone = EXCLUDED.phone, email = EXCLUDED.email, lat = EXCLUDED.lat, lng = EXCLUDED.lng, updated_at = NOW()`,
+                [uid, name, address, phone, email, lat, lng]
             );
         },
 
         async getGarageProfile(uid) {
             if (!UUID_RE.test(String(uid))) return null;
-            const { rows: [p] } = await db.query("SELECT name, address, phone, lat, lng FROM garage_profiles WHERE user_uid = $1", [uid]);
-            return p ? { name: p.name, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng } : null;
+            const { rows: [p] } = await db.query("SELECT name, address, phone, email, lat, lng FROM garage_profiles WHERE user_uid = $1", [uid]);
+            return p ? { name: p.name, address: p.address, phone: p.phone, email: p.email, lat: p.lat, lng: p.lng } : null;
         },
 
         async listCertifiedGarages() {
             const { rows } = await db.query(
-                `SELECT g.name, g.address, g.phone, g.lat, g.lng FROM garage_profiles g JOIN users u ON u.uid = g.user_uid
+                `SELECT g.name, g.address, g.phone, g.email, g.lat, g.lng FROM garage_profiles g JOIN users u ON u.uid = g.user_uid
                   WHERE u.is_certified_garage AND u.deleted_at IS NULL AND u.is_banned IS NOT TRUE ORDER BY g.name`
             );
-            return rows.map((p) => ({ name: p.name, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng }));
+            return rows.map((p) => ({ name: p.name, address: p.address, phone: p.phone, email: p.email, lat: p.lat, lng: p.lng }));
         },
 
         /** Faux si ce code est déjà pris par un autre pilote (le service en tire un autre). */

@@ -205,7 +205,7 @@
         </ul>
         <label style="display: flex; gap: 10px; align-items: flex-start; margin: var(--space-md) 0; cursor: pointer;">
           <input type="checkbox" id="charte-ok" style="width: 22px; height: 22px; flex: none;" />
-          <span>J'ai lu et j'accepte la <a href="charte-garages.html" target="_blank" rel="noopener">charte des garages partenaires</a> (version du 25 novembre 2026).</span>
+          <span>J'ai lu et j'accepte la <a href="charte-garages.html" target="_blank" rel="noopener">charte des garages partenaires</a> (version du 20 décembre 2026).</span>
         </label>
         <button class="btn btn-primary" data-action="payGarageEntryFee()"><i class="fa-solid fa-lock"></i> Payer 50,00 € TTC</button>
         <p style="font-size: var(--text-sm); color: var(--text-muted);">Achat professionnel : <a href="cgv.html">CGV</a>, article 5 ter.</p>
@@ -220,6 +220,8 @@
           <input id="profile-name" maxlength="80" placeholder="Nom du garage" autocomplete="organization" />
           <input id="profile-address" maxlength="160" placeholder="Adresse (numéro, rue, ville)" autocomplete="street-address" />
           <input id="profile-phone" maxlength="20" placeholder="Téléphone (facultatif)" autocomplete="tel" inputmode="tel" />
+          <input id="profile-email" type="email" maxlength="254" placeholder="E-mail (facultatif)" autocomplete="email" aria-describedby="profile-contact-note" />
+          <p id="profile-contact-note" style="color: var(--text-muted); margin: 0;">Le téléphone et l'e-mail sont visibles des pilotes, qui s'en servent pour vous demander un rendez-vous.</p>
           <button class="btn btn-primary" data-action="saveGarageProfile()"><i class="fa-solid fa-floppy-disk"></i> Enregistrer ma fiche</button>
         </div>
       </section>

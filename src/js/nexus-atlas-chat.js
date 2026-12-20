@@ -2,6 +2,7 @@ import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
 import Moderation from './moderation.js';
 import { isEmergency } from './nexus-brain-local.js';
+import './garage-appointment.js';
 
 /**
  * Nexus Atlas Chat Interface
@@ -67,8 +68,8 @@ window.NexusAtlasChat = {
             const response = await window.NexusAtlasGemini.ask(text);
             this.removeElement(typingId);
 
-            // Afficher la réponse
-            if (response.reply) {
+            // Afficher la réponse (rendez-vous : elle dépend des garages du réseau, voir plus bas)
+            if (response.reply && response.action !== "GARAGE_APPOINTMENT") {
                 this.addMessage(response.isAIGenerated ? "Nexus Atlas (réponse d'IA)" : "Nexus Atlas", response.reply, "ai");
             }
 
@@ -76,6 +77,17 @@ window.NexusAtlasChat = {
             if (response.executed) {
                 this.close();
                 window.ScreenManager?.close();
+                return;
+            }
+
+            if (response.action === "GARAGE_APPOINTMENT") {
+                const { text: answer, card } = await window.GarageAppointment.reply(text);
+                this.addMessage("Nexus Atlas", answer, "ai");
+                const container = document.getElementById(this.chatContainerId);
+                if (card && container) {
+                    container.appendChild(card);
+                    container.scrollTop = container.scrollHeight;
+                }
                 return;
             }
 

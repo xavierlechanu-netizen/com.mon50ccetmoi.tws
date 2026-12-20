@@ -7,6 +7,12 @@ const CHEZ_SOI = /^(?:(?:la |ma )?maison|(?:mon )?domicile|moi)$/iu;
 // Un lieu sans nom ni ville : le chercher tel quel mènerait n'importe où
 const LIEU_VAGUE = /^(?:le |la |l['’]|mon |ma |un |une )?(?:garage|garagiste|travail|boulot|bureau|[ée]cole|coll[èe]ge|lyc[ée]e|magasin|station|pompe|droite|gauche|pied)(?:$|\s+(?:demain|aujourd|maintenant|ce|pour|avec|et)(?!\p{L}))/iu;
 
+// Rendez-vous au garage (garage-appointment.js), pas chez le médecin ni au point de départ d'un cortège
+const RDV = /(?<!\p{L})(?:rendez[- ]?vous|rdv)(?!\p{L})/iu;
+const PRENDRE_RDV = /(?<!\p{L})(?:pren\p{L}*|fix\p{L}*|demand\p{L}*|r[ée]serv\p{L}*|veux|voudrais|besoin|faut|avoir)(?:[- ](?:moi|nous))?\s+(?:d['’])?(?:(?:un|mon|le)\s+)?(?:rendez[- ]?vous|rdv)(?!\p{L})/iu;
+const CHANGER_RDV = /(?<!\p{L})(?:annul|d[ée]cal|d[ée]plac|report|chang)\p{L}*\s+(?:(?:un|mon|le|ce)\s+)?(?:rendez[- ]?vous|rdv)/iu;
+const RDV_AILLEURS = /(?<!\p{L})(?:j['’]ai (?:d[ée]j[àa] )?(?:pris )?(?:un )?(?:rendez|rdv)|en retard|point de rendez|cort[èe]ge|convoi|balade|m[ée]decin|docteur|dentiste|h[ôo]pital|pr[ée]fecture|mairie|auto[- ]?[ée]cole|(?<!sans )permis|assur|banque|avocat|contr[ôo]les? technique|quand(?! tu)|combien|pourquoi)/iu;
+
 /** Destination dite par le pilote (« aller à Versailles ? » → « Versailles »), ou null. */
 function destinationDe(phrase) {
   // « Est-ce que je peux aller à… » demande une permission, pas un itinéraire
@@ -73,7 +79,7 @@ window.NexusAtlasEngine = {
       !/^comment (?:connaître|savoir|voir) /.test(q);
     const question = !commandeQuestion &&
       (/^(?:comment|pourquoi|quand|combien|[àa] quoi|quel(?:le)?s?)(?!\p{L})|que faire/u.test(q) || /\p{L}-(?:t-)?(?:ils?|elles?|on|je)(?!\p{L})/u.test(q));
-    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "ASK_DESTINATION", "JOKE", "IDENTITY"].includes(result.action)) {
+    if (question && !["EMERGENCY_CALL", "NAVIGATE_TO", "GO_HOME", "ASK_DESTINATION", "JOKE", "IDENTITY", "GARAGE_APPOINTMENT", "APPOINTMENT_INFO"].includes(result.action)) {
       return { action: "UNKNOWN", reply: this.getRandomResponse("error") };
     }
     return result;
@@ -102,6 +108,13 @@ window.NexusAtlasEngine = {
         action: "EMERGENCY_CALL",
         reply: `Attention. Mode urgence activé. Je prépare l'appel aux services de secours.`,
       };
+    }
+    // Rendez-vous au garage : Nexus prépare la demande, le pilote l'envoie, le garage confirme
+    else if (CHANGER_RDV.test(t)) {
+      return { action: "APPOINTMENT_INFO", reply: `Je ne garde aucun rendez-vous. Pour l'annuler ou le changer, appelez le garage.` };
+    } else if (RDV.test(t) && !RDV_AILLEURS.test(t) && (PRENDRE_RDV.test(t) || (!destination && /(?<!\p{L})garag/u.test(t)))) {
+      if (window.isRiding) return { action: "APPOINTMENT_INFO", reply: `Arrêtez-vous d'abord, puis redemandez-moi votre rendez-vous.` };
+      return { action: "GARAGE_APPOINTMENT", reply: `Je prépare la demande, vous l'envoyez, et c'est le garage qui confirme.` };
     }
     // Prix des stations. « Mon scooter sent l'essence » n'en est pas une demande.
     else if (

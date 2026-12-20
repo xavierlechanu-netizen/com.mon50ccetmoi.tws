@@ -45,6 +45,51 @@ test.each([
   ["comment est la météo", "WEATHER_CHECK"],
 ])("la commande « %s » reste une commande", (q, attendu) => expect(action(q)).toBe(attendu));
 
+// Rendez-vous dans un garage du réseau (20/12/2026)
+test.each([
+  "prends rendez-vous au garage",
+  "prends rdv chez moto exemple",
+  "prends-moi rendez-vous à mon garage pour une vidange mardi matin",
+  "je veux un rendez-vous pour une révision",
+  "j'aimerais prendre un rendez-vous",
+  "tu peux me prendre rdv demain",
+  "puis-je prendre rendez-vous au garage ?",
+  "comment prendre rendez-vous au garage ?",
+  "je voudrais aller au garage, prends rendez-vous",
+  "rendez-vous garage",
+  "prends rendez-vous quand tu peux",
+  "prends rendez-vous pour ma voiture sans permis",
+])("« %s » prépare une demande de rendez-vous", (q) => expect(action(q)).toBe("GARAGE_APPOINTMENT"));
+
+test.each([
+  "j'ai rendez-vous demain au garage",
+  "j'ai pris rendez-vous au garage",
+  "je suis en retard à mon rendez-vous au garage",
+  "prends rendez-vous chez le dentiste",
+  "prendre rendez-vous pour le contrôle technique",
+  "prends rendez-vous pour le permis AM",
+  "le point de rendez-vous du cortège",
+  "quand prendre rendez-vous pour une révision ?",
+  "combien coûte un rendez-vous au garage",
+])("« %s » n'ouvre pas de demande de rendez-vous", (q) => expect(action(q)).not.toBe("GARAGE_APPOINTMENT"));
+
+test("un rendez-vous reste une destination quand on demande la route", () => {
+  expect(action("emmène-moi à mon rendez-vous à Lyon")).toBe("NAVIGATE_TO");
+});
+
+test("annuler : Nexus ne garde aucun rendez-vous, il le dit", () => {
+  for (const q of ["annule mon rendez-vous", "annuler rdv", "décale mon rdv au garage", "je veux annuler le rendez-vous"]) {
+    expect(nexus(q)).toMatchObject({ action: "APPOINTMENT_INFO", reply: expect.stringMatching(/appelez le garage/i) });
+  }
+});
+
+test("en roulant : Nexus demande de s'arrêter, il n'ouvre pas de formulaire", () => {
+  ctx.window.isRiding = true;
+  try {
+    expect(nexus("prends rendez-vous au garage")).toMatchObject({ action: "APPOINTMENT_INFO", reply: expect.stringMatching(/arrêtez-vous/i) });
+  } finally { ctx.window.isRiding = false; }
+});
+
 // Audit du 12/12/2026 : « joint », « test », « positif » donnaient un avertissement drogue (avec une peine
 // fausse), « contrôle technique » ouvrait le menu de la police
 test.each([
