@@ -11,6 +11,7 @@ import { checkHazardProximity } from './hazard-alerts.js';
 import { checkZfeEntry } from './zfe-zones.js';
 import { checkAccidentZone } from './accident-zones.js';
 import { onGpsFix } from './route-guidance.js';
+import { followsPilot } from './map-follow.js';
 
 // Positions GPS → updatePosition ; démarrage du GPS → écran maintenu allumé
 // (fonctions déclarées plus bas, disponibles dès maintenant)
@@ -370,8 +371,10 @@ function updatePosition(position) {
     }
   }
 
-  // Centrage sur chaque position, sans animation (aussi le premier centrage, au démarrage)
-  if (map) {
+  // Centrage sur chaque position, sans animation (aussi le premier centrage, au démarrage),
+  // sauf si le pilote a déplacé la carte (map-follow.js)
+  const follow = map ? followsPilot(map, (speed || 0) * 3.6 > 5) : false;
+  if (follow) {
     map.setCenter(currentPosition);
   }
 
@@ -577,8 +580,10 @@ iconContent.innerHTML = `<div style="background-color: #1a1a1a; color: ${color};
         strokeWeight: 1,
       });
 
-      map.setCenter(currentPosition);
-      map.panBy(0, -100, { animate: false });
+      if (follow) {
+        map.setCenter(currentPosition);
+        map.panBy(0, -100, { animate: false });
+      }
     } else {
       const totalKm = window.session?.totalDistance || 0;
       const color = totalKm >= 10000 ? "#B9F2FF" : "#cca000";
@@ -607,8 +612,10 @@ iconContent.innerHTML = `<div style="background-color: #1a1a1a; color: ${color};
 
       // On recentre et on décale pour la visibilité. Sans animation : le décalage interrompait le
       // glissement en cours et la carte dérivait de 100 px à chaque position, même à l'arrêt.
-      map.setCenter(currentPosition);
-      map.panBy(0, -100, { animate: false });
+      if (follow) {
+        map.setCenter(currentPosition);
+        map.panBy(0, -100, { animate: false });
+      }
     }
   }
 
