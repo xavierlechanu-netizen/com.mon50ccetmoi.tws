@@ -314,7 +314,10 @@ function createSovereignApp(options = {}) {
     const referral = createReferralService({ store, audit });
     const GARAGE_ROUTES = {
         "GET /api/v1/garages": (u) => garages.publicList(u),
-        "GET /api/v1/garage/dashboard": (u) => garages.dashboard(u),
+        "GET /api/v1/garage/dashboard": async (u) => {
+            if (u) await payments.settlePending(u.uid, "GARAGE_FEE");
+            return garages.dashboard(u);
+        },
         "PATCH /api/v1/garage/profile": (u, body) => garages.saveProfile(u, body),
         "POST /api/v1/garage/clients": (u, body) => garages.linkClient(u, body),
         "POST /api/v1/garage/maintenance": (u, body) => garages.addGarageLog(u, body),

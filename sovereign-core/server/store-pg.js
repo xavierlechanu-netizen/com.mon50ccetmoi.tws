@@ -936,6 +936,16 @@ function createPgStore({ connectionString, pool } = {}) {
         },
 
         /** Commande en attente récente du même acheteur pour le même produit (double clic, fenêtre fermée). */
+        async listPendingPaymentOrders(uid, product) {
+            if (!UUID_RE.test(String(uid))) return [];
+            const { rows } = await db.query(
+                `SELECT * FROM revolut_orders WHERE user_uid = $1 AND report_type = $2 AND status = 'PENDING'
+                  ORDER BY created_at DESC LIMIT 5`,
+                [uid, product]
+            );
+            return rows.map(mapOrder);
+        },
+
         async findReusablePendingOrder(uid, product, sinceMs) {
             if (!UUID_RE.test(String(uid))) return null;
             const { rows } = await db.query(

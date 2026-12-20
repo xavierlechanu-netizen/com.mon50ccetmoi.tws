@@ -574,6 +574,10 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             const o = [...orders.values()].find((x) => x.caseId === caseId);
             return o ? { ...o } : null;
         },
+        async listPendingPaymentOrders(uid, product) {
+            return [...orders.values()].reverse().filter((x) => x.uid === uid && x.product === product &&
+                x.status === "PENDING").slice(0, 5).map((o) => ({ ...o }));
+        },
         async findReusablePendingOrder(uid, product, sinceMs) {
             const o = [...orders.values()].reverse().find((x) => x.uid === uid && x.product === product &&
                 x.status === "PENDING" && x.orderToken && Date.parse(x.createdAt) > sinceMs);

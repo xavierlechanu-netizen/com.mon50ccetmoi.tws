@@ -290,6 +290,23 @@ describe("Paiement confirmé : livré une seule fois, et seulement si Revolut le
     expect((await status(app, o.body.case_id)).body.paid).toBe(false);
   });
 
+  test("webhook perdu et page fermée : ouvrir l'espace garage livre la commande payée", async () => {
+    const { app, api, store } = setup();
+    const o = await order(app, "GARAGE_FEE");
+    api.setState(o.body.order_id, "completed");
+    await call(app, "GET", "/api/v1/garage/dashboard", { auth: token(PILOTE) });
+    expect((await store.findUserById(PILOTE)).isCertifiedGarage).toBe(true);
+    expect(await store.listInvoicesToIssue()).toHaveLength(1);
+  });
+
+  test("commande déjà payée : un nouveau clic ne fait pas payer deux fois", async () => {
+    const { app, api } = setup();
+    const o = await order(app, "GARAGE_FEE");
+    api.setState(o.body.order_id, "completed");
+    expect((await order(app, "GARAGE_FEE")).status).toBe(409);
+    expect(api.calls.filter((x) => x.method === "POST")).toHaveLength(1);
+  });
+
   test("droit d'entrée garage payé : garage certifié sur le serveur, facture, journal ; webhook rejoué sans effet", async () => {
     const { app, api, store } = setup();
     const o = await order(app, "GARAGE_FEE");
