@@ -1,12 +1,13 @@
 /**
  * Demande de rendez-vous au garage, préparée par Nexus Atlas (20/12/2026).
  *
- * Seulement les garages du réseau (GET /api/v1/garages : droit d'entrée payé, charte acceptée).
+ * Réservé aux comptes GOLD, et seulement dans les garages du réseau (GET /api/v1/garages : droit d'entrée payé, charte acceptée).
  * Nexus prépare la demande, le pilote l'envoie lui-même (téléphone ou e-mail), le garage confirme :
  * ne jamais écrire « réservé ». La demande ne passe pas par notre serveur.
  */
 import { CONFIG } from './config.js';
 import { distanceMeters } from './geo-math.js';
+import { isGold } from './gold-gate.js';
 
 const FAVORITE_KEY = "mon_garage";
 const REASONS = ["vidange", "révision", "entretien", "freins", "frein", "pneus", "pneu", "batterie", "courroie", "bougie", "variateur", "panne", "réparation"];
@@ -30,21 +31,21 @@ function dateFrom(text, today) {
   return said.length === 1 ? inDays(((DAYS.indexOf(said[0]) - today.getDay() + 6) % 7) + 1) : "";
 }
 
+/** Garages joignables (téléphone ou e-mail), du plus proche au plus loin. */
+export function reachableGarages(garages, position) {
+  return garages.filter((g) => g.phone || g.email)
+    .map((garage) => ({ garage, km: position ? Math.round(distanceMeters(position.lat, position.lng, garage.lat, garage.lng) / 1000) : null }))
+    .sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
+}
+
 /**
- * Ce que Nexus comprend de la phrase. Ordre du choix : garage nommé, « mon garage » retenu sur ce
+ * Ce que Nexus comprend de la phrase (`garages` : déjà triés par reachableGarages). Ordre du choix : garage nommé, « mon garage » retenu sur ce
  * téléphone, puis le plus proche. `unknown` : le pilote nomme un garage qui n'est pas dans le réseau.
  */
-export function parseAppointment(text, { garages, favorite = null, position = null, today = new Date() }) {
-  const km = (g) => (position ? Math.round(distanceMeters(position.lat, position.lng, g.lat, g.lng) / 1000) : null);
-  const reachable = garages.filter((g) => g.phone || g.email)
-    .map((garage) => ({ garage, km: km(garage) }))
-    .sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
-  const list = reachable.map((r) => r.garage);
-  const named = list.find((g) => hasWord(text, g.name));
+export function parseAppointment(text, { garages, favorite = null, today = new Date() }) {
+  const named = garages.find((g) => hasWord(text, g.name));
   return {
-    garages: list,
-    distances: reachable.map((r) => r.km),
-    garage: named || list.find((g) => g.name === favorite) || list[0] || null,
+    garage: named || garages.find((g) => g.name === favorite) || garages[0] || null,
     unknown: !named && /(?<!\p{L})chez\s+(?!(?:moi|mon|ma|le|la|un|une)(?!\p{L}))\p{L}/iu.test(text),
     reason: REASONS.find((r) => hasWord(text, r)) || "",
     date: dateFrom(text, today),
@@ -65,7 +66,8 @@ export function appointmentMessage({ reason, date, moment, vehicle }) {
 }
 
 /** Formulaire affiché dans le chat. Construit sans HTML : un nom de garage piégé reste du texte. */
-export function buildAppointmentCard({ garages, distances, garage, reason, date, moment, today }) {
+export function buildAppointmentCard({ garage, reason, date, moment, today }, reachable) {
+  const garages = reachable.map((r) => r.garage);
   const FIELD = "display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:10px; font-size:16px; border-radius:8px; border:1px solid #555; background:#222; color:#fff; color-scheme:dark;";
   const BUTTON = "flex:1 1 130px; padding:12px; border-radius:10px; text-align:center; font-weight:bold; text-decoration:none; color:#000;";
   const el = (tag, props = {}, css = "") => {
@@ -85,7 +87,7 @@ export function buildAppointmentCard({ garages, distances, garage, reason, date,
     return s;
   };
 
-  const who = select("garage", garages.map((g, i) => g.name + (distances[i] === null ? "" : ` (${distances[i]} km à vol d'oiseau)`)), garages.indexOf(garage));
+  const who = select("garage", reachable.map((r) => r.garage.name + (r.km === null ? "" : ` (${r.km} km à vol d'oiseau)`)), garages.indexOf(garage));
   const address = el("div", {}, "margin:-6px 0 12px; font-size:0.85rem; color:#bbb;");
   const why = el("input", { name: "reason", type: "text", maxLength: 80, placeholder: "Vidange, révision, freins…", value: reason }, FIELD);
   const when = el("input", { name: "date", type: "date", min: today, value: date }, FIELD);
@@ -111,7 +113,7 @@ export function buildAppointmentCard({ garages, distances, garage, reason, date,
     for (const a of [call, mail]) a.style.display = a.hidden ? "none" : "";
     call.href = `tel:${String(g.phone || "").replace(/[^0-9+]/g, "")}`;
     const body = appointmentMessage({ reason: why.value.trim(), date: when.value, moment: MOMENTS[part.selectedIndex - 1] || "", vehicle: vehicle.value.trim() });
-    mail.href = `mailto:${encodeURIComponent(g.email || "").replace("%40", "@")}?subject=${encodeURIComponent("Demande de rendez-vous")}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
+    mail.href = `mailto:${encodeURIComponent(g.email || "").replace(/%40/g, "@")}?subject=${encodeURIComponent("Demande de rendez-vous")}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
   };
   const remember = () => localStorage.setItem(FAVORITE_KEY, garages[who.selectedIndex].name);
   card.addEventListener("input", refresh);
@@ -131,6 +133,7 @@ export function buildAppointmentCard({ garages, distances, garage, reason, date,
 
 /** Réponse de Nexus dans le chat : une phrase, et le formulaire s'il y a un garage à proposer. */
 export async function appointmentReply(text, { fetchFn = fetch } = {}) {
+  if (!isGold()) return { text: "La demande de rendez-vous fait partie du compte GOLD." };
   let garages;
   try {
     const res = await fetchFn(`${CONFIG.SOVEREIGN.API_URL}/garages`);
@@ -140,13 +143,14 @@ export async function appointmentReply(text, { fetchFn = fetch } = {}) {
     console.warn("[Rendez-vous] Liste des garages indisponible :", e.message);
     return { text: "Je n'arrive pas à charger la liste des garages du réseau. Vérifiez votre connexion, puis redemandez-moi." };
   }
-  const request = parseAppointment(text, { garages, favorite: localStorage.getItem(FAVORITE_KEY), position: window.currentPosition });
+  const reachable = reachableGarages(garages, window.currentPosition);
+  const request = parseAppointment(text, { garages: reachable.map((r) => r.garage), favorite: localStorage.getItem(FAVORITE_KEY) });
   if (!request.garage) {
     return { text: "Aucun garage du réseau ne peut encore recevoir de demande. Votre garagiste peut s'inscrire ici : mon50ccetmoi.com/garage.html" };
   }
   return {
     text: request.unknown ? "Je n'ai pas trouvé ce garage dans notre réseau. Voici ceux qui en font partie." : "Vérifiez la demande, puis envoyez-la : c'est le garage qui confirme.",
-    card: buildAppointmentCard(request),
+    card: buildAppointmentCard(request, reachable),
   };
 }
 

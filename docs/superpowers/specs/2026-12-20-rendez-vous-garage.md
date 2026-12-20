@@ -2,7 +2,7 @@
 
 **But :** le pilote dit à Nexus « prends rendez-vous à mon garage pour une vidange mardi matin » ; Nexus prépare la demande, le pilote l'envoie d'un geste (téléphone ou e-mail), le garage confirme.
 
-**Décisions de Xavier :** Nexus prépare, le pilote envoie ; **seulement les garages du réseau** (droit d'entrée payé, charte acceptée). Pas les garages affichés gratuitement.
+**Décisions de Xavier :** Nexus prépare, le pilote envoie ; **seulement les garages du réseau** (droit d'entrée payé, charte acceptée). Pas les garages affichés gratuitement. Réservé aux **comptes GOLD**.
 
 **Écarté :** réponse du garage dans l'appli (il faudrait prévenir le garage : ni e-mail ni notification côté serveur aujourd'hui) ; vrai agenda de créneaux (trop lourd sans garage inscrit) ; SMS (budget réservé au SOS).
 

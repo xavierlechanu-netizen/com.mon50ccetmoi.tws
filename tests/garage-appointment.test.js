@@ -12,15 +12,17 @@ const sansModules = (f) => lire(f).replace(/^import .*$/gm, "").replace(/^export
 
 const { distanceMeters } = new Function(`${sansModules("geo-math.js")}; return { distanceMeters };`)();
 const CONFIG = { SOVEREIGN: { API_URL: "https://api.test/api/v1" } };
-const A = new Function("CONFIG", "distanceMeters",
-  `${sansModules("garage-appointment.js")}; return { parseAppointment, appointmentMessage, buildAppointmentCard, appointmentReply };`)(CONFIG, distanceMeters);
+const isGold = () => window.session?.isGold === true; // comme gold-gate.js
+const A = new Function("CONFIG", "distanceMeters", "isGold",
+  `${sansModules("garage-appointment.js")}; return { reachableGarages, parseAppointment, appointmentMessage, buildAppointmentCard, appointmentReply };`)(CONFIG, distanceMeters, isGold);
 
 const TEMOIN = { name: "Garage Témoin", address: "1 rue du Test, 43200 Yssingeaux", phone: "04 00 00 00 01", email: "garage@example.com", lat: 45.14, lng: 4.12 };
 const LOIN = { name: "Atelier Lointain", address: "2 rue du Test, 75001 Paris", phone: "01 00 00 00 00", email: null, lat: 48.85, lng: 2.48 };
 const MUET = { name: "Garage Muet", address: "1 rue A, 43000 Le Puy", phone: null, email: null, lat: 45.04, lng: 3.88 };
 const DIMANCHE = new Date(2026, 11, 20); // dimanche 20 décembre 2026
 const MARDI = new Date(2026, 11, 22);
-const lireDemande = (texte, opts = {}) => A.parseAppointment(texte, { garages: [LOIN, TEMOIN, MUET], today: DIMANCHE, ...opts });
+const lireDemande = (texte, { garages = [LOIN, TEMOIN, MUET], position, ...opts } = {}) =>
+  A.parseAppointment(texte, { garages: A.reachableGarages(garages, position).map((r) => r.garage), today: DIMANCHE, ...opts });
 
 beforeEach(() => { localStorage.clear(); document.body.replaceChildren(); delete window.session; });
 
@@ -67,8 +69,8 @@ describe("Quel garage", () => {
   });
 
   test("garage sans téléphone ni e-mail : pas proposé", () => {
-    expect(lireDemande("rdv").garages).not.toContain(MUET);
-    expect(A.parseAppointment("rdv", { garages: [MUET], today: DIMANCHE }).garages).toEqual([]);
+    expect(A.reachableGarages([LOIN, MUET, TEMOIN]).map((r) => r.garage)).toEqual([LOIN, TEMOIN]);
+    expect(lireDemande("rdv", { garages: [MUET] }).garage).toBeNull();
   });
 });
 
@@ -83,7 +85,7 @@ test("le message demande, il n'annonce jamais une réservation", () => {
 
 describe("La carte affichée dans le chat", () => {
   const carte = (texte, garages = [TEMOIN, LOIN]) => {
-    const c = A.buildAppointmentCard(lireDemande(texte, { garages }));
+    const c = A.buildAppointmentCard(lireDemande(texte, { garages }), A.reachableGarages(garages));
     document.body.append(c);
     return c;
   };
@@ -141,6 +143,19 @@ describe("La carte affichée dans le chat", () => {
 
 describe("La réponse dans le chat", () => {
   const liste = (garages, ok = true) => jest.fn().mockResolvedValue({ ok, json: async () => ({ garages }) });
+  beforeEach(() => { window.session = { isGold: true }; });
+
+  test("réservé aux comptes GOLD : sans GOLD, pas de formulaire ni de demande au serveur", async () => {
+    for (const session of [undefined, { isGold: false }]) {
+      window.session = session;
+      const fetchFn = liste([TEMOIN]);
+      const r = await A.appointmentReply("prends rendez-vous au garage", { fetchFn });
+      expect(r.card).toBeUndefined();
+      expect(r.text).toMatch(/compte GOLD/);
+      expect(r.text).not.toMatch(/€|acheter|abonne/i); // l'appli du Play Store n'a pas le droit d'y renvoyer
+      expect(fetchFn).not.toHaveBeenCalled();
+    }
+  });
 
   test("réseau vide : dit franchement, sans formulaire", async () => {
     const r = await A.appointmentReply("rdv", { fetchFn: liste([]) });
