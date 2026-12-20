@@ -58,6 +58,27 @@ const URGENCES = [
   "Il ne respire plus",
   "Je fais un malaise",
   "Je suis en panne, appelle les pompiers",
+  // Partaient vers Mistral avant le 20/12/2026 : « la », « le », « appelez », « envoyez », souffle, percuté
+  "Appelle la police",
+  "Appelez la police",
+  "Il faut appeler la gendarmerie",
+  "Appelle le 15",
+  "Appelle le 18",
+  "Appelez les secours",
+  "Envoyez les secours",
+  "Vite, envoie les pompiers",
+  "J'ai besoin des secours",
+  "Besoin de secours vite",
+  "Je n'arrive plus à respirer",
+  "Je ne peux plus respirer",
+  "J'ai du mal à respirer",
+  "Je vais m'évanouir",
+  "Mon père fait une crise cardiaque",
+  "Arrêt cardiaque",
+  "Une voiture m'a foncé dessus",
+  "On m'est rentré dedans",
+  "Je ne sens plus ma jambe",
+  "On m'a agressé",
 ];
 const PAS_URGENCES = [
   "J'ai mal réglé mon carburateur",
@@ -79,6 +100,16 @@ const PAS_URGENCES = [
   "Il y a la police au rond-point",
   "Quelle pression pour mes pneus ?",
   "Raconte-moi une blague",
+  "Où ranger la roue de secours ?",
+  "La police est au rond-point",
+  "Contrôle de police devant",
+  "J'ai appelé le garage le 15 décembre",
+  "Je dois appeler le 18 décembre",
+  "On m'a volé mon scooter, faut-il appeler la police ?",
+  "Comment prévenir la police d'un vol ?",
+  "Mon moteur a du mal à démarrer",
+  "Je ne sens plus mes doigts avec le froid",
+  "J'ai roulé dessus avec la roue avant",
 ];
 
 function fakeLlm(reply = "Vérifiez la bougie et le filtre à air. ⚠️ Je suis une intelligence artificielle d'assistance. Faites valider ces informations par un garagiste.") {
@@ -318,6 +349,13 @@ describe("Appli : Nexus Atlas d'abord", () => {
     expect(r).toMatchObject({ source: "nexus", action: "NONE", executed: true });
     expect(localEngine.executeAction).toHaveBeenCalled();
     expect(askServer).not.toHaveBeenCalled();
+  });
+
+  test.each(["WEATHER_CHECK", "AI_DIAGNOSTIC", "SOCIAL_RADAR", "GO_HOME", "ASK_DESTINATION"])("%s : une réponse à lire, rien à exécuter", async (a) => {
+    const localEngine = { processQuery: () => ({ action: a, reply: "Réponse." }), executeAction: jest.fn() };
+    const r = await L.createNexusBrainLocal({ localEngine, loadLegal: async () => null, askServer: jest.fn() }).ask("question");
+    expect(r).toEqual({ reply: "Réponse.", action: "CHAT", source: "nexus" });
+    expect(localEngine.executeAction).not.toHaveBeenCalled();
   });
 
   test("loi : base Légifrance de l'appli (texte simple, source citée)", async () => {

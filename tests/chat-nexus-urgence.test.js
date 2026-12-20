@@ -45,3 +45,35 @@ test("gros mot sans urgence : toujours bloqué", async () => {
   await envoyer("putain de scooter", URGENCE);
   expect(window.NexusAtlasGemini.ask).not.toHaveBeenCalled();
 });
+
+test("commande exécutée : le chat se ferme, sinon il cache la carte et le menu", async () => {
+  window.ScreenManager = { close: jest.fn() };
+  await envoyer("danger sur la route", { reply: "Choisissez dans le menu.", action: "NONE", source: "nexus", executed: true });
+  expect(window.ScreenManager.close).toHaveBeenCalled();
+  window.ScreenManager.close.mockClear();
+  await envoyer("bonjour", { reply: "Bonjour.", action: "CHAT", source: "mistral" });
+  expect(window.ScreenManager.close).not.toHaveBeenCalled();
+});
+
+test("une idée n'est jamais annoncée comme transmise ; Nexus dit où l'envoyer", async () => {
+  await envoyer("ce serait bien d'ajouter un mode nuit", { reply: "D'accord.", action: "CHAT", source: "mistral", detectedSuggestion: { idea: "Un mode nuit" } });
+  expect(document.body.textContent).not.toMatch(/transmise|backlog/);
+  expect(document.body.textContent).toMatch(/contact@mon50ccetmoi\.com/);
+});
+
+test("une réponse d'IA est signalée comme telle (AI Act, art. 50)", async () => {
+  await envoyer("une astuce ?", { reply: "Une astuce.", action: "CHAT", source: "mistral", isAIGenerated: true });
+  expect(document.body.textContent).toMatch(/Nexus Atlas \(réponse d'IA\)/);
+});
+
+test("plus de publication Facebook ni de « Gemini » dans le chat", () => {
+  expect(lire("nexus-atlas-chat.js")).not.toMatch(/facebook|gemini non|IA Gemini/i);
+});
+
+test("idées repérées : rien n'est gardé sur le téléphone ni envoyé à Firestore", () => {
+  expect(lire("nexus-semantic-analyzer.js") + lire("nexus-atlas-gemini.js")).not.toMatch(/localStorage|firestore\(|recordSuggestion/);
+});
+
+test("prix des stations : pas de points ni de partage promis pour rien", () => {
+  expect(lire("community-gas.js")).not.toMatch(/\+5 P|synchronisé avec la communauté|testAddPoints/);
+});

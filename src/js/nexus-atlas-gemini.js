@@ -13,7 +13,6 @@ import { createNexusBrainLocal } from './nexus-brain-local.js';
 
 class NexusAtlasGemini {
     constructor() {
-        this.sessionId = "session_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
         this.semanticAnalyzer = window.NexusSemanticAnalyzer || new NexusSemanticAnalyzer();
         this.brain = createNexusBrainLocal({ ...this.brainDeps(), localEngine: window.NexusAtlasEngine || null });
     }
@@ -34,10 +33,7 @@ class NexusAtlasGemini {
                 const found = this.semanticAnalyzer ? this.semanticAnalyzer.analyze(userText) : null;
                 if (found && found.isSuggestion) {
                     result.detectedSuggestion = { idea: found.idea, category: found.category, impact: found.impact,
-                        confidence: found.confidence, detectedBy: "edge_semantic" };
-                    if (typeof this.semanticAnalyzer.recordSuggestion === "function") {
-                        this.semanticAnalyzer.recordSuggestion(result.detectedSuggestion, userText, { sessionId: this.sessionId });
-                    }
+                        confidence: found.confidence };
                 }
             } catch (e) {
                 console.warn("[Nexus Atlas] Analyse des idées non bloquante :", e.message);

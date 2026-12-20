@@ -46,13 +46,20 @@ export const EMERGENCY_PATTERNS = [
   /\b(blesse|blessee|blesses|blessees|blessure|saigne|saignent|saignement|sang|evanoui|evanouie|inconscient|inconsciente|fracture|casse la jambe|casse le bras)\b/,
   // « J'ai mal réglé / compris » n'est pas une douleur : liste des erreurs, tout le reste reste une urgence
   /\bj'ai (tres |trop )?mal\b(?! (regle|compris|serre|mis|monte|remonte|visse|devisse|branche|rempli|entendu|lu|vu|fait|choisi|gare|ferme|note|ecrit|explique|place|pose|change|nettoye|installe|a comprendre|a demarrer)\b)/,
-  /\b(appelle|appeler|prevenir) (les )?(secours|pompiers|samu|police|gendarmerie|112|15|18|17)\b/,
+  /\b(appelle|appelez|appeler|prevenir|previens|prevenez|envoie|envoyez) (les |la |le )?(secours|pompiers|samu|112|15|18|17)\b(?! (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b)/,
+  // Un vol se signale à la police, mais ne doit pas alerter les proches
+  /^(?!.*\b(vol|vole|volee|voler|voleur)\b).*\b(appelle|appelez|appeler|prevenir|previens|prevenez|envoie|envoyez) (la )?(police|gendarmerie)\b/,
+  /\b(m'a|m'ont|fait|faite|ete) (agresse|agressee|agresser)\b/,
+  /\bbesoin (de|des) secours\b/,
   SERVICES_DE_SECOURS,
   // « il ne bouge plus » : une personne (un « il » qui désigne le scooter donne une alerte à annuler, côté sûr)
   /\b(il|elle|ils|elles) ne (bouge|bougent|respire|respirent) plus\b|\bmalaise\b/,
   // Ajout du 16/12/2026 : phrases passées à côté (« je me suis fait renverser », « mon ami ne respire plus »)
   /\b(fait|faite) (renverser|percuter|faucher)\b|\baccrochage\b|\bne (respire|respirent) plus\b/,
   /\bje suis (a|par) terre\b|\b(me|se) relever\b|\bcasse la (gueule|figure)\b|\bme suis (pris|prise) (une voiture|un camion|un mur|un poteau|un arbre)\b/,
+  // Ajout du 20/12/2026 : partaient vers Mistral (souffle, cœur, « m'a foncé dessus », membre insensible)
+  /\b(plus|pas|mal) a respirer\b|\bpeux (plus|pas) respirer\b|\brespire mal\b|\bevanouir\b|\b(crise|arret) cardiaque\b/,
+  /\bm'(a|ont|est|sont) (fonce|roule|rentre|rentres) (dessus|dedans)\b|\bne sens plus (ma jambe|mes jambes|mon bras|mes bras)\b/,
   DETRESSE,
 ];
 // « Tomber en panne » n'est pas une chute
@@ -74,7 +81,7 @@ export function isEmergency(text) {
 }
 
 // Réponses de nexus-atlas-voice.js qui ne sont pas des commandes : on les affiche, rien à exécuter
-const INFO_ACTIONS = new Set(["JOKE", "IDENTITY"]);
+const INFO_ACTIONS = new Set(["JOKE", "IDENTITY", "WEATHER_CHECK", "AI_DIAGNOSTIC", "SOCIAL_RADAR", "GO_HOME", "ASK_DESTINATION"]);
 
 /**
  * Texte simple à partir d'un extrait HTML de la base juridique (<strong>, <br>…).

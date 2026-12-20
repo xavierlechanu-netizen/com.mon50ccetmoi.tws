@@ -210,53 +210,10 @@ card.innerHTML = `
                         <i class="fa-solid ${statusIcon}"></i> ${statusText}
                     </div>
                 </div>
-                <div class="gas-footer">
-                    <button class="btn-update-price" data-action="window.CommunityGas.openUpdateModal('${station.id}')">
-                        <i class="fa-solid fa-pen"></i> Mettre à jour (+5 Pts)
-                    </button>
-                </div>
             `;
       listContainer.appendChild(card);
     });
 
     hud.classList.remove("hidden");
-  },
-
-  openUpdateModal: function (stationId) {
-    const station = this.stations.find((s) => s.id === stationId);
-    if (!station) return;
-
-    const hasSP98 = !!station.prices["SP98"];
-    const fuelName = hasSP98 ? "SP98" : "E10";
-    const currentPrice = hasSP98
-      ? station.prices["SP98"].price
-      : station.prices["E10"]
-        ? station.prices["E10"].price
-        : "1.800";
-
-    const newPrice = prompt(
-      `Prix officiel Gouv.fr : ${currentPrice}€.\nEntrez le nouveau prix constaté sur place pour le ${fuelName} :`,
-      currentPrice,
-    );
-
-    if (newPrice !== null && !isNaN(parseFloat(newPrice))) {
-      this.updateStationPrice(stationId, parseFloat(newPrice), fuelName);
-    }
-  },
-
-  updateStationPrice: function (stationId, price, fuelType) {
-    const station = this.stations.find((s) => s.id === stationId);
-    if (station) {
-      if (!station.prices[fuelType]) station.prices[fuelType] = {};
-      station.prices[fuelType].price = price;
-      station.prices[fuelType].updatedBy = "Communauté";
-
-      alert(
-        `Merci ! Le prix a été mis à jour à ${price}€ et synchronisé avec la communauté.\nVous gagnez +5 Points mon50cc.`,
-      );
-      if (typeof window.testAddPoints === "function") window.testAddPoints(5);
-
-      this.renderHUD(this.stations.slice(0, 3));
-    }
   },
 };

@@ -162,56 +162,6 @@ class NexusSemanticAnalyzer {
         }
         return clean.charAt(0).toUpperCase() + clean.slice(1);
     }
-
-    /**
-     * Sauvegarde la suggestion dans Firestore et le stockage local
-     */
-    async recordSuggestion(suggestion, originalText, context = {}) {
-        const { sessionId = "unknown", uid = "anonymous" } = context;
-
-        const payload = {
-            idea: suggestion.idea || originalText.slice(0, 120),
-            originalText: originalText.slice(0, 500),
-            category: suggestion.category || "general",
-            impact: suggestion.impact || "medium",
-            confidence: suggestion.confidence || 0.7,
-            detectedBy: suggestion.detectedBy || "semantic_analyzer",
-            sessionId,
-            uid,
-            timestamp: Date.now(),
-            status: "new"
-        };
-
-        // 1. Sauvegarde dans localStorage pour la Boîte à Idées Admin immédiate
-        try {
-            const raw = localStorage.getItem("suggestions") || "[]";
-            const list = JSON.parse(raw);
-            list.unshift({
-                author: uid === "anonymous" ? "Pilote anonyme" : `Pilote (${uid.slice(0, 6)})`,
-                text: `[${payload.category.toUpperCase()}] ${payload.idea}`,
-                date: new Date().toLocaleDateString("fr-FR"),
-                impact: payload.impact
-            });
-            localStorage.setItem("suggestions", JSON.stringify(list.slice(0, 100)));
-        } catch (e) {
-            // Ignorer si indisponible
-        }
-
-        // 2. Sauvegarde persistante dans Firestore
-        if (typeof firebase !== "undefined" && firebase.firestore) {
-            try {
-                const db = firebase.firestore();
-                await db.collection("nexus_suggestions").add({
-                    ...payload,
-                    created_at: firebase.firestore.FieldValue.serverTimestamp()
-                });
-            } catch (e) {
-                console.warn("[NexusSemanticAnalyzer] Enregistrement Firestore différé :", e.message);
-            }
-        }
-
-        return payload;
-    }
 }
 
 const analyzerInstance = new NexusSemanticAnalyzer();

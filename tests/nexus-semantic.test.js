@@ -67,24 +67,4 @@ describe('Nexus Atlas Semantic Analyzer (AI Act Art. 50 & Amélioration Continue
         expect(res2.isSuggestion).toBe(false);
         expect(res3.isSuggestion).toBe(false);
     });
-
-    test('Enregistre la suggestion dans le stockage local pour la Boîte à Idées Admin', async () => {
-        const analyzer = new NexusSemanticAnalyzer();
-        const suggestion = {
-            idea: "Ajout d'un bouton d'essence urgente",
-            category: "navigation",
-            impact: "medium",
-            confidence: 0.85
-        };
-
-        await analyzer.recordSuggestion(suggestion, "Il faudrait rajouter un bouton essence rapide.", {
-            sessionId: "sess_123",
-            uid: "user_pilot_456"
-        });
-
-        expect(Storage.prototype.setItem).toHaveBeenCalledWith(
-            "suggestions",
-            expect.stringContaining("Ajout d'un bouton d'essence urgente")
-        );
-    });
 });
