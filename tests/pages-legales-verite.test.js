@@ -43,4 +43,11 @@ describe("Pages légales fidèles au service réel", () => {
     for (const p of ["cgv", "terms", "privacy"]) expect(read(p)).not.toMatch(/Nexus Atlas[^<.]*à l'arrêt/);
     expect(read("privacy")).toMatch(/carnet de Nexus, sans lien avec votre compte/);
   });
+
+  // 20/12/2026 : les deux pages renvoyaient les garages à l'article du compte GOLD
+  test.each(["charte-garages", "garage-dashboard"])("%s renvoie à l'article des CGV qui parle du droit d'entrée garage", (p) => {
+    const numero = read(p).match(/article (5 \w+)/)[1];
+    const article = read("cgv").split("<h2>").find((a) => a.startsWith(`${numero}. `));
+    expect(article).toMatch(/Droit d'entrée Garage Partenaire/);
+  });
 });
