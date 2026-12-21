@@ -365,6 +365,38 @@ describe("Services IGN (réseau simulé)", () => {
       expect(calls).toHaveLength(1);
     });
 
+    test("Mouscron tapé depuis Tourcoing : la ville belge passe devant les rues françaises du même nom", async () => {
+      const ville = { features: [{ geometry: { coordinates: [3.2142, 50.7436] }, properties: { osm_id: 1920616, name: "Mouscron - Moeskroen", type: "city", country: "Belgique", countrycode: "BE" } }] };
+      const rue = { name: "Rue de Mouscron", label: "Rue de Mouscron 59200 Tourcoing", type: "street", score: 0.7 };
+      const mk = (calls) => async (url) => {
+        calls.push(String(url));
+        const u = String(url);
+        const json = u.includes("/photon/be/") ? ville : u.includes("/photon/") ? { features: [] }
+          : u.includes("/completion") ? { results: [{ fulltext: "Rue de Mouscron, 59200 Tourcoing", x: 3.19, y: 50.73 }] }
+          : { features: u.includes("type=municipality") ? [] : [{ geometry: { coordinates: [3.19, 50.73] }, properties: rue }] };
+        return { ok: true, status: 200, json: async () => json };
+      };
+      const o = { photonUrl: "https://api.test", near: { lat: 50.72, lng: 3.16 } };
+      const c1 = [];
+      const r = await E.geocodeAddress("Mouscron", o, mk(c1));
+      expect(r[0].placeId).toBe("1920616");
+      expect(r[1].label).toContain("Tourcoing");
+      const c2 = [];
+      const s = await E.completeAddress("Mouscron", o, mk(c2));
+      expect(s[0]).toMatchObject({ lat: 50.7436, lng: 3.2142 });
+      expect(s.some((x) => x.label.includes("Tourcoing"))).toBe(true);
+      // Une adresse (chiffre ou plus de 2 mots) ou une commune française : Photon n'est pas dérangé
+      for (const q of ["8 rue de Mouscron", "rue de la paix aurec"]) {
+        const c = [];
+        await E.geocodeAddress(q, o, mk(c));
+        expect(c.some((u) => u.includes("/photon/"))).toBe(false);
+      }
+      const c3 = [];
+      const lille = async (url) => { c3.push(String(url)); return { ok: true, status: 200, json: async () => ({ features: [{ geometry: { coordinates: [3.06, 50.63] }, properties: { name: "Lille", label: "Lille", type: "municipality", score: 0.9 } }] }) }; };
+      await E.geocodeAddress("Lille", o, lille);
+      expect(c3.some((u) => u.includes("/photon/"))).toBe(false);
+    });
+
     test("en France ou sans photonUrl : l'IGN comme avant", async () => {
       for (const o of [{ photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } }, { near: bxl }, { photonUrl: "https://api.test", near: { lat: 48.85, lng: 2.35 } }]) {
         const f = fakeFetch({ features: [] });

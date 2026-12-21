@@ -405,6 +405,12 @@ async function photonPartout(opts, q, limit, fetchFn) {
   return parts.flat();
 }
 
+const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
+/** « Mouscron » : un nom de lieu court (ni chiffre, ni plus de 2 mots), pas une adresse. */
+const nomDeLieu = (q) => !/\d/.test(q) && q.split(/\s+/).length <= 2;
+/** Ville d'un Photon qui porte ce nom : elle passe avant les rues françaises du même nom (Mouscron, Tourcoing). */
+const estVille = (x, q) => x.type === "city" && norm(x.name).startsWith(norm(q));
+
 // Types de manœuvre Valhalla → format Google. Les autres (départ, arrivée, tout droit…) : « straight ».
 const VALHALLA_MANEUVER = {
   9: "turn-slight-right", 10: "turn-right", 11: "turn-sharp-right", 12: "uturn-right",
@@ -556,13 +562,14 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
   }
   const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/search?${params}`);
   // « Saint-Flour » : l'IGN met d'abord une rue « Saint Flour » d'Ardèche ; la commune de ce nom passe devant
-  const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
   const isTown = (f) => f.properties?.type === "municipality" && norm(f.properties.name) === norm(q);
   const places = (data.features || []).sort((a, b) => isTown(b) - isTown(a)).map(featureToPlace);
   // Adresse belge ou suisse tapée depuis la France : l'IGN ne trouve rien, ou presque (score faible)
   const meilleur = Math.max(0, ...(data.features || []).map((x) => x.properties?.score || 0));
-  if (!places.length || meilleur < 0.6) places.push(...(await photonPartout(opts, q, 3, fetchFn)));
-  return places;
+  const faible = !places.length || meilleur < 0.6;
+  // « Mouscron » : l'IGN ne connaît que des rues de ce nom (score 0,7), jamais la ville belge. Sans commune française de ce nom, on la cherche aussi.
+  const autres = faible || (nomDeLieu(q) && !(data.features || []).some(isTown)) ? await photonPartout(opts, q, 3, fetchFn) : [];
+  return [...autres.filter((x) => estVille(x, q)), ...places, ...(faible ? autres.filter((x) => !estVille(x, q)) : [])];
 }
 
 /** Adresse la plus proche d'un point. */
@@ -598,8 +605,11 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
     .map((r) => ({ label: r.fulltext, lat: r.y, lng: r.x }));
   const seen = new Set(towns.map((p) => p.label));
   const out = [...towns, ...items.filter((p) => !seen.has(p.label))];
-  if (out.length < 3) out.push(...(await photonPartout(opts, t, 3, fetchFn)).map((x) => ({ label: x.label, lat: x.lat, lng: x.lng })));
-  return out.slice(0, opts.limit || 6);
+  // Aucune commune française ne commence par la saisie (« Mouscron ») : la ville belge peut exister, comme dans geocodeAddress
+  const autres = out.length < 3 || (nomDeLieu(t) && !towns.length) ? await photonPartout(opts, t, 3, fetchFn) : [];
+  const item = (x) => ({ label: x.label, lat: x.lat, lng: x.lng });
+  const final = [...autres.filter((x) => estVille(x, t)).map(item), ...out, ...(out.length < 3 ? autres.filter((x) => !estVille(x, t)).map(item) : [])];
+  return final.slice(0, opts.limit || 6);
 }
 
 /**
@@ -607,7 +617,6 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
  * Clermont-Ferrand pour « Clermont ». Une panne ici laisse les suggestions ordinaires.
  */
 async function completeTowns(text, fetchFn) {
-  const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
   const params = new URLSearchParams({ q: text, type: "municipality", autocomplete: "1", limit: "10" });
   try {
     const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/search?${params}`);
