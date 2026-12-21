@@ -27,6 +27,13 @@ describe("adresses-officielles.sh", () => {
     expect(ligne).not.toContain("sed -n 1p");
   });
 
+  test("DNS cassé de bosa.be : repli sur l'adresse relue sans DNSSEC, certificat HTTPS toujours vérifié (21/12/2026)", () => {
+    expect(script).toContain('[ "$rc" -eq 6 ]');
+    expect(script).toContain("dig +short +cd");
+    expect(script).toContain('--resolve "$hote:443:$ip"');
+    expect(script).not.toMatch(/--insecure|\scurl\b[^\n]* -k /);
+  });
+
   test("garde-fous : pipefail, curl --fail --location --max-time, zip testé, place libre, nettoyage, outils vérifiés", () => {
     expect(script).toMatch(/^set -euo pipefail$/m);
     expect(code).toMatch(/curl --fail .*--location --max-time/);
