@@ -37,7 +37,19 @@ libre_ko="$(df -Pk "$TMP" | awk 'NR==2 {print $4}')"
 [ "${libre_ko:-0}" -ge "$MIN_LIBRE_KO" ] || { echo "place insuffisante dans $TMP : moins de 1 Go libre"; exit 1; }
 
 telecharger() { # $1 = adresse, $2 = fichier de destination ; refuse un fichier vide
-    curl --fail --silent --show-error --location --max-time 1800 -o "$2" "$1"
+    local rc=0 hote ip
+    curl --fail --silent --show-error --location --max-time 1800 -o "$2" "$1" || rc=$?
+    if [ "$rc" -eq 6 ]; then
+        # 21/12/2026 : la signature DNS de bosa.be est cassée, les résolveurs qui vérifient (OVHcloud, Google) répondent SERVFAIL.
+        # On redemande l'adresse avec la vérification coupée (+cd) et on la fixe pour cette seule requête. Le certificat HTTPS
+        # reste vérifié (curl contrôle le nom du site) : seule la signature DNS est contournée. Le nom du site (public) part chez Google.
+        hote="$(sed -E 's#^https?://([^/:]+).*#\1#' <<<"$1")"
+        ip="$(command -v dig >/dev/null && dig +short +cd +time=5 +tries=1 @8.8.8.8 "$hote" A | grep -E '^[0-9]+(\.[0-9]+){3}$' | head -n 1 || true)"
+        if [ -n "$ip" ]; then
+            echo "DNS de $hote refusé par le résolveur : adresse relue avec la vérification DNSSEC coupée"
+            curl --fail --silent --show-error --location --max-time 1800 --resolve "$hote:443:$ip" -o "$2" "$1" || true
+        fi
+    fi
     [ -s "$2" ] || { echo "fichier téléchargé vide"; return 1; }
 }
 
