@@ -213,3 +213,48 @@ describe("Adresses officielles : stockage et recherche (store mémoire)", () => 
     expect(await store.searchOfficialAddresses({ pays: "be", q: "mons" })).toHaveLength(1);
   });
 });
+
+// --- Script de chargement ---
+const { chargerAdresses } = require("../sovereign-core/scripts/adresses-officielles");
+const csv = (entete, lignes) => Readable.from([[entete, ...lignes].join("\n") + "\n"]);
+
+describe("lireCsv : champ démesuré", () => {
+  test("guillemet jamais fermé : erreur claire au lieu de tout garder en mémoire", async () => {
+    const flux = Readable.from(['a,b\n"', "x".repeat(6000), "x".repeat(6000), "\n"]);
+    await expect(tout(A.lireCsv(flux, ","))).rejects.toThrow(/champ trop long/);
+  });
+});
+
+describe("chargerAdresses", () => {
+  const BE_VIEUX = BE_BRU.replace(",current", ",proposed").replace("615867", "222222");
+  test("Belgique : 2 lignes gardées, 1 ignorée (status proposed)", async () => {
+    const store = createMemoryStore();
+    const r = await chargerAdresses({ pays: "be", store, input: csv(BE_ENTETE, [BE_BRU, BE_VLA, BE_VIEUX]) });
+    expect(r).toEqual({ inserted: 2, previous: 0, ignorees: 1 });
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "goorbaan" })).toHaveLength(1);
+  });
+  test("Luxembourg et Suisse : délimiteur point-virgule", async () => {
+    const store = createMemoryStore();
+    expect(await chargerAdresses({ pays: "lu", store, input: csv(LU_ENTETE, [LU_LIGNE]) })).toEqual({ inserted: 1, previous: 0, ignorees: 0 });
+    expect(await chargerAdresses({ pays: "ch", store, input: csv(CH_ENTETE, [CH_LIGNE]) })).toEqual({ inserted: 1, previous: 0, ignorees: 0 });
+  });
+  test("page HTML à la place du CSV : refus, table intacte", async () => {
+    const store = createMemoryStore();
+    await chargerAdresses({ pays: "be", store, input: csv(BE_ENTETE, [BE_BRU, BE_VLA]) });
+    const html = Readable.from(["<!DOCTYPE html>\n<html><body>Erreur 503</body></html>\n"]);
+    await expect(chargerAdresses({ pays: "be", store, input: html })).rejects.toThrow(/colonne.*status/);
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "goorbaan" })).toHaveLength(1);
+  });
+  test("colonne obligatoire absente : le message la nomme", async () => {
+    const sans = (entete, nom) => entete.split(/[,;]/).filter((c) => c !== nom).join(entete.includes(";") ? ";" : ",");
+    const store = createMemoryStore();
+    await expect(chargerAdresses({ pays: "be", store, input: csv(sans(BE_ENTETE, "status"), [BE_BRU]) })).rejects.toThrow("status");
+    await expect(chargerAdresses({ pays: "lu", store, input: csv(sans(LU_ENTETE, "lat_wgs84"), [LU_LIGNE]) })).rejects.toThrow("lat_wgs84");
+    await expect(chargerAdresses({ pays: "ch", store, input: csv(sans(CH_ENTETE, "ADR_EASTING"), [CH_LIGNE]) })).rejects.toThrow("ADR_EASTING");
+  });
+  test("pays inconnu et fichier vide refusés", async () => {
+    const store = createMemoryStore();
+    await expect(chargerAdresses({ pays: "fr", store, input: csv("a", []) })).rejects.toThrow(/pays/);
+    await expect(chargerAdresses({ pays: "be", store, input: Readable.from([""]) })).rejects.toMatchObject({ code: "TOO_SMALL" });
+  });
+});

@@ -27,6 +27,9 @@ function normaliser(s) {
     .trim();
 }
 
+// Aucun champ d'adresse n'approche cette taille : au-delà, le fichier est corrompu (guillemet jamais fermé, page HTML).
+const CHAMP_MAX = 10000;
+
 // CSV en flux : en-tête = 1re ligne, guillemets doublés, \r\n toléré.
 async function* lireCsv(input, delimiteur) {
   const dec = new StringDecoder("utf8");
@@ -51,6 +54,7 @@ async function* lireCsv(input, delimiteur) {
     let t = typeof morceau === "string" ? morceau : dec.write(morceau);
     if (premier && t.length) { premier = false; if (t.charCodeAt(0) === 0xfeff) t = t.slice(1); }
     for (const c of t) {
+      if (champ.length > CHAMP_MAX) throw new Error(`CSV corrompu : champ trop long (plus de ${CHAMP_MAX} caractères).`);
       if (guillemets) {
         if (c === '"') { guillemets = false; apresGuillemet = true; } else champ += c;
         continue;
