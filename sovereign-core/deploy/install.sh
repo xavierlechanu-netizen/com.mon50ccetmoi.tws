@@ -139,6 +139,12 @@ cat > /etc/cron.d/mon50cc-valhalla <<EOF
 EOF
 chmod 644 /etc/cron.d/mon50cc-valhalla
 
+# Adresses officielles (registres belge, luxembourgeois, suisse) : chaque mardi à 2 h UTC, après BRouter et Valhalla du lundi.
+cat > /etc/cron.d/mon50cc-adresses <<EOF
+0 2 * * 2 root $CORE_DIR/deploy/adresses-officielles.sh >> /var/log/mon50cc-adresses.log 2>&1
+EOF
+chmod 644 /etc/cron.d/mon50cc-adresses
+
 # Mistral (5 Go de RAM une fois chargé) coupé chaque nuit de 1 h à 5 h, heure de Paris, été comme hiver : ce cron ne gère pas
 # CRON_TZ, on le lance aux deux heures UTC possibles et la commande vérifie l'heure de Paris.
 # la RAM sert aux sauvegardes et aux reconstructions de cartes. Nexus Atlas répond « Réessayez plus tard » ;
@@ -153,7 +159,7 @@ chmod 644 /etc/cron.d/mon50cc-nuit
 # « su root root » : sous Ubuntu, /var/log est aussi accessible en écriture au groupe syslog, et
 # logrotate refuse alors de tourner les journaux si on ne lui dit pas sous quel compte le faire.
 cat > /etc/logrotate.d/mon50cc <<'EOF'
-/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log /var/log/mon50cc-nuit.log {
+/var/log/mon50cc-backup.log /var/log/mon50cc-auto-update.log /var/log/mon50cc-brouter.log /var/log/mon50cc-valhalla.log /var/log/mon50cc-adresses.log /var/log/mon50cc-nuit.log {
     weekly
     rotate 8
     compress

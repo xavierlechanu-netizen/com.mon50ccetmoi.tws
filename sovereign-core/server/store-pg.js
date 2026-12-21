@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const { Pool } = require("pg");
 const { StoreError } = require("./store-errors");
+const { requeteRecherche } = require("./adresses");
 const { sealEntry, AUDIT_RETENTION_DAYS } = require("./audit-log");
 const { bestLearnedMatch, VALIDATED } = require("./nexus-brain");
 
@@ -554,6 +555,92 @@ function createPgStore({ connectionString, pool } = {}) {
             const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^\d+.*\.sql$/.test(f)).sort() : [];
             for (const f of files) await db.query(fs.readFileSync(path.join(dir, f), "utf8"));
             return files;
+        },
+
+        /**
+         * Remplace les adresses officielles d'un pays dans une seule transaction : si le nouveau fichier est
+         * vide ou a perdu plus de 20 % des lignes (TOO_SMALL), tout est annulé et l'ancien reste en place.
+         * shortcut: suppression puis insertion dans une transaction, la table gonfle un peu entre deux
+         * nettoyages automatiques ; passer à une table de remplacement si la base grossit trop.
+         */
+        async replaceOfficialAddresses(pays, lignes, { minRatio = 0.8 } = {}) {
+            const client = await db.connect();
+            let cassee = false; // ROLLBACK impossible : la connexion est détruite au lieu de retourner au pool
+            try {
+                await client.query("BEGIN");
+                const previous = (await client.query("SELECT count(*)::int AS n FROM adresses_officielles WHERE pays = $1", [pays])).rows[0].n;
+                await client.query("DELETE FROM adresses_officielles WHERE pays = $1", [pays]);
+                let inserted = 0;
+                let lot = [];
+                const vider = async () => {
+                    if (!lot.length) return;
+                    const col = (k) => lot.map((l) => l[k] ?? null);
+                    await client.query(
+                        `INSERT INTO adresses_officielles (pays, id_source, rue, numero, boite, code_postal, commune, lat, lng, recherche)
+                         SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::float8[], $9::float8[], $10::text[])`,
+                        [pays, col("idSource"), col("rue"), col("numero"), col("boite"), col("codePostal"), col("commune"), col("lat"), col("lng"), col("recherche")]);
+                    inserted += lot.length;
+                    lot = [];
+                };
+                for await (const l of lignes) {
+                    lot.push(l);
+                    if (lot.length >= 1000) await vider();
+                }
+                await vider();
+                if (inserted === 0 || (previous > 0 && inserted < previous * minRatio)) {
+                    throw new StoreError("TOO_SMALL", `Registre des adresses (${pays}) trop petit : ${inserted} lignes pour ${previous} en base.`);
+                }
+                await client.query("COMMIT");
+                return { inserted, previous };
+            } catch (e) {
+                cassee = await client.query("ROLLBACK").then(() => false, () => true);
+                throw e;
+            } finally {
+                client.release(cassee);
+            }
+        },
+
+        /**
+         * Recherche d'adresse. 1re passe : tous les mots de la rue (hors numéro) contenus dans la ligne ;
+         * le numéro ne fait que classer (« Rue du 11 Novembre » existe). Si rien : passe floue par trigrammes.
+         * Les mots sont des paramètres, jamais du SQL ; %, _ et \ y sont échappés.
+         */
+        async searchOfficialAddresses({ pays, q, lat, lng, limit = 8 }) {
+            const r = requeteRecherche(q);
+            if (r.texte.length < 2) return [];
+            const max = Math.min(20, Math.max(1, Math.trunc(Number(limit)) || 8));
+            const motif = (s) => s.replace(/[\\%_]/g, "\\$&");
+            const jetons = (r.jetons.length ? r.jetons : [r.numero]).map((j) => `%${motif(j)}%`);
+            const proche = Number.isFinite(lat) && Number.isFinite(lng);
+            const commun = [pays, r.texte, r.numero ? `${motif(r.numero)}%` : null, proche ? lat : null, proche ? lng : null, max];
+            const colonnes = "id_source, rue, numero, boite, code_postal, commune, lat, lng, recherche";
+            const fin = (score) => `ORDER BY (CASE WHEN numero ILIKE $3 THEN 1 ELSE 0 END) DESC, ${score} DESC,
+                (lat - $4::float8) ^ 2 + ((lng - $5::float8) * cos(radians($4::float8))) ^ 2 ASC LIMIT $6`;
+            // Une condition ILIKE par mot : seul un ILIKE isolé peut utiliser l'index GIN (pas ILIKE ALL(tableau)).
+            // Seuls les repères $n sont écrits dans le SQL, les mots restent des paramètres.
+            const conditions = jetons.map((_, i) => `recherche ILIKE $${i + 7}`).join(" AND ");
+            let { rows } = await db.query(
+                `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND ${conditions}
+                 ${fin("similarity(recherche, $2)")}`, [...commun, ...jetons]);
+            if (!rows.length) {
+                const client = await db.connect();
+                let cassee = false;
+                try {
+                    await client.query("BEGIN");
+                    await client.query("SELECT set_config('pg_trgm.word_similarity_threshold', '0.4', true)");
+                    rows = (await client.query(
+                        `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND $2 <% recherche
+                         ${fin("word_similarity($2, recherche)")}`, commun)).rows;
+                    await client.query("COMMIT");
+                } catch (e) {
+                    cassee = await client.query("ROLLBACK").then(() => false, () => true);
+                    throw e;
+                } finally {
+                    client.release(cassee);
+                }
+            }
+            return rows.map((x) => ({ idSource: x.id_source, rue: x.rue, numero: x.numero, boite: x.boite,
+                codePostal: x.code_postal, commune: x.commune, lat: x.lat, lng: x.lng, recherche: x.recherche }));
         },
 
         async getBlackboxUnit(serial) {

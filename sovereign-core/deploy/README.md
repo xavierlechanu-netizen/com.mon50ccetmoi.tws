@@ -178,6 +178,8 @@ sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom affiché> --yes
 
 Une sauvegarde jamais relue n'est pas une sauvegarde.
 
+La table des adresses officielles (Belgique, Luxembourg, Suisse) n'est pas dans les sauvegardes : ce sont des données publiques, rechargées chaque mardi. Après une restauration elle est vide : la recherche d'adresse se fait avec Photon seul, jusqu'au prochain mardi ou jusqu'à un rechargement à la main (`sudo /opt/mon50cc/sovereign-core/deploy/adresses-officielles.sh`).
+
 ## 9. SMS d'urgence (alerte SOS)
 
 Sans cette étape, le serveur fonctionne, mais l'alerte SOS ne peut pas envoyer de SMS : l'appli le

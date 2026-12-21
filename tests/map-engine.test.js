@@ -29,6 +29,20 @@ function fakeFetch(body, ok = true) {
   return fn;
 }
 
+/** fetch factice qui répond selon l'adresse : un objet = JSON, { status } = erreur HTTP, Error = réseau coupé, null = JSON invalide. */
+function selon(fn) {
+  const calls = [];
+  const f = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const r = fn(String(url));
+    if (r instanceof Error) throw r;
+    if (r && r.status) return { ok: false, status: r.status, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => { if (r === null) throw new SyntaxError("JSON invalide"); return r; } };
+  };
+  f.calls = calls;
+  return f;
+}
+
 describe("Géométrie", () => {
   test("distance Paris → Lyon ≈ 392 km, et accepte les formats Google, littéral et tableau", () => {
     const paris = { lat: 48.8566, lng: 2.3522 };
@@ -326,12 +340,13 @@ describe("Services IGN (réseau simulé)", () => {
     });
 
     test("recherche en Belgique : notre Photon (biais sur la position), jamais l'IGN", async () => {
-      const f = fakeFetch(photon);
+      const f = selon((u) => (u.includes("/api/v1/adresses") ? { features: [] } : photon));
       const r = await E.geocodeAddress("manneken", opts, f);
-      expect(f.calls).toHaveLength(1);
-      expect(f.calls[0].url).toMatch(/^https:\/\/api\.test\/photon\/be\/api\?q=manneken&limit=5&lang=fr&lat=50\.85&lon=4\.35$/);
+      expect(f.calls).toHaveLength(2);
+      expect(f.calls.filter((c) => c.url.includes("/photon/"))[0].url).toMatch(/^https:\/\/api\.test\/photon\/be\/api\?q=manneken&limit=5&lang=fr&lat=50\.85&lon=4\.35$/);
+      expect(f.calls.some((c) => c.url.includes("geopf"))).toBe(false);
       expect(r[0]).toMatchObject({ lat: 50.8467, lng: 4.3525, label: "Manneken-Pis, Rue de l'Étuve 1, 1000 Bruxelles, Belgique", placeId: "42" });
-      const s = await E.completeAddress("manneken", opts, fakeFetch(photon));
+      const s = await E.completeAddress("manneken", opts, selon((u) => (u.includes("/api/v1/adresses") ? { features: [] } : photon)));
       expect(s).toEqual([{ label: r[0].label, lat: 50.8467, lng: 4.3525 }]);
     });
 
@@ -353,7 +368,7 @@ describe("Services IGN (réseau simulé)", () => {
     test("depuis la France : adresse introuvable à l'IGN ou score faible → on interroge les Photon des trois pays", async () => {
       for (const ign of [{ features: [] }, { features: [{ geometry: { coordinates: [2, 48] }, properties: { label: "Rue Neuve, Paris", score: 0.3 } }] }]) {
         const calls = [];
-        const f = async (url) => { calls.push(String(url)); return { ok: true, status: 200, json: async () => (String(url).includes("geopf") ? ign : photon) }; };
+        const f = async (url) => { calls.push(String(url)); return { ok: true, status: 200, json: async () => (String(url).includes("geopf") ? ign : String(url).includes("/api/v1/adresses") ? { features: [] } : photon) }; };
         const r = await E.geocodeAddress("rue neuve bruxelles", { photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } }, f);
         expect(calls.filter((c) => c.includes("/photon/")).sort().map((c) => c.split("/")[4])).toEqual(["be", "ch", "lu"]);
         expect(r.some((p) => p.placeId === "42")).toBe(true);
@@ -371,7 +386,7 @@ describe("Services IGN (réseau simulé)", () => {
       const mk = (calls) => async (url) => {
         calls.push(String(url));
         const u = String(url);
-        const json = u.includes("/photon/be/") ? ville : u.includes("/photon/") ? { features: [] }
+        const json = u.includes("/api/v1/adresses") ? { features: [] } : u.includes("/photon/be/") ? ville : u.includes("/photon/") ? { features: [] }
           : u.includes("/completion") ? { results: [{ fulltext: "Rue de Mouscron, 59200 Tourcoing", x: 3.19, y: 50.73 }] }
           : { features: u.includes("type=municipality") ? [] : [{ geometry: { coordinates: [3.19, 50.73] }, properties: rue }] };
         return { ok: true, status: 200, json: async () => json };
@@ -403,6 +418,134 @@ describe("Services IGN (réseau simulé)", () => {
         await E.geocodeAddress("rue de la paix", o, f);
         expect(f.calls[0].url).toContain("data.geopf.fr/geocodage/search");
       }
+    });
+  });
+
+  describe("adresses officielles d'abord, Photon pour les villes et les lieux", () => {
+    const bxl = { lat: 50.85, lng: 4.35 };
+    const opts = { photonUrl: "https://api.test", near: bxl };
+    const officielle = { geometry: { coordinates: [4.3676, 50.8466] },
+      properties: { osm_id: "be:777", street: "Rue de la Loi", housenumber: "16", postcode: "1000", city: "Bruxelles", countrycode: "BE" } };
+    const rueDePhoton = { geometry: { coordinates: [4.37, 50.85] },
+      properties: { osm_id: 5, osm_key: "highway", street: "Rue de la Loi", housenumber: "16", postcode: "1000", city: "Bruxelles", country: "Belgique" } };
+    const lieu = { geometry: { coordinates: [4.36, 50.84] }, properties: { osm_id: 6, name: "Maison de la Loi", type: "house", city: "Bruxelles", country: "Belgique" } };
+
+    test("Rue de la Loi 16 : l'adresse officielle d'abord, la rue de Photon écartée, le lieu gardé", async () => {
+      const f = selon((u) => (u.includes("/api/v1/adresses/be") ? { features: [officielle] } : u.includes("/api/v1/adresses") ? { features: [] } : { features: [rueDePhoton, lieu] }));
+      const r = await E.geocodeAddress("Rue de la Loi 16 Bruxelles", opts, f);
+      expect(r.map((x) => x.placeId)).toEqual(["be:777", "6"]);
+      expect(f.calls.some((c) => /\/api\/v1\/adresses\/be\?q=Rue\+de\+la\+Loi\+16\+Bruxelles&limit=5&lat=50\.85&lon=4\.35$/.test(c.url))).toBe(true);
+      const s = await E.completeAddress("Rue de la Loi 16 Bruxelles", opts, f);
+      expect(s[0].lat).toBe(50.8466);
+      expect(s).toHaveLength(2);
+    });
+
+    test("Mouscron depuis Tourcoing : ville de Photon, puis adresses officielles, aucune rue de Photon", async () => {
+      const ville = { geometry: { coordinates: [3.2142, 50.7436] }, properties: { osm_id: 1920616, name: "Mouscron", type: "city", country: "Belgique" } };
+      const f = selon((u) => (u.includes("/api/v1/adresses/be") ? { features: [officielle] }
+        : u.includes("/api/v1/adresses") ? { features: [] }
+          : u.includes("/photon/be/") ? { features: [rueDePhoton, ville] } : u.includes("/photon/") ? { features: [] }
+            : u.includes("/completion") ? { results: [] } : { features: [] }));
+      const r = await E.geocodeAddress("Mouscron", { photonUrl: "https://api.test", near: { lat: 50.72, lng: 3.16 } }, f);
+      expect(r.map((x) => x.placeId)).toEqual(["1920616", "be:777"]);
+    });
+
+    test.each([
+      ["réponse vide", () => ({ features: [] })],
+      ["503", () => ({ status: 503 })],
+      ["429", () => ({ status: 429 })],
+      ["réseau coupé", () => new Error("réseau")],
+      ["JSON invalide", () => null],
+    ])("registres indisponibles (%s) : Photon répond seul, rues comprises", async (_nom, panne) => {
+      const f = selon((u) => (u.includes("/api/v1/adresses") ? panne() : { features: [rueDePhoton, lieu] }));
+      const r = await E.geocodeAddress("rue de la loi 16", opts, f);
+      expect(r.map((x) => x.placeId)).toEqual(["5", "6"]);
+      const s = await E.completeAddress("rue de la loi 16", opts, f);
+      expect(s).toHaveLength(2);
+    });
+
+    test("Photon en panne : les adresses officielles répondent seules ; les deux en panne : l'erreur de Photon", async () => {
+      const f = selon((u) => (u.includes("/api/v1/adresses") ? { features: [officielle] } : { status: 500 }));
+      expect((await E.geocodeAddress("rue de la loi 16", opts, f)).map((x) => x.placeId)).toEqual(["be:777"]);
+      const g = selon((u) => (u.includes("/api/v1/adresses") ? { features: [] } : { status: 500 }));
+      await expect(E.geocodeAddress("rue de la loi 16", opts, g)).rejects.toThrow("HTTP 500");
+    });
+
+    test("sans photonUrl ou en France : aucun appel aux registres", async () => {
+      for (const o of [{ near: bxl }, { photonUrl: "https://api.test", near: { lat: 48.85, lng: 2.35 } }]) {
+        // IGN convaincant (score élevé) : ni Photon ni les registres ne sont dérangés
+        const f = selon(() => ({ features: [{ geometry: { coordinates: [2.35, 48.85] }, properties: { label: "Rue de la Paix, Paris", score: 0.95 } }], results: [{ fulltext: "Rue de la Paix, Paris", x: 2.35, y: 48.85 }, { fulltext: "Rue de la Paix, Lyon", x: 4.8, y: 45.7 }, { fulltext: "Rue de la Paix, Nice", x: 7.2, y: 43.7 }] }));
+        await E.geocodeAddress("rue de la paix", o, f);
+        await E.completeAddress("rue de la paix", o, f);
+        expect(f.calls.some((c) => c.url.includes("/api/v1/adresses"))).toBe(false);
+      }
+    });
+
+    // fetch dont on mesure la concurrence sur les registres
+    const mesure = (rep) => {
+      const st = { enCours: 0, max: 0, registres: [] };
+      const f = async (url) => {
+        const u = String(url);
+        const reg = u.includes("/api/v1/adresses/");
+        if (reg) { st.registres.push(u.split("/adresses/")[1].slice(0, 2)); st.enCours++; st.max = Math.max(st.max, st.enCours); await new Promise((r) => setTimeout(r, 5)); st.enCours--; }
+        const r = rep(u);
+        if (r instanceof Error) throw r;
+        if (r && r.status) return { ok: false, status: r.status, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => r };
+      };
+      f.st = st;
+      return f;
+    };
+    const france = { photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } };
+    const faible = (u) => u.includes("geopf");
+
+    test("depuis la France (IGN faible) : un seul registre à la fois, arrêt au premier qui répond, rues de Photon écartées", async () => {
+      const f = mesure((u) => (faible(u) ? { features: [] } : u.includes("/api/v1/adresses/be") ? { features: [officielle] }
+        : u.includes("/api/v1/adresses") ? { features: [] } : { features: [rueDePhoton, lieu] }));
+      const r = await E.geocodeAddress("rue de la loi 16 bruxelles", france, f);
+      expect(f.st.max).toBe(1);
+      expect(f.st.registres).toEqual(["lu", "be"]); // lu vide, be répond : ch n'est pas appelé
+      expect(r.map((x) => x.placeId)).toContain("be:777");
+      expect(r.some((x) => x.placeId === "5")).toBe(false);
+    });
+
+    test("depuis la France : un registre en 503 ou en panne laisse la main au suivant ; tous vides : Photon et IGN seuls", async () => {
+      const f = mesure((u) => (faible(u) ? { features: [] } : u.includes("/adresses/lu") ? { status: 503 } : u.includes("/adresses/be") ? new Error("réseau")
+        : u.includes("/adresses/ch") ? { features: [officielle] } : { features: [lieu] }));
+      const r = await E.geocodeAddress("rue de la loi 16 bruxelles", france, f);
+      expect(f.st.registres).toEqual(["lu", "be", "ch"]);
+      expect(f.st.max).toBe(1);
+      expect(r.map((x) => x.placeId)).toContain("be:777");
+      const g = mesure((u) => (faible(u) ? { features: [] } : u.includes("/api/v1/adresses") ? { features: [] } : { features: [rueDePhoton] }));
+      const v = await E.geocodeAddress("rue de la loi 16 bruxelles", france, g);
+      expect(g.st.registres).toEqual(["lu", "be", "ch"]);
+      expect(v.map((x) => x.placeId)).toContain("5"); // Photon seul, rues comprises
+    });
+
+    test("depuis la France : IGN convaincant ou saisie courte sans ville trouvée ailleurs : aucun appel aux registres", async () => {
+      const ign = { features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: "Rue de la Paix, Aurec", score: 0.95 } }] };
+      const f = mesure(() => ign);
+      await E.geocodeAddress("rue de la paix aurec", france, f);
+      expect(f.st.registres).toEqual([]);
+      for (const q of ["lidl", "rue de"]) {
+        const g = mesure((u) => (u.includes("/photon/") ? { features: [lieu] } : u.includes("/completion") ? { results: [] } : { features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: q, name: q, type: "street", score: 0.8 } }] }));
+        await E.geocodeAddress(q, france, g);
+        expect(g.st.registres).toEqual([]);
+      }
+    });
+
+    test("Photon : un lieu nommé avec numéro de rue est gardé, une adresse pure ou une rue est écartée", async () => {
+      const poi = { geometry: { coordinates: [4.35, 50.85] }, properties: { osm_id: 8, osm_key: "tourism", name: "Manneken-Pis", street: "Rue de l'Étuve", housenumber: "1", city: "Bruxelles" } };
+      const pure = { geometry: { coordinates: [4.36, 50.85] }, properties: { osm_id: 9, osm_key: "place", street: "Rue de la Loi", housenumber: "16", city: "Bruxelles" } };
+      const f = selon((u) => (u.includes("/api/v1/adresses/be") ? { features: [officielle] } : u.includes("/api/v1/adresses") ? { features: [] } : { features: [poi, pure, rueDePhoton, lieu] }));
+      const r = await E.geocodeAddress("manneken", opts, f);
+      expect(r.map((x) => x.placeId)).toEqual(["be:777", "8", "6"]);
+    });
+
+    test("placeId accepte les identifiants de registre « be:123 »", async () => {
+      const f = selon(() => ({ features: [officielle] }));
+      const r = await E.geocodeAddress("rue de la loi 16", opts, f);
+      expect(r[0]).toMatchObject({ placeId: "be:777", adresse: true });
     });
   });
 
