@@ -32,6 +32,7 @@ const { createPgStore } = require("./store-pg");
 const { StoreError } = require("./store-errors");
 const { RESET_TOKEN_RE, hashResetToken, newPasswordError, issuedBeforePasswordChange } = require("./password-reset");
 const { smsClientFromEnv, normalizeMobile } = require("./sms-ovh");
+const { versPhoton } = require("./adresses");
 const { vigilanceServiceFromEnv } = require("./meteo-vigilance");
 const { aromePiServiceFromEnv } = require("./meteo-arome-pi");
 const { AUDIT_ACTIONS, verifyAuditLog } = require("./audit-log");
@@ -285,6 +286,8 @@ function createSovereignApp(options = {}) {
         windowMs: options.publicReadWindowMs || 10 * 60 * 1000,
         hits: new Map()
     };
+    // Recherche d'adresse (registres officiels) : une requête par frappe, donc large ; par adresse IP
+    const adressesLimit = { maxAttempts: 600, windowMs: 10 * 60 * 1000, hits: new Map() };
     // Paiements : 20 commandes par pilote et par 10 min ; suivi d'une commande toutes les 2 s au plus
     const paymentOrderLimit = { maxAttempts: 20, windowMs: 10 * 60 * 1000, hits: new Map() };
     const paymentPollLimit = { maxAttempts: 30, windowMs: 60 * 1000, hits: new Map() };
@@ -1523,6 +1526,38 @@ function createSovereignApp(options = {}) {
             const meteo = await meteoPoint.point(lat, lng);
             res.statusCode = 200;
             res.end(JSON.stringify(meteo.body));
+            return;
+        }
+
+        // 4h. ADRESSES OFFICIELLES (BE, LU, CH) : publique, format Photon. RGPD : ni la saisie ni la position
+        // ne sont journalisées ici ni par Caddy (deploy/Caddyfile, @adresses) ; ne rien écrire de q, lat, lon.
+        const adressesMatch = req.method === "GET" && pathname.match(/^\/api\/v1\/adresses\/(be|lu|ch)$/);
+        if (adressesMatch) {
+            if (isRateLimited(`adresses:${clientIp(req)}`, adressesLimit)) {
+                rejectTooManyAttempts(res, adressesLimit);
+                return;
+            }
+            const q = (url.searchParams.get("q") || "").trim();
+            // || NaN : un paramètre vide donnerait Number("") = 0, une position valide
+            const lat = url.searchParams.has("lat") ? Number(url.searchParams.get("lat") || NaN) : undefined;
+            const lng = url.searchParams.has("lon") ? Number(url.searchParams.get("lon") || NaN) : undefined;
+            if (q.length < 2 || q.length > 200 ||
+                (lat !== undefined && !isLat(lat)) || (lng !== undefined && !isLng(lng))) {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ error: "Saisie (q, 2 à 200 caractères) ou position (lat, lon) invalide." }));
+                return;
+            }
+            const limit = Number(url.searchParams.get("limit"));
+            const lignes = await store.searchOfficialAddresses({
+                pays: adressesMatch[1],
+                // 8 mots au plus : un paramètre SQL par mot
+                q: q.split(/\s+/).slice(0, 8).join(" "),
+                lat: lat !== undefined && lng !== undefined ? lat : undefined,
+                lng: lat !== undefined && lng !== undefined ? lng : undefined,
+                limit: Number.isInteger(limit) && limit > 0 ? limit : undefined,
+            });
+            res.statusCode = 200;
+            res.end(JSON.stringify(versPhoton(adressesMatch[1], lignes)));
             return;
         }
 

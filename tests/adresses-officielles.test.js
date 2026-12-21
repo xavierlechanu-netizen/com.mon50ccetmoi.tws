@@ -258,3 +258,97 @@ describe("chargerAdresses", () => {
     await expect(chargerAdresses({ pays: "be", store, input: Readable.from([""]) })).rejects.toMatchObject({ code: "TOO_SMALL" });
   });
 });
+
+// --- Route publique GET /api/v1/adresses/<pays> ---
+const { createSovereignApp } = require("../sovereign-core/server/index");
+
+function appelle(app, url, { method = "GET", ip = "203.0.113.7" } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = { method, url, headers: {}, socket: { remoteAddress: ip } };
+    const entetes = {};
+    const res = {
+      statusCode: 200,
+      setHeader(k, v) { entetes[k.toLowerCase()] = v; },
+      end(payload) { resolve({ status: this.statusCode, headers: entetes, body: payload ? JSON.parse(payload) : null }); },
+    };
+    app.handleRequest(req, res, Buffer.alloc(0)).catch(reject);
+  });
+}
+
+describe("Route /api/v1/adresses/<pays>", () => {
+  let app;
+  beforeEach(async () => {
+    const store = createMemoryStore();
+    await store.replaceOfficialAddresses("be", flux(BE()));
+    app = createSovereignApp({ store });
+  });
+
+  test("q valide : 200, FeatureCollection au format Photon, no-store", async () => {
+    const r = await appelle(app, "/api/v1/adresses/be?q=wetsraat%2016");
+    expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(r.body.type).toBe("FeatureCollection");
+    expect(r.body.features[0].properties).toMatchObject({ osm_id: "be:1", street: "Wetstraat" });
+  });
+
+  test("position en chaîne (paramètres d'adresse) : prise en compte, limit lu", async () => {
+    const r = await appelle(app, "/api/v1/adresses/be?q=wetstraat&lat=50.8&lon=4.3&limit=1");
+    expect(r.status).toBe(200);
+    expect(r.body.features).toHaveLength(1);
+  });
+
+  test("q trop courte ou de plus de 200 caractères : 400", async () => {
+    expect((await appelle(app, "/api/v1/adresses/be?q=a")).status).toBe(400);
+    expect((await appelle(app, "/api/v1/adresses/be")).status).toBe(400);
+    expect((await appelle(app, `/api/v1/adresses/be?q=${"a".repeat(201)}`)).status).toBe(400);
+    expect((await appelle(app, `/api/v1/adresses/be?q=${"a".repeat(200)}`)).status).toBe(200);
+  });
+
+  test("lat ou lon invalide : 400", async () => {
+    expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat&lat=999&lon=4")).status).toBe(400);
+    expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat&lat=50&lon=abc")).status).toBe(400);
+    expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat&lat=&lon=4")).status).toBe(400);
+  });
+
+  test("pays inconnu, en majuscules ou méthode autre que GET : 404 général", async () => {
+    for (const u of ["/api/v1/adresses/fr?q=wetstraat", "/api/v1/adresses/BE?q=wetstraat", "/api/v1/adresses/be/x?q=wetstraat", "/api/v1/adresses?q=wetstraat"]) {
+      expect((await appelle(app, u)).status).toBe(404);
+    }
+    expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat", { method: "POST" })).status).toBe(404);
+  });
+
+  test("requête de 30 mots : acceptée (8 mots transmis au plus au store)", async () => {
+    const q = encodeURIComponent(Array.from({ length: 30 }, (_, i) => `mot${i}`).join(" "));
+    expect((await appelle(app, `/api/v1/adresses/be?q=${q}`)).status).toBe(200);
+  });
+
+  test("le store ne reçoit jamais plus de 8 mots, ni une position en chaîne", async () => {
+    const recus = [];
+    const store = { searchOfficialAddresses: async (p) => { recus.push(p); return []; } };
+    const a = createSovereignApp({ store: Object.assign(createMemoryStore(), store) });
+    const q = encodeURIComponent(Array.from({ length: 30 }, (_, i) => `mot${i}`).join(" "));
+    await appelle(a, `/api/v1/adresses/lu?q=${q}&lat=49.6&lon=6.1`);
+    expect(recus[0].q.split(" ")).toHaveLength(8);
+    expect(recus[0]).toMatchObject({ pays: "lu", lat: 49.6, lng: 6.1 });
+  });
+
+  test("RGPD : ni la saisie ni la position ne sont écrites dans un journal", async () => {
+    const espions = ["log", "error", "warn", "info"].map((m) => jest.spyOn(console, m).mockImplementation(() => {}));
+    try {
+      await appelle(app, "/api/v1/adresses/be?q=Wetstraat&lat=50.8&lon=4.3");
+      await appelle(app, "/api/v1/adresses/be?q=Wetstraat&lat=999&lon=4.3");
+      const vu = espions.flatMap((e) => e.mock.calls).map((c) => c.join(" ")).join("\n");
+      expect(vu).not.toMatch(/Wetstraat|50\.8|4\.3/i);
+    } finally {
+      espions.forEach((e) => e.mockRestore());
+    }
+  });
+
+  test("601e requête de la même adresse IP en 10 min : 429 + Retry-After ; une autre adresse passe", async () => {
+    for (let i = 0; i < 600; i++) expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat")).status).toBe(200);
+    const trop = await appelle(app, "/api/v1/adresses/be?q=wetstraat");
+    expect(trop.status).toBe(429);
+    expect(trop.headers["retry-after"]).toBe("600");
+    expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat", { ip: "192.0.2.1" })).status).toBe(200);
+  });
+});
