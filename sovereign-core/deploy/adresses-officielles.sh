@@ -6,15 +6,24 @@
 # Cron (installé par install.sh) : chaque mardi à 2 h UTC, après BRouter et Valhalla du lundi :
 #   0 2 * * 2 root /opt/mon50cc/sovereign-core/deploy/adresses-officielles.sh >> /var/log/mon50cc-adresses.log 2>&1
 # Un pays qui échoue n'empêche pas les autres, mais le script finit alors en erreur. La table d'un pays n'est
-# remplacée qu'en entier par le chargeur (scripts/adresses-officielles.js) : un échec laisse l'ancienne en place.
+# remplacée qu'en entier par le chargeur (scripts/adresses-officielles.js) : un échec avant son bilan laisse l'ancienne en place.
 # Le journal ne reçoit que des nombres et des noms de pays : jamais une adresse (RGPD).
 set -euo pipefail
 
 # shellcheck source=lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# unzip fournit aussi funzip (lecture d'un zip sur la sortie standard, sans rien écrire sur le disque).
-for outil in curl unzip funzip; do
+# Le pays demandé est vérifié avant tout le reste : une faute de frappe ne coûte ni téléchargement ni contrôle de disque.
+pays=("$@")
+[ "${#pays[@]}" -gt 0 ] || pays=(be lu ch)
+for p in "${pays[@]}"; do
+    case "$p" in
+        be | lu | ch) ;;
+        *) echo "pays inconnu : $p (attendu be, lu ou ch)"; exit 1 ;;
+    esac
+done
+
+for outil in curl unzip; do
     command -v "$outil" >/dev/null || { echo "$outil manquant : sudo apt-get install -y curl unzip"; exit 1; }
 done
 
@@ -38,7 +47,7 @@ zip_sain() { # un zip tronqué ou une page d'erreur HTML échoue ici, avant d'at
 }
 
 charger() { # $1 = pays ; le CSV arrive sur l'entrée standard
-    compose run --rm -T sovereign-api node scripts/adresses-officielles.js "$1"
+    compose run --rm --no-deps -T sovereign-api node scripts/adresses-officielles.js "$1"
 }
 
 pays_be() {
@@ -50,9 +59,9 @@ pays_be() {
     # L'en-tête n'est gardé qu'une fois (celui de la Flandre). « sed '$a\' » ajoute le retour à la ligne final qui manquerait :
     # sans lui, la dernière ligne d'un fichier se collerait à la première du suivant.
     {
-        funzip "$TMP/bevlg.zip" | sed '$a\' || exit 1
-        funzip "$TMP/bewal.zip" | tail -n +2 | sed '$a\' || exit 1
-        funzip "$TMP/bebru.zip" | tail -n +2 | sed '$a\' || exit 1
+        unzip -p "$TMP/bevlg.zip" '*.csv' | sed '$a\' || exit 1
+        unzip -p "$TMP/bewal.zip" '*.csv' | tail -n +2 | sed '$a\' || exit 1
+        unzip -p "$TMP/bebru.zip" '*.csv' | tail -n +2 | sed '$a\' || exit 1
     } | charger be
 }
 
@@ -69,22 +78,16 @@ pays_lu() {
 pays_ch() {
     telecharger "https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip" "$TMP/ch.zip" || return 1
     zip_sain "$TMP/ch.zip" || return 1
-    funzip "$TMP/ch.zip" | charger ch
+    unzip -p "$TMP/ch.zip" '*.csv' | charger ch
 }
 
-pays=("$@")
-[ "${#pays[@]}" -gt 0 ] || pays=(be lu ch)
 echec=0
 for p in "${pays[@]}"; do
-    case "$p" in
-        be | lu | ch) ;;
-        *) echo "pays inconnu : $p (attendu be, lu ou ch)"; exit 1 ;;
-    esac
     log "adresses $p : début"
     if "pays_$p"; then
         log "adresses $p : terminé"
     else
-        log "adresses $p : ÉCHEC, ancienne table conservée"
+        log "adresses $p : ÉCHEC (voir le bilan du chargeur)"
         echec=1
     fi
     rm -f "$TMP"/*.zip "$TMP"/*.csv

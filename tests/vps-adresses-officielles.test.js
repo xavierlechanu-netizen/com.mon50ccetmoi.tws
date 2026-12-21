@@ -21,28 +21,31 @@ describe("adresses-officielles.sh", () => {
     expect(script).toContain("https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip");
   });
 
-  test("garde-fous : pipefail, curl --fail --location --max-time, zip testé, place libre, nettoyage, funzip vérifié", () => {
+  test("garde-fous : pipefail, curl --fail --location --max-time, zip testé, place libre, nettoyage, outils vérifiés", () => {
     expect(script).toMatch(/^set -euo pipefail$/m);
     expect(code).toMatch(/curl --fail .*--location --max-time/);
     expect(code).toMatch(/unzip -tq/);
     expect(code).toMatch(/df -Pk/);
     expect(code).toMatch(/trap 'rm -rf "\$TMP"' EXIT/);
-    expect(script).toMatch(/for outil in curl unzip funzip/);
+    expect(script).toMatch(/for outil in curl unzip; do/);
+    expect(code).not.toMatch(/funzip/);
     expect(script).toMatch(/sudo apt-get install -y curl unzip/);
     expect(code).toMatch(/\[ -s "\$2" \]/);
   });
 
   test("un seul en-tête belge, jamais eval, chargeur dans le conteneur de l'API", () => {
-    expect(code).toMatch(/funzip "\$TMP\/bewal\.zip" \| tail -n \+2/);
-    expect(code).toMatch(/funzip "\$TMP\/bebru\.zip" \| tail -n \+2/);
+    expect(code).toMatch(/unzip -p "\$TMP\/bewal\.zip" '\*\.csv' \| tail -n \+2/);
+    expect(code).toMatch(/unzip -p "\$TMP\/bebru\.zip" '\*\.csv' \| tail -n \+2/);
+    expect(code).toMatch(/unzip -p "\$TMP\/ch\.zip" '\*\.csv' \| charger ch/);
     expect(code).not.toMatch(/\beval\b/);
-    expect(code).toMatch(/compose run --rm -T sovereign-api node scripts\/adresses-officielles\.js "\$1"/);
+    expect(code).toMatch(/compose run --rm --no-deps -T sovereign-api node scripts\/adresses-officielles\.js "\$1"/);
   });
 
   test("un pays inconnu est refusé avant tout téléchargement", () => {
     const r = spawnSync("bash", [path.join(DEPLOY, "adresses-officielles.sh"), "xx"], { encoding: "utf8" });
-    // sans curl/unzip/funzip sur ce poste le script s'arrête plus tôt : dans les deux cas, échec et rien de chargé
-    expect(r.status).not.toBe(0);
+    // le pays est vérifié avant les outils et le disque : le message et le code ne dépendent pas du poste
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("pays inconnu : xx (attendu be, lu ou ch)");
   });
 
   test("bash -n", () => {

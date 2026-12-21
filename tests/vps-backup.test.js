@@ -168,6 +168,14 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
 });
 
 // Sans PostgreSQL (commandes simulées) : seul compte l'appel à la surveillance.
+describe("Sauvegarde : la table des adresses officielles est exclue", () => {
+  test("pg_dump saute les données de adresses_officielles (rechargeables, centaines de Mo), pas son schéma", () => {
+    const backup = fs.readFileSync(path.join(DEPLOY, "backup.sh"), "utf8");
+    expect(backup).toMatch(/pg_dump -U "\$DB_USER" -d mon50ccetmoi -Fc --exclude-table-data=adresses_officielles/);
+    expect(backup).not.toMatch(/--exclude-table=|--schema-only/);
+  });
+});
+
 describe("Sauvegarde réussie : la surveillance extérieure est prévenue", () => {
   const unix = (p) => p.replace(/\\/g, "/");
   const lancer = (lignes, dump = "echo contenu") => {
