@@ -106,6 +106,8 @@ const UNIT_COLUMNS = { status: "status", ownerUid: "owner_uid", activatedAt: "ac
 /** Un danger disparaît de la carte quand les 👎 dépassent les 👍 de 2. */
 const HAZARD_HIDE_AT = -2;
 
+const DELAI_RECHERCHE_ADRESSES_MS = 1000;
+
 function createPgStore({ connectionString, pool } = {}) {
     let db = pool;
     if (!db) {
@@ -619,28 +621,32 @@ function createPgStore({ connectionString, pool } = {}) {
             // Une condition ILIKE par mot : seul un ILIKE isolé peut utiliser l'index GIN (pas ILIKE ALL(tableau)).
             // Seuls les repères $n sont écrits dans le SQL, les mots restent des paramètres.
             const conditions = jetons.map((_, i) => `recherche ILIKE $${i + 7}`).join(" AND ");
-            let { rows } = await db.query(
-                `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND ${conditions}
-                 ${fin("similarity(recherche, $2)")}`, [...commun, ...jetons]);
-            if (!rows.length) {
-                const client = await db.connect();
-                let cassee = false;
-                try {
-                    await client.query("BEGIN");
+            // 21/12/2026, mesuré sur 6,5 M d'adresses belges : « rue » 6 s, « straat » 9 s, « 16 » 5 s (des millions de lignes
+            // à classer). Plus d'une seconde = on abandonne, la recherche répond « rien » et le client garde Photon, comme avant.
+            const client = await db.connect();
+            let cassee = false;
+            try {
+                await client.query("BEGIN");
+                await client.query("SELECT set_config('statement_timeout', $1, true)", [String(DELAI_RECHERCHE_ADRESSES_MS)]);
+                let { rows } = await client.query(
+                    `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND ${conditions}
+                     ${fin("similarity(recherche, $2)")}`, [...commun, ...jetons]);
+                if (!rows.length) {
                     await client.query("SELECT set_config('pg_trgm.word_similarity_threshold', '0.4', true)");
                     rows = (await client.query(
                         `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND $2 <% recherche
                          ${fin("word_similarity($2, recherche)")}`, commun)).rows;
-                    await client.query("COMMIT");
-                } catch (e) {
-                    cassee = await client.query("ROLLBACK").then(() => false, () => true);
-                    throw e;
-                } finally {
-                    client.release(cassee);
                 }
+                await client.query("COMMIT");
+                return rows.map((x) => ({ idSource: x.id_source, rue: x.rue, numero: x.numero, boite: x.boite,
+                    codePostal: x.code_postal, commune: x.commune, lat: x.lat, lng: x.lng, recherche: x.recherche }));
+            } catch (e) {
+                cassee = await client.query("ROLLBACK").then(() => false, () => true);
+                if (e && e.code === "57014") return []; // requête annulée par le délai ci-dessus
+                throw e;
+            } finally {
+                client.release(cassee);
             }
-            return rows.map((x) => ({ idSource: x.id_source, rue: x.rue, numero: x.numero, boite: x.boite,
-                codePostal: x.code_postal, commune: x.commune, lat: x.lat, lng: x.lng, recherche: x.recherche }));
         },
 
         async getBlackboxUnit(serial) {

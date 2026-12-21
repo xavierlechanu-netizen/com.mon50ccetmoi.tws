@@ -839,7 +839,15 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
 
   test("la requête de recherche utilise l'index trigramme (un ILIKE par mot)", async () => {
     const vues = [];
-    const espion = { query: (texte, params) => { vues.push([texte, params]); return pool.query(texte, params); }, connect: () => pool.connect() };
+    // la recherche passe par un client dédié (transaction + délai) : on espionne ses requêtes
+    const espion = { query: (texte, params) => pool.query(texte, params), connect: async () => {
+      const c = await pool.connect();
+      const q = c.query;
+      const rendre = c.release;
+      c.query = (texte, params) => { vues.push([texte, params]); return q.call(c, texte, params); };
+      c.release = (e) => { c.query = q; c.release = rendre; return rendre.call(c, e); }; // le client rendu au pool n'est plus espionné
+      return c;
+    } };
     const store = createPgStore({ pool: espion });
     await store.migrate();
     await pool.query("DELETE FROM adresses_officielles");
@@ -866,6 +874,27 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
       client.release();
     }
     await pool.query("DELETE FROM adresses_officielles");
+  });
+
+  test("recherche trop lente (> 1 s, mots très fréquents) : réponse vide, délai posé dans la transaction, connexion rendue saine", async () => {
+    const vues = [];
+    const client = {
+      query: async (texte, params) => {
+        vues.push([texte, params]);
+        if (/FROM adresses_officielles/.test(texte)) throw Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
+        return { rows: [] };
+      },
+      release: jest.fn(),
+    };
+    const store = createPgStore({ pool: { query: jest.fn(), connect: async () => client } });
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "rue" })).toEqual([]);
+    expect(vues.map(([t]) => t.split("\n")[0].slice(0, 48))).toEqual([
+      "BEGIN", "SELECT set_config('statement_timeout', $1, true)", expect.stringContaining("SELECT id_source"), "ROLLBACK"]);
+    expect(vues[1][1]).toEqual(["1000"]);
+    expect(client.release).toHaveBeenCalledWith(false);
+    // toute autre erreur reste une erreur (la route répond 500, jamais un faux « aucun résultat »)
+    client.query = async (texte) => { if (/FROM adresses_officielles/.test(texte)) throw Object.assign(new Error("panne"), { code: "XX000" }); return { rows: [] }; };
+    await expect(store.searchOfficialAddresses({ pays: "be", q: "rue" })).rejects.toThrow("panne");
   });
 
   test("remplacement trop petit, vide ou interrompu : TOO_SMALL, les anciennes lignes restent", async () => {
