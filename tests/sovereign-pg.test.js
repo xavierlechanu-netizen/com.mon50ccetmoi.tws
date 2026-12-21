@@ -837,6 +837,34 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
     expect(ids(await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.52, lng: 6.63 }))).toEqual(["a", "b"]);
   });
 
+  test("la requête de recherche utilise l'index trigramme (un ILIKE par mot)", async () => {
+    const vues = [];
+    const espion = { query: (texte, params) => { vues.push([texte, params]); return pool.query(texte, params); }, connect: () => pool.connect() };
+    const store = createPgStore({ pool: espion });
+    await store.migrate();
+    await pool.query("DELETE FROM adresses_officielles");
+    // noms rares et variés : un mot ne correspond qu'à peu de lignes, l'index trigramme devient intéressant
+    const mot = (i) => { const c = "bcdfghjklmnprstvz", v = "aeiou"; let r = ""; for (let n = i + 1000; n > 0; n = Math.floor(n / 17)) r += c[n % 17] + v[n % 5]; return r; };
+    const lignes = Array.from({ length: 6000 }, (_, i) => adr(String(i), `Avenue ${mot(i)}`, String(i % 90), "Bruxelles", "1000", 50.8, 4.3));
+    await store.replaceOfficialAddresses("be", flux(lignes));
+    await pool.query("ANALYZE adresses_officielles");
+    vues.length = 0;
+    await store.searchOfficialAddresses({ pays: "be", q: `avenue ${mot(4321)} 12` });
+    const [texte, params] = vues.find(([t]) => /FROM adresses_officielles/.test(t));
+    expect(texte).not.toMatch(/ALL\(/);
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SET LOCAL enable_seqscan = off"); // sur une petite table, PostgreSQL choisirait sinon un balayage complet
+      // sur 6 000 lignes l'index (pays) paraît moins cher que le trigramme : on l'écarte (annulé par le ROLLBACK)
+      await client.query("DROP INDEX idx_adresses_officielles_pays");
+      const plan = (await client.query("EXPLAIN " + texte, params)).rows.map((r) => r["QUERY PLAN"]).join("\n");
+      expect(plan).toMatch(/Bitmap Index Scan on idx_adresses_officielles_recherche/);
+      await client.query("ROLLBACK");
+    } finally { client.release(); }
+    await pool.query("DELETE FROM adresses_officielles");
+  });
+
   test("remplacement trop petit, vide ou interrompu : TOO_SMALL, les anciennes lignes restent", async () => {
     const store = createPgStore({ pool });
     await store.migrate();

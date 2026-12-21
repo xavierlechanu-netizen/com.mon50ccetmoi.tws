@@ -615,9 +615,12 @@ function createPgStore({ connectionString, pool } = {}) {
             const colonnes = "id_source, rue, numero, boite, code_postal, commune, lat, lng, recherche";
             const fin = (score) => `ORDER BY (CASE WHEN numero ILIKE $3 THEN 1 ELSE 0 END) DESC, ${score} DESC,
                 (lat - $4::float8) ^ 2 + ((lng - $5::float8) * cos(radians($4::float8))) ^ 2 ASC LIMIT $6`;
+            // Une condition ILIKE par mot : seul un ILIKE isolé peut utiliser l'index GIN (pas ILIKE ALL(tableau)).
+            // Seuls les repères $n sont écrits dans le SQL, les mots restent des paramètres.
+            const conditions = jetons.map((_, i) => `recherche ILIKE $${i + 7}`).join(" AND ");
             let { rows } = await db.query(
-                `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND recherche ILIKE ALL($7::text[])
-                 ${fin("similarity(recherche, $2)")}`, [...commun, jetons]);
+                `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND ${conditions}
+                 ${fin("similarity(recherche, $2)")}`, [...commun, ...jetons]);
             if (!rows.length) {
                 const client = await db.connect();
                 try {
