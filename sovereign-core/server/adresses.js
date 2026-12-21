@@ -21,6 +21,8 @@ function normaliser(s) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    // lettres que NFD ne décompose pas
+    .replace(/[ßœæøł]/g, (c) => ({ "ß": "ss", "œ": "oe", "æ": "ae", "ø": "o", "ł": "l" })[c])
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }

@@ -41,6 +41,10 @@ describe("normaliser", () => {
   test("accents, casse, ponctuation", () => {
     expect(A.normaliser("Zürich  Bahnhofstrasse-1")).toBe("zurich bahnhofstrasse 1");
   });
+  test("œ, ß, æ, ø restent des lettres", () => {
+    expect(A.normaliser("Sœurs Straße")).toBe("soeurs strasse");
+    expect(A.normaliser("Aachener Straße")).toBe("aachener strasse");
+  });
   test("PAYS", () => expect(A.PAYS).toEqual(["be", "lu", "ch"]));
 });
 
