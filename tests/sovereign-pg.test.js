@@ -789,3 +789,68 @@ describe("Espace assureur sur PostgreSQL (migration 015)", () => {
     expect(await store.getLitigationCase("LITIGE-PGPG-PGPG-PGPG-PGP2")).toBeNull();
   });
 });
+
+describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
+  const A = require("../sovereign-core/server/adresses");
+  const adr = (idSource, rue, numero, commune, codePostal, lat, lng, boite = null) => ({
+    idSource, rue, numero, boite, codePostal, commune, lat, lng,
+    recherche: A.normaliser([rue, commune, codePostal, numero].join(" ")),
+  });
+  async function* flux(lignes) { for (const l of lignes) yield l; }
+  const BE = () => [
+    adr("1", "Wetstraat", "16", "Bruxelles", "1000", 50.846, 4.366),
+    adr("2", "Chaussée de Mons", "100", "Anderlecht", "1070", 50.836, 4.31),
+    adr("3", "Rue du 11 Novembre", "5", "Liège", "4000", 50.63, 5.57),
+  ];
+  const ids = (l) => l.map((r) => r.idSource);
+
+  test("pg_trgm chargé par le PostgreSQL de test, migration rejouable", async () => {
+    const store = createPgStore({ pool });
+    await store.migrate();
+    await store.migrate();
+    const { rows } = await pool.query("SELECT similarity('wetstraat', 'wetsraat') AS s");
+    expect(rows[0].s).toBeGreaterThan(0.3);
+    await pool.query("DELETE FROM adresses_officielles");
+  });
+
+  test("recherche : fautes, accents, numéro dans la rue, %, _, pays séparés, proximité", async () => {
+    const store = createPgStore({ pool });
+    await store.migrate();
+    await pool.query("DELETE FROM adresses_officielles");
+    expect(await store.replaceOfficialAddresses("be", flux(BE()))).toEqual({ inserted: 3, previous: 0 });
+    expect(ids(await store.searchOfficialAddresses({ pays: "be", q: "wetsraat 16" }))).toEqual(["1"]);
+    expect(ids(await store.searchOfficialAddresses({ pays: "be", q: "Chaussée de Mons" }))).toEqual(["2"]);
+    expect(ids(await store.searchOfficialAddresses({ pays: "be", q: "chaussee de mons" }))).toEqual(["2"]);
+    expect(ids(await store.searchOfficialAddresses({ pays: "be", q: "rue du 11 novembre" }))).toEqual(["3"]);
+    expect(ids(await store.searchOfficialAddresses({ pays: "be", q: "wetstraat 999" }))).toEqual(["1"]);
+    for (const q of ["%", "_", "\\", "a", "", "%%"]) expect(await store.searchOfficialAddresses({ pays: "be", q })).toEqual([]);
+    expect(await store.searchOfficialAddresses({ pays: "lu", q: "wetstraat" })).toEqual([]);
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "wetstraat", limit: 9999 })).toHaveLength(1);
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "mons" })).toMatchObject([
+      { idSource: "2", rue: "Chaussée de Mons", numero: "100", boite: null, codePostal: "1070", commune: "Anderlecht", lat: 50.836, lng: 4.31 }]);
+
+    await store.replaceOfficialAddresses("ch", flux([
+      adr("a", "Rue Neuve", "1", "Lausanne", "1003", 46.52, 6.63, "A"),
+      adr("b", "Rue Neuve", "1", "Lausanne", "1003", 46.0, 7.0, "B"),
+    ]));
+    expect(ids(await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.0, lng: 7.0 }))).toEqual(["b", "a"]);
+    expect(ids(await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.52, lng: 6.63 }))).toEqual(["a", "b"]);
+  });
+
+  test("remplacement trop petit, vide ou interrompu : TOO_SMALL, les anciennes lignes restent", async () => {
+    const store = createPgStore({ pool });
+    await store.migrate();
+    await pool.query("DELETE FROM adresses_officielles");
+    await store.replaceOfficialAddresses("be", flux(BE()));
+    await expect(store.replaceOfficialAddresses("be", flux(BE().slice(0, 1)))).rejects.toMatchObject({ code: "TOO_SMALL" });
+    await expect(store.replaceOfficialAddresses("be", flux([]))).rejects.toMatchObject({ code: "TOO_SMALL" });
+    async function* casse() { yield BE()[0]; throw new Error("coupé"); }
+    await expect(store.replaceOfficialAddresses("be", casse())).rejects.toThrow("coupé");
+    expect((await pool.query("SELECT count(*)::int AS n FROM adresses_officielles WHERE pays = 'be'")).rows[0].n).toBe(3);
+    expect(await store.replaceOfficialAddresses("be", flux(BE()))).toEqual({ inserted: 3, previous: 3 });
+    // plus d'un lot de 1 000 : insertion par lots
+    const gros = Array.from({ length: 2500 }, (_, i) => adr(String(i), `Rue ${i}`, "1", "Gand", "9000", 51.05, 3.72));
+    expect(await store.replaceOfficialAddresses("be", flux(gros))).toEqual({ inserted: 2500, previous: 3 });
+    await pool.query("DELETE FROM adresses_officielles");
+  });
+});

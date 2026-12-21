@@ -148,3 +148,68 @@ describe("versPhoton", () => {
     expect(p("ch", ch())).toMatchObject({ country: "Suisse", countrycode: "CH" });
   });
 });
+
+// --- Stockage et recherche (store mémoire ; mêmes assertions sur PostgreSQL dans sovereign-pg.test.js) ---
+const { createMemoryStore } = require("../sovereign-core/server/store-memory");
+
+const adr = (idSource, rue, numero, commune, codePostal, lat, lng, boite = null) => ({
+  idSource, rue, numero, boite, codePostal, commune, lat, lng,
+  recherche: A.normaliser([rue, commune, codePostal, numero].join(" ")),
+});
+async function* flux(lignes) { for (const l of lignes) yield l; }
+
+const BE = () => [
+  adr("1", "Wetstraat", "16", "Bruxelles", "1000", 50.846, 4.366),
+  adr("2", "Chaussée de Mons", "100", "Anderlecht", "1070", 50.836, 4.31),
+  adr("3", "Rue du 11 Novembre", "5", "Liège", "4000", 50.63, 5.57),
+];
+
+describe("Adresses officielles : stockage et recherche (store mémoire)", () => {
+  let store;
+  beforeEach(async () => {
+    store = createMemoryStore();
+    await store.replaceOfficialAddresses("be", flux(BE()));
+  });
+
+  test("faute de frappe, accents, numéro dans le nom de la rue", async () => {
+    expect((await store.searchOfficialAddresses({ pays: "be", q: "wetsraat 16" })).map((r) => r.idSource)).toEqual(["1"]);
+    expect((await store.searchOfficialAddresses({ pays: "be", q: "chaussee de mons" })).map((r) => r.idSource)).toEqual(["2"]);
+    expect((await store.searchOfficialAddresses({ pays: "be", q: "Chaussée de Mons" })).map((r) => r.idSource)).toEqual(["2"]);
+    // « 11 » fait partie du nom de la rue : le numéro n'est pas un filtre strict
+    expect((await store.searchOfficialAddresses({ pays: "be", q: "rue du 11 novembre" })).map((r) => r.idSource)).toEqual(["3"]);
+    // un numéro qui ne correspond à rien ramène quand même la rue
+    expect((await store.searchOfficialAddresses({ pays: "be", q: "wetstraat 999" })).map((r) => r.idSource)).toEqual(["1"]);
+  });
+
+  test("%, _ et saisie trop courte ne ramènent rien ; un autre pays n'est pas mélangé", async () => {
+    for (const q of ["%", "_", "\\", "a", "", "%%"]) {
+      expect(await store.searchOfficialAddresses({ pays: "be", q })).toEqual([]);
+    }
+    expect(await store.searchOfficialAddresses({ pays: "lu", q: "wetstraat" })).toEqual([]);
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "wetstraat", limit: 9999 })).toHaveLength(1);
+  });
+
+  test("à score égal, l'adresse la plus proche passe en premier", async () => {
+    await store.replaceOfficialAddresses("ch", flux([
+      adr("a", "Rue Neuve", "1", "Lausanne", "1003", 46.52, 6.63, "A"),
+      adr("b", "Rue Neuve", "1", "Lausanne", "1003", 46.0, 7.0, "B"),
+    ]));
+    const loin = await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.0, lng: 7.0 });
+    expect(loin.map((r) => r.idSource)).toEqual(["b", "a"]);
+    const pres = await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.52, lng: 6.63 });
+    expect(pres.map((r) => r.idSource)).toEqual(["a", "b"]);
+  });
+
+  test("remplacement trop petit ou vide : TOO_SMALL, les anciennes lignes restent", async () => {
+    await expect(store.replaceOfficialAddresses("be", flux(BE().slice(0, 1)))).rejects.toMatchObject({ code: "TOO_SMALL" });
+    await expect(store.replaceOfficialAddresses("be", flux([]))).rejects.toMatchObject({ code: "TOO_SMALL" });
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "mons" })).toHaveLength(1);
+    expect(await store.replaceOfficialAddresses("be", flux(BE()))).toEqual({ inserted: 3, previous: 3 });
+    // premier chargement d'un pays vide : accepté
+    expect(await store.replaceOfficialAddresses("lu", flux(BE().slice(0, 1)))).toEqual({ inserted: 1, previous: 0 });
+    // flux qui casse en route : rien n'est changé
+    async function* casse() { yield BE()[0]; throw new Error("coupé"); }
+    await expect(store.replaceOfficialAddresses("be", casse())).rejects.toThrow("coupé");
+    expect(await store.searchOfficialAddresses({ pays: "be", q: "mons" })).toHaveLength(1);
+  });
+});
