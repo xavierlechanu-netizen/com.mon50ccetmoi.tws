@@ -481,13 +481,65 @@ describe("Services IGN (réseau simulé)", () => {
       }
     });
 
-    test("depuis la France, adresse belge : les registres des trois pays, rues de Photon écartées", async () => {
-      const f = selon((u) => (u.includes("geopf") ? { features: [] } : u.includes("/api/v1/adresses/be") ? { features: [officielle] }
+    // fetch dont on mesure la concurrence sur les registres
+    const mesure = (rep) => {
+      const st = { enCours: 0, max: 0, registres: [] };
+      const f = async (url) => {
+        const u = String(url);
+        const reg = u.includes("/api/v1/adresses/");
+        if (reg) { st.registres.push(u.split("/adresses/")[1].slice(0, 2)); st.enCours++; st.max = Math.max(st.max, st.enCours); await new Promise((r) => setTimeout(r, 5)); st.enCours--; }
+        const r = rep(u);
+        if (r instanceof Error) throw r;
+        if (r && r.status) return { ok: false, status: r.status, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => r };
+      };
+      f.st = st;
+      return f;
+    };
+    const france = { photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } };
+    const faible = (u) => u.includes("geopf");
+
+    test("depuis la France (IGN faible) : un seul registre à la fois, arrêt au premier qui répond, rues de Photon écartées", async () => {
+      const f = mesure((u) => (faible(u) ? { features: [] } : u.includes("/api/v1/adresses/be") ? { features: [officielle] }
         : u.includes("/api/v1/adresses") ? { features: [] } : { features: [rueDePhoton, lieu] }));
-      const r = await E.geocodeAddress("rue de la loi 16 bruxelles", { photonUrl: "https://api.test", near: { lat: 45.37, lng: 4.2 } }, f);
-      expect(f.calls.filter((c) => c.url.includes("/api/v1/adresses/")).map((c) => c.url.split("/adresses/")[1].slice(0, 2)).sort()).toEqual(["be", "ch", "lu"]);
+      const r = await E.geocodeAddress("rue de la loi 16 bruxelles", france, f);
+      expect(f.st.max).toBe(1);
+      expect(f.st.registres).toEqual(["lu", "be"]); // lu vide, be répond : ch n'est pas appelé
       expect(r.map((x) => x.placeId)).toContain("be:777");
       expect(r.some((x) => x.placeId === "5")).toBe(false);
+    });
+
+    test("depuis la France : un registre en 503 ou en panne laisse la main au suivant ; tous vides : Photon et IGN seuls", async () => {
+      const f = mesure((u) => (faible(u) ? { features: [] } : u.includes("/adresses/lu") ? { status: 503 } : u.includes("/adresses/be") ? new Error("réseau")
+        : u.includes("/adresses/ch") ? { features: [officielle] } : { features: [lieu] }));
+      const r = await E.geocodeAddress("rue de la loi 16 bruxelles", france, f);
+      expect(f.st.registres).toEqual(["lu", "be", "ch"]);
+      expect(f.st.max).toBe(1);
+      expect(r.map((x) => x.placeId)).toContain("be:777");
+      const g = mesure((u) => (faible(u) ? { features: [] } : u.includes("/api/v1/adresses") ? { features: [] } : { features: [rueDePhoton] }));
+      const v = await E.geocodeAddress("rue de la loi 16 bruxelles", france, g);
+      expect(g.st.registres).toEqual(["lu", "be", "ch"]);
+      expect(v.map((x) => x.placeId)).toContain("5"); // Photon seul, rues comprises
+    });
+
+    test("depuis la France : IGN convaincant ou saisie courte sans ville trouvée ailleurs : aucun appel aux registres", async () => {
+      const ign = { features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: "Rue de la Paix, Aurec", score: 0.95 } }] };
+      const f = mesure(() => ign);
+      await E.geocodeAddress("rue de la paix aurec", france, f);
+      expect(f.st.registres).toEqual([]);
+      for (const q of ["lidl", "rue de"]) {
+        const g = mesure((u) => (u.includes("/photon/") ? { features: [lieu] } : u.includes("/completion") ? { results: [] } : { features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: q, name: q, type: "street", score: 0.8 } }] }));
+        await E.geocodeAddress(q, france, g);
+        expect(g.st.registres).toEqual([]);
+      }
+    });
+
+    test("Photon : un lieu nommé avec numéro de rue est gardé, une adresse pure ou une rue est écartée", async () => {
+      const poi = { geometry: { coordinates: [4.35, 50.85] }, properties: { osm_id: 8, osm_key: "tourism", name: "Manneken-Pis", street: "Rue de l'Étuve", housenumber: "1", city: "Bruxelles" } };
+      const pure = { geometry: { coordinates: [4.36, 50.85] }, properties: { osm_id: 9, osm_key: "place", street: "Rue de la Loi", housenumber: "16", city: "Bruxelles" } };
+      const f = selon((u) => (u.includes("/api/v1/adresses/be") ? { features: [officielle] } : u.includes("/api/v1/adresses") ? { features: [] } : { features: [poi, pure, rueDePhoton, lieu] }));
+      const r = await E.geocodeAddress("manneken", opts, f);
+      expect(r.map((x) => x.placeId)).toEqual(["be:777", "8", "6"]);
     });
 
     test("placeId accepte les identifiants de registre « be:123 »", async () => {

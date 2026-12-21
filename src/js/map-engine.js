@@ -375,8 +375,9 @@ function photonToPlace(f) {
   if (p.city) components.push({ long_name: p.city, short_name: p.city, types: ["locality", "political"] });
   if (p.postcode) components.push({ long_name: p.postcode, short_name: p.postcode, types: ["postal_code"] });
   if (p.country) components.push({ long_name: p.country, short_name: p.countrycode || p.country, types: ["country", "political"] });
-  // adresse : rue ou numéro, que les registres officiels remplacent quand ils répondent (osm_id peut être « be:123 »)
-  const adresse = Boolean(p.housenumber) || p.osm_key === "highway";
+  // adresse : rue, ou numéro sans nom de lieu (adresse pure) ; un lieu nommé (musée, garage…) reste un lieu même avec un numéro.
+  // Les registres officiels remplacent les adresses quand ils répondent (osm_id peut être « be:123 »).
+  const adresse = p.osm_key === "highway" || Boolean(p.housenumber && (!p.name || p.name === p.street || p.osm_key === "place"));
   return { lat, lng, label, name: p.name || label, placeId: String(p.osm_id || `${lat},${lng}`), type: p.type || "", adresse, addressComponents: components };
 }
 
@@ -391,9 +392,10 @@ async function adressesOfficielles(opts, q, limit, fetchFn, timeoutMs = 5000) {
   const params = new URLSearchParams({ q, limit: String(limit) });
   if (near) { params.set("lat", String(near.lat)); params.set("lon", String(near.lng)); }
   const pays = paysCandidats(near);
-  const parts = await Promise.all((pays.length ? pays : PAYS_SERVIS).map(async (x) => {
+  const fin = Date.now() + timeoutMs; // un seul budget de temps, même pays après pays
+  const un = async (x) => {
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
+    const timer = ctrl && setTimeout(() => ctrl.abort(), Math.max(1, fin - Date.now()));
     try {
       const resp = await fetchFn(`${opts.photonUrl}/api/v1/adresses/${x.code}?${params}`, { headers: { Accept: "application/json" }, signal: ctrl?.signal });
       if (!resp.ok) return [];
@@ -404,8 +406,15 @@ async function adressesOfficielles(opts, q, limit, fetchFn, timeoutMs = 5000) {
     } finally {
       if (timer) clearTimeout(timer);
     }
-  }));
-  return parts.flat();
+  };
+  if (pays.length) return (await Promise.all(pays.map(un))).flat();
+  // Hors pays servi (depuis la France) : une requête à la fois, on s'arrête au premier pays qui répond (le serveur n'admet que 4 recherches en même temps)
+  for (const x of PAYS_SERVIS) {
+    if (Date.now() >= fin) break;
+    const r = await un(x);
+    if (r.length) return r;
+  }
+  return [];
 }
 
 /** Villes de Photon portant le nom tapé, puis adresses officielles, puis autres lieux de Photon sans rue ni numéro. Registres vides : Photon tel quel. */
@@ -455,8 +464,14 @@ async function photonPartout(opts, q, limit, fetchFn) {
 }
 
 /** Depuis la France : Photon des trois pays et registres en parallèle ; si les registres répondent, les rues de Photon sont écartées. */
-async function ailleursPartout(opts, q, limit, fetchFn) {
-  const [photon, off] = await Promise.all([photonPartout(opts, q, limit, fetchFn), adressesOfficielles(opts, q, limit, fetchFn)]);
+async function ailleursPartout(opts, q, limit, fetchFn, faible) {
+  let photon;
+  let off = [];
+  if (faible) [photon, off] = await Promise.all([photonPartout(opts, q, limit, fetchFn), adressesOfficielles(opts, q, limit, fetchFn)]);
+  else { // IGN convaincant : les registres seulement si Photon trouve une vraie ville de ce nom à l'étranger (Mouscron)
+    photon = await photonPartout(opts, q, limit, fetchFn);
+    if (photon.some((x) => estVille(x, q))) off = await adressesOfficielles(opts, q, limit, fetchFn);
+  }
   return { off, autres: off.length ? photon.filter((x) => !x.adresse) : photon };
 }
 
@@ -623,7 +638,7 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
   const meilleur = Math.max(0, ...(data.features || []).map((x) => x.properties?.score || 0));
   const faible = !places.length || meilleur < 0.6;
   // « Mouscron » : l'IGN ne connaît que des rues de ce nom (score 0,7), jamais la ville belge. Sans commune française de ce nom, on la cherche aussi.
-  const { off, autres } = faible || (nomDeLieu(q) && !(data.features || []).some(isTown)) ? await ailleursPartout(opts, q, 3, fetchFn) : { off: [], autres: [] };
+  const { off, autres } = faible || (nomDeLieu(q) && !(data.features || []).some(isTown)) ? await ailleursPartout(opts, q, 3, fetchFn, faible) : { off: [], autres: [] };
   return [...autres.filter((x) => estVille(x, q)), ...off, ...places, ...(faible ? autres.filter((x) => !estVille(x, q)) : [])];
 }
 
@@ -661,7 +676,7 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
   const seen = new Set(towns.map((p) => p.label));
   const out = [...towns, ...items.filter((p) => !seen.has(p.label))];
   // Aucune commune française ne commence par la saisie (« Mouscron ») : la ville belge peut exister, comme dans geocodeAddress
-  const { off, autres } = out.length < 3 || (nomDeLieu(t) && !towns.length) ? await ailleursPartout(opts, t, 3, fetchFn) : { off: [], autres: [] };
+  const { off, autres } = out.length < 3 || (nomDeLieu(t) && !towns.length) ? await ailleursPartout(opts, t, 3, fetchFn, out.length < 3) : { off: [], autres: [] };
   const item = (x) => ({ label: x.label, lat: x.lat, lng: x.lng });
   const final = [...autres.filter((x) => estVille(x, t)).map(item), ...off.map(item), ...out, ...(out.length < 3 ? autres.filter((x) => !estVille(x, t)).map(item) : [])];
   return final.slice(0, opts.limit || 6);
