@@ -1560,14 +1560,13 @@ function createSovereignApp(options = {}) {
             let lignes;
             adressesEnCours++;
             try {
-              lignes = await store.searchOfficialAddresses({
-                pays: adressesMatch[1],
-                // 8 mots au plus : un paramètre SQL par mot
-                q: q.split(/\s+/).slice(0, 8).join(" "),
-                lat: lat !== undefined && lng !== undefined ? lat : undefined,
-                lng: lat !== undefined && lng !== undefined ? lng : undefined,
-                limit: Number.isInteger(limit) && limit > 0 ? limit : undefined,
-              });
+                lignes = await store.searchOfficialAddresses({
+                    pays: adressesMatch[1],
+                    q, // requeteRecherche (adresses.js) plafonne à 8 jetons
+                    lat: lat !== undefined && lng !== undefined ? lat : undefined,
+                    lng: lat !== undefined && lng !== undefined ? lng : undefined,
+                    limit: Number.isInteger(limit) && limit > 0 ? limit : undefined,
+                });
             } finally {
                 adressesEnCours--;
             }

@@ -382,7 +382,8 @@ function photonToPlace(f) {
 }
 
 /**
- * Adresses des registres officiels (notre serveur, même format que Photon) pour le pays de `near`, sinon pour les trois en parallèle.
+ * Adresses des registres officiels (notre serveur, même format que Photon) : dans un pays servi, ceux des pays candidats de `near` en parallèle ;
+ * depuis la France, un seul registre à la fois (be, lu, ch), on s'arrête au premier qui répond.
  * Ne rejette jamais : réponse non 200, délai dépassé, JSON invalide ou vide = « registres indisponibles » (on renvoie []).
  * Ni la saisie ni la position ne sont écrites nulle part.
  */
@@ -463,7 +464,10 @@ async function photonPartout(opts, q, limit, fetchFn) {
   return parts.flat();
 }
 
-/** Depuis la France : Photon des trois pays et registres en parallèle ; si les registres répondent, les rues de Photon sont écartées. */
+/**
+ * Depuis la France : Photon des trois pays interrogé en parallèle. Si l'IGN est faible, les registres sont aussi appelés (un à la fois, arrêt au premier
+ * qui répond) ; sinon seulement si Photon trouve une vraie ville de ce nom. Si les registres répondent, les rues de Photon sont écartées.
+ */
 async function ailleursPartout(opts, q, limit, fetchFn, faible) {
   let photon;
   let off = [];

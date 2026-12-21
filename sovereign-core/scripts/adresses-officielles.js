@@ -37,20 +37,37 @@ async function chargerAdresses({ pays, input, store, minRatio }) {
     return { inserted, previous, ignorees };
 }
 
-async function main() {
-    const pays = process.argv[2];
-    const { createPgStore } = require("../server/store-pg");
-    const store = createPgStore({ connectionString: process.env.DATABASE_URL });
-    const r = await chargerAdresses({ pays, input: process.stdin, store });
-    console.log(`adresses ${pays} : ${r.inserted} chargées, ${r.previous} avant, ${r.ignorees} ignorées.`);
-    process.exit(0); // le pool de connexions ne se ferme pas tout seul
+/**
+ * Le pool du chargeur n'a PAS les délais de celui de l'API (statement_timeout 10 s) : le DELETE de millions
+ * de lignes de la mise à jour hebdomadaire dépasse largement 10 s. Renvoie le code de sortie.
+ */
+async function main({ argv = process.argv, env = process.env, input = process.stdin, creerPool, log = console } = {}) {
+    const pays = argv[2];
+    if (!PAYS.includes(pays)) {
+        log.error("Usage : node scripts/adresses-officielles.js <be|lu|ch> < fichier.csv");
+        return 2;
+    }
+    if (!env.DATABASE_URL) {
+        log.error("DATABASE_URL manquant : lancer le script dans le conteneur de l'API (voir l'en-tête).");
+        return 1;
+    }
+    const pool = (creerPool || ((url) => new (require("pg").Pool)({ connectionString: url, max: 2, connectionTimeoutMillis: 5000 })))(env.DATABASE_URL);
+    pool.on("error", (e) => log.error("[PostgreSQL] connexion perdue :", e.message));
+    try {
+        const { createPgStore } = require("../server/store-pg");
+        const r = await chargerAdresses({ pays, input, store: createPgStore({ pool }) });
+        log.log(`adresses ${pays} : ${r.inserted} chargées, ${r.previous} avant, ${r.ignorees} ignorées.`);
+        return 0;
+    } catch (e) {
+        log.error("Arrêt :", e.message);
+        return 1;
+    } finally {
+        await pool.end().catch(() => {}); // sans cela le processus ne se termine pas
+    }
 }
 
 if (require.main === module) {
-    main().catch((e) => {
-        console.error("Arrêt :", e.message);
-        process.exit(1);
-    });
+    main().then((code) => process.exit(code));
 }
 
-module.exports = { chargerAdresses };
+module.exports = { chargerAdresses, main };

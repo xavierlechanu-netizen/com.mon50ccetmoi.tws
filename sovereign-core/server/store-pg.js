@@ -565,6 +565,7 @@ function createPgStore({ connectionString, pool } = {}) {
          */
         async replaceOfficialAddresses(pays, lignes, { minRatio = 0.8 } = {}) {
             const client = await db.connect();
+            let cassee = false; // ROLLBACK impossible : la connexion est détruite au lieu de retourner au pool
             try {
                 await client.query("BEGIN");
                 const previous = (await client.query("SELECT count(*)::int AS n FROM adresses_officielles WHERE pays = $1", [pays])).rows[0].n;
@@ -592,10 +593,10 @@ function createPgStore({ connectionString, pool } = {}) {
                 await client.query("COMMIT");
                 return { inserted, previous };
             } catch (e) {
-                await client.query("ROLLBACK").catch(() => {});
+                cassee = await client.query("ROLLBACK").then(() => false, () => true);
                 throw e;
             } finally {
-                client.release();
+                client.release(cassee);
             }
         },
 
@@ -623,6 +624,7 @@ function createPgStore({ connectionString, pool } = {}) {
                  ${fin("similarity(recherche, $2)")}`, [...commun, ...jetons]);
             if (!rows.length) {
                 const client = await db.connect();
+                let cassee = false;
                 try {
                     await client.query("BEGIN");
                     await client.query("SELECT set_config('pg_trgm.word_similarity_threshold', '0.4', true)");
@@ -631,10 +633,10 @@ function createPgStore({ connectionString, pool } = {}) {
                          ${fin("word_similarity($2, recherche)")}`, commun)).rows;
                     await client.query("COMMIT");
                 } catch (e) {
-                    await client.query("ROLLBACK").catch(() => {});
+                    cassee = await client.query("ROLLBACK").then(() => false, () => true);
                     throw e;
                 } finally {
-                    client.release();
+                    client.release(cassee);
                 }
             }
             return rows.map((x) => ({ idSource: x.id_source, rue: x.rue, numero: x.numero, boite: x.boite,

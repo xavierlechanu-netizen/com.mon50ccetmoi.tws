@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+const fs = require("fs");
+const path = require("path");
 const { Readable } = require("stream");
 const A = require("../sovereign-core/server/adresses");
 
@@ -84,6 +86,12 @@ describe("Belgique", () => {
       { streetname_fr: "", streetname_nl: "", streetname_de: "" },
     ]) expect(A.ligneAdresse("be", be(o))).toBeNull();
   });
+  test("la localité postale (fusion de communes) est cherchable", () => {
+    const r = A.ligneAdresse("be", be({ postname_fr: "Jambes", postname_nl: "Heverlee" }));
+    expect(r.recherche).toContain("jambes");
+    expect(r.recherche).toContain("heverlee");
+    expect(r.commune).toBe("Anderlecht");
+  });
   test("numéro 62A conservé", () => {
     expect(A.ligneAdresse("be", be({ house_number: "62A" })).numero).toBe("62A");
   });
@@ -128,6 +136,20 @@ describe("requeteRecherche", () => {
       texte: "rue de la loi 16 bruxelles", numero: "16",
       jetons: ["rue", "de", "la", "loi", "bruxelles"],
     });
+  });
+});
+
+describe("requeteRecherche : plafond", () => {
+  test("200 caractères séparés par des virgules : 8 jetons au plus", () => {
+    const q = Array.from({ length: 100 }, () => "a").join(",");
+    expect(q.length).toBeGreaterThanOrEqual(199);
+    expect(A.requeteRecherche(q).jetons).toHaveLength(8);
+  });
+  test("30 mots : la recherche fonctionne, 8 jetons gardés dans l'ordre", () => {
+    const q = Array.from({ length: 30 }, (_, i) => "mot" + i).join(" ");
+    const r = A.requeteRecherche(q);
+    expect(r.jetons).toEqual(["mot0", "mot1", "mot2", "mot3", "mot4", "mot5", "mot6", "mot7"]);
+    expect(r.numero).toBeNull();
   });
 });
 
@@ -215,7 +237,7 @@ describe("Adresses officielles : stockage et recherche (store mémoire)", () => 
 });
 
 // --- Script de chargement ---
-const { chargerAdresses } = require("../sovereign-core/scripts/adresses-officielles");
+const { chargerAdresses, main } = require("../sovereign-core/scripts/adresses-officielles");
 const csv = (entete, lignes) => Readable.from([[entete, ...lignes].join("\n") + "\n"]);
 
 describe("lireCsv : champ démesuré", () => {
@@ -256,6 +278,90 @@ describe("chargerAdresses", () => {
     const store = createMemoryStore();
     await expect(chargerAdresses({ pays: "fr", store, input: csv("a", []) })).rejects.toThrow(/pays/);
     await expect(chargerAdresses({ pays: "be", store, input: Readable.from([""]) })).rejects.toMatchObject({ code: "TOO_SMALL" });
+  });
+});
+
+describe("CLI adresses-officielles : main()", () => {
+  const journal = () => ({ lignes: [], erreurs: [], log(...a) { this.lignes.push(a.join(" ")); }, error(...a) { this.erreurs.push(a.join(" ")); } });
+  // pool factice : suffit à un remplacement réussi (aucun PostgreSQL) ; garde les requêtes et les fermetures
+  const faussePool = (casse = false) => {
+    const p = { requetes: [], fermee: 0, options: null, on() {}, async end() { p.fermee++; },
+      async connect() {
+        return { async query(sql) { p.requetes.push(sql); if (casse && /^INSERT/.test(sql)) throw new Error("disque plein"); return { rows: [{ n: 0 }] }; }, release() {} };
+      } };
+    return p;
+  };
+
+  test("pays absent ou inconnu : ligne d'usage française, code 2, aucun pool créé", async () => {
+    for (const argv of [["node", "x"], ["node", "x", "fr"]]) {
+      const log = journal();
+      const creerPool = jest.fn();
+      expect(await main({ argv, env: { DATABASE_URL: "postgres://x" }, creerPool, log })).toBe(2);
+      expect(log.erreurs).toEqual(["Usage : node scripts/adresses-officielles.js <be|lu|ch> < fichier.csv"]);
+      expect(creerPool).not.toHaveBeenCalled();
+    }
+  });
+  test("DATABASE_URL manquant : message clair, code 1, aucun pool créé", async () => {
+    const log = journal();
+    const creerPool = jest.fn();
+    expect(await main({ argv: ["node", "x", "be"], env: {}, creerPool, log })).toBe(1);
+    expect(log.erreurs[0]).toMatch(/^DATABASE_URL manquant : lancer le script dans le conteneur de l'API/);
+    expect(creerPool).not.toHaveBeenCalled();
+  });
+  test("succès : bilan en nombres, code 0, pool fermé", async () => {
+    const log = journal();
+    const pool = faussePool();
+    const code = await main({ argv: ["node", "x", "be"], env: { DATABASE_URL: "postgres://x" }, input: csv(BE_ENTETE, [BE_BRU]), creerPool: () => pool, log });
+    expect(code).toBe(0);
+    expect(log.lignes).toEqual(["adresses be : 1 chargées, 0 avant, 0 ignorées."]);
+    expect(pool.fermee).toBe(1);
+  });
+  test("erreur (page HTML, base en panne) : code 1, pool quand même fermé", async () => {
+    const env = { DATABASE_URL: "postgres://x" };
+    const html = Readable.from(["<!DOCTYPE html>\n<html>Erreur 503</html>\n"]);
+    let log = journal();
+    let pool = faussePool();
+    expect(await main({ argv: ["node", "x", "be"], env, input: html, creerPool: () => pool, log })).toBe(1);
+    expect(log.erreurs[0]).toMatch(/^Arrêt : colonne/);
+    expect(pool.fermee).toBe(1);
+    log = journal();
+    pool = faussePool(true);
+    expect(await main({ argv: ["node", "x", "be"], env, input: csv(BE_ENTETE, [BE_BRU]), creerPool: () => pool, log })).toBe(1);
+    expect(log.erreurs[0]).toBe("Arrêt : disque plein");
+    expect(pool.fermee).toBe(1);
+  });
+  test("le pool par défaut n'a ni statement_timeout ni query_timeout (DELETE de millions de lignes)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "../sovereign-core/scripts/adresses-officielles.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""); // sans les commentaires
+    expect(src).not.toMatch(/statement_timeout|query_timeout/);
+    expect(src).toMatch(/new \(require\("pg"\)\.Pool\)\(\{ connectionString: url/);
+  });
+});
+
+describe("store PostgreSQL : connexion cassée", () => {
+  // si le ROLLBACK échoue lui-même, la connexion est détruite (release(true)), pas rendue au pool
+  const { createPgStore } = require("../sovereign-core/server/store-pg");
+  const poolCassee = (rollbackEchoue) => {
+    const releases = [];
+    const client = {
+      async query(sql) {
+        if (/^ROLLBACK/.test(sql) && rollbackEchoue) throw new Error("connexion perdue");
+        if (/^SELECT count/.test(sql) || /pg_trgm/.test(sql)) return { rows: [{ n: 0 }] };
+        if (/^(BEGIN|DELETE|ROLLBACK)/.test(sql)) return { rows: [] };
+        throw new Error("requête cassée");
+      },
+      release(d) { releases.push(d); },
+    };
+    return { releases, pool: { async connect() { return client; }, async query() { return { rows: [] }; } } };
+  };
+  test.each([[true, true], [false, false]])("remplacement, ROLLBACK en échec = %s : release(%s)", async (echec, attendu) => {
+    const { pool, releases } = poolCassee(echec);
+    await expect(createPgStore({ pool }).replaceOfficialAddresses("be", Readable.from([{ idSource: "1", rue: "R", numero: "1", commune: "C", lat: 50, lng: 4, recherche: "r c 1" }]))).rejects.toThrow();
+    expect(releases).toEqual([attendu]);
+  });
+  test.each([[true, true], [false, false]])("recherche floue, ROLLBACK en échec = %s : release(%s)", async (echec, attendu) => {
+    const { pool, releases } = poolCassee(echec);
+    await expect(createPgStore({ pool }).searchOfficialAddresses({ pays: "be", q: "rue loi" })).rejects.toThrow("requête cassée");
+    expect(releases).toEqual([attendu]);
   });
 });
 
@@ -317,18 +423,18 @@ describe("Route /api/v1/adresses/<pays>", () => {
     expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat", { method: "POST" })).status).toBe(404);
   });
 
-  test("requête de 30 mots : acceptée (8 mots transmis au plus au store)", async () => {
+  test("requête de 30 mots : acceptée (le plafond de 8 jetons est dans requeteRecherche)", async () => {
     const q = encodeURIComponent(Array.from({ length: 30 }, (_, i) => `mot${i}`).join(" "));
     expect((await appelle(app, `/api/v1/adresses/be?q=${q}`)).status).toBe(200);
   });
 
-  test("le store ne reçoit jamais plus de 8 mots, ni une position en chaîne", async () => {
+  test("le store reçoit la saisie telle quelle et la position en nombres", async () => {
     const recus = [];
     const store = { searchOfficialAddresses: async (p) => { recus.push(p); return []; } };
     const a = createSovereignApp({ store: Object.assign(createMemoryStore(), store) });
     const q = encodeURIComponent(Array.from({ length: 30 }, (_, i) => `mot${i}`).join(" "));
     await appelle(a, `/api/v1/adresses/lu?q=${q}&lat=49.6&lon=6.1`);
-    expect(recus[0].q.split(" ")).toHaveLength(8);
+    expect(recus[0].q).toBe(decodeURIComponent(q));
     expect(recus[0]).toMatchObject({ pays: "lu", lat: 49.6, lng: 6.1 });
   });
 

@@ -114,7 +114,7 @@ function ligneAdresse(pays, rec) {
       lat: nombre(rec["EPSG:4326_lat"]),
       lng: nombre(rec["EPSG:4326_lon"]),
       noms: [rec.streetname_fr, rec.streetname_nl, rec.streetname_de,
-        rec.municipality_name_fr, rec.municipality_name_nl, rec.municipality_name_de],
+        rec.municipality_name_fr, rec.municipality_name_nl, rec.municipality_name_de, rec.postname_fr, rec.postname_nl],
     });
   }
   if (pays === "lu") {
@@ -156,7 +156,8 @@ function requeteRecherche(q) {
   const texte = normaliser(q);
   const mots = texte ? texte.split(" ") : [];
   const numero = mots.find((m) => /^[0-9]/.test(m)) ?? null;
-  return { texte, numero, jetons: mots.filter((m) => m !== numero) };
+  // 8 jetons au plus : un paramètre SQL par jeton (normaliser coupe aussi sur la ponctuation, pas seulement sur les espaces)
+  return { texte, numero, jetons: mots.filter((m) => m !== numero).slice(0, 8) };
 }
 
 function versPhoton(pays, lignes) {

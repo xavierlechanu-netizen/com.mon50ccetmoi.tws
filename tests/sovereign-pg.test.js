@@ -860,8 +860,11 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
       await client.query("DROP INDEX idx_adresses_officielles_pays");
       const plan = (await client.query("EXPLAIN " + texte, params)).rows.map((r) => r["QUERY PLAN"]).join("\n");
       expect(plan).toMatch(/Bitmap Index Scan on idx_adresses_officielles_recherche/);
-      await client.query("ROLLBACK");
-    } finally { client.release(); }
+    } finally {
+      // même si une assertion échoue : jamais de transaction ouverte (verrou du DROP INDEX) rendue au pool
+      try { await client.query("ROLLBACK"); } catch { /* connexion déjà perdue */ }
+      client.release();
+    }
     await pool.query("DELETE FROM adresses_officielles");
   });
 
