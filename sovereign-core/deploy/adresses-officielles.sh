@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Adresses officielles de Belgique, du Luxembourg et de Suisse, chargées dans PostgreSQL (table adresses_officielles).
+# Sources (vérifiées le 21/12/2026) : BOSA BeSt Address (CC BY 4.0), Administration du cadastre et de la
+# topographie du Luxembourg (CC0), swisstopo (© swisstopo). Voir docs/superpowers/specs/2026-12-21-adresses-officielles-design.md.
+#   deploy/adresses-officielles.sh [be|lu|ch ...]     (sans argument : les trois, l'un après l'autre)
+# Cron (installé par install.sh) : chaque mardi à 2 h UTC, après BRouter et Valhalla du lundi :
+#   0 2 * * 2 root /opt/mon50cc/sovereign-core/deploy/adresses-officielles.sh >> /var/log/mon50cc-adresses.log 2>&1
+# Un pays qui échoue n'empêche pas les autres, mais le script finit alors en erreur. La table d'un pays n'est
+# remplacée qu'en entier par le chargeur (scripts/adresses-officielles.js) : un échec laisse l'ancienne en place.
+# Le journal ne reçoit que des nombres et des noms de pays : jamais une adresse (RGPD).
+set -euo pipefail
+
+# shellcheck source=lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+# unzip fournit aussi funzip (lecture d'un zip sur la sortie standard, sans rien écrire sur le disque).
+for outil in curl unzip funzip; do
+    command -v "$outil" >/dev/null || { echo "$outil manquant : sudo apt-get install -y curl unzip"; exit 1; }
+done
+
+# Zips belges (153 + 60 + 18 Mo) et fichier suisse : on garde un pays à la fois dans le dossier temporaire.
+# Seuil 1 Go libre : plus de 3 fois le plus gros pays (Belgique, environ 231 Mo), pour qu'un disque presque plein
+# ne fasse pas échouer le téléchargement en cours de route.
+MIN_LIBRE_KO=1048576
+TMP="$(mktemp -d "${ADRESSES_TMP:-${TMPDIR:-/tmp}}/mon50cc-adresses.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+libre_ko="$(df -Pk "$TMP" | awk 'NR==2 {print $4}')"
+[ "${libre_ko:-0}" -ge "$MIN_LIBRE_KO" ] || { echo "place insuffisante dans $TMP : moins de 1 Go libre"; exit 1; }
+
+telecharger() { # $1 = adresse, $2 = fichier de destination ; refuse un fichier vide
+    curl --fail --silent --show-error --location --max-time 1800 -o "$2" "$1"
+    [ -s "$2" ] || { echo "fichier téléchargé vide"; return 1; }
+}
+
+# Appelées dans un « if » (set -e inactif) : chaque étape qui peut échouer finit par « || return 1 ».
+zip_sain() { # un zip tronqué ou une page d'erreur HTML échoue ici, avant d'atteindre le chargeur
+    unzip -tq "$1" >/dev/null
+}
+
+charger() { # $1 = pays ; le CSV arrive sur l'entrée standard
+    compose run --rm -T sovereign-api node scripts/adresses-officielles.js "$1"
+}
+
+pays_be() {
+    local r
+    for r in bevlg bewal bebru; do
+        telecharger "https://opendata.bosa.be/download/best/openaddress-$r.zip" "$TMP/$r.zip" || return 1
+        zip_sain "$TMP/$r.zip" || return 1
+    done
+    # L'en-tête n'est gardé qu'une fois (celui de la Flandre). « sed '$a\' » ajoute le retour à la ligne final qui manquerait :
+    # sans lui, la dernière ligne d'un fichier se collerait à la première du suivant.
+    {
+        funzip "$TMP/bevlg.zip" | sed '$a\' || exit 1
+        funzip "$TMP/bewal.zip" | tail -n +2 | sed '$a\' || exit 1
+        funzip "$TMP/bebru.zip" | tail -n +2 | sed '$a\' || exit 1
+    } | charger be
+}
+
+pays_lu() {
+    # L'adresse du fichier change à chaque mise à jour : on la lit dans la fiche du jeu de données.
+    local fiche url
+    fiche="$(curl --fail --silent --show-error --location --max-time 120 "https://data.public.lu/api/1/datasets/adresses-georeferencees-bd-adresses/")" || return 1
+    url="$(grep -o 'https://download\.data\.public\.lu/resources/adresses-georeferencees-bd-adresses/[^"]*/addresses\.csv' <<<"$fiche" | sed -n 1p)"
+    [ -n "$url" ] || { echo "adresse de addresses.csv introuvable dans la fiche data.public.lu"; return 1; }
+    telecharger "$url" "$TMP/lu.csv" || return 1
+    charger lu <"$TMP/lu.csv"
+}
+
+pays_ch() {
+    telecharger "https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip" "$TMP/ch.zip" || return 1
+    zip_sain "$TMP/ch.zip" || return 1
+    funzip "$TMP/ch.zip" | charger ch
+}
+
+pays=("$@")
+[ "${#pays[@]}" -gt 0 ] || pays=(be lu ch)
+echec=0
+for p in "${pays[@]}"; do
+    case "$p" in
+        be | lu | ch) ;;
+        *) echo "pays inconnu : $p (attendu be, lu ou ch)"; exit 1 ;;
+    esac
+    log "adresses $p : début"
+    if "pays_$p"; then
+        log "adresses $p : terminé"
+    else
+        log "adresses $p : ÉCHEC, ancienne table conservée"
+        echec=1
+    fi
+    rm -f "$TMP"/*.zip "$TMP"/*.csv
+done
+exit "$echec"
