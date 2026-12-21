@@ -66,10 +66,10 @@ pays_be() {
 }
 
 pays_lu() {
-    # L'adresse du fichier change à chaque mise à jour : on la lit dans la fiche du jeu de données.
+    # L'adresse du fichier change à chaque mise à jour et la fiche garde les anciennes : on lit la fiche et on prend la plus récente (la date est dans l'adresse, elle se trie).
     local fiche url
     fiche="$(curl --fail --silent --show-error --location --max-time 120 "https://data.public.lu/api/1/datasets/adresses-georeferencees-bd-adresses/")" || return 1
-    url="$(grep -o 'https://download\.data\.public\.lu/resources/adresses-georeferencees-bd-adresses/[^"]*/addresses\.csv' <<<"$fiche" | sed -n 1p)"
+    url="$(grep -o 'https://download\.data\.public\.lu/resources/adresses-georeferencees-bd-adresses/[^"]*/addresses\.csv' <<<"$fiche" | sort | tail -n 1)"
     [ -n "$url" ] || { echo "adresse de addresses.csv introuvable dans la fiche data.public.lu"; return 1; }
     telecharger "$url" "$TMP/lu.csv" || return 1
     charger lu <"$TMP/lu.csv"

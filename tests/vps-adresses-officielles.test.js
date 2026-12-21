@@ -21,6 +21,12 @@ describe("adresses-officielles.sh", () => {
     expect(script).toContain("https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip");
   });
 
+  test("Luxembourg : la fiche garde les anciennes adresses du fichier, on prend la plus récente (21/12/2026 : 20260601 puis 20261221)", () => {
+    const ligne = script.split("\n").find((l) => l.includes("addresses\\.csv"));
+    expect(ligne).toContain("| sort | tail -n 1");
+    expect(ligne).not.toContain("sed -n 1p");
+  });
+
   test("garde-fous : pipefail, curl --fail --location --max-time, zip testé, place libre, nettoyage, outils vérifiés", () => {
     expect(script).toMatch(/^set -euo pipefail$/m);
     expect(code).toMatch(/curl --fail .*--location --max-time/);
