@@ -351,4 +351,34 @@ describe("Route /api/v1/adresses/<pays>", () => {
     expect(trop.headers["retry-after"]).toBe("600");
     expect((await appelle(app, "/api/v1/adresses/be?q=wetstraat", { ip: "192.0.2.1" })).status).toBe(200);
   });
+
+  test("au plus 4 recherches en même temps : la 5e reçoit 503, et un échec libère sa place", async () => {
+    const libres = [];
+    let echec = false;
+    const store = Object.assign(createMemoryStore(), {
+      searchOfficialAddresses: () => (echec ? Promise.reject(new Error("base")) : new Promise((r) => libres.push(() => r([])))),
+    });
+    const a = createSovereignApp({ store });
+    const u = "/api/v1/adresses/be?q=wetstraat";
+    const enCours = [1, 2, 3, 4].map(() => appelle(a, u));
+    await new Promise((r) => setImmediate(r));
+    expect(libres).toHaveLength(4);
+    const trop = await appelle(a, u);
+    expect(trop.status).toBe(503);
+    expect(trop.headers["retry-after"]).toBe("1");
+    expect((await appelle(a, "/api/v1/adresses/be?q=a")).status).toBe(400);
+    libres.forEach((l) => l());
+    libres.length = 0;
+    expect((await Promise.all(enCours)).map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    // un échec de la base ne garde pas de place
+    echec = true;
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    for (let i = 0; i < 6; i++) await appelle(a, u).catch(() => {});
+    spy.mockRestore();
+    echec = false;
+    const suite = appelle(a, u);
+    await new Promise((r) => setImmediate(r));
+    libres.forEach((l) => l());
+    expect((await suite).status).toBe(200);
+  });
 });
