@@ -63,7 +63,7 @@ function fondHorsFrance(m, ign) {
       import("protomaps-leaflet").then((P) => {
         couches = sources.map((s, i) => P.leafletLayer({
           url: `${base}/${s.fichier}`, flavor: "light", lang: "fr", maxDataZoom: s.maxDataZoom, bounds: s.bounds,
-          attribution: i ? "" : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Protomaps · Adresses : SPF BOSA, ACT Luxembourg, © swisstopo',
+          attribution: i ? "" : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Protomaps',
         }));
         maj();
       }).catch((e) => { chargement = false; console.warn("[Carte] Fond hors de France indisponible :", e.message); });

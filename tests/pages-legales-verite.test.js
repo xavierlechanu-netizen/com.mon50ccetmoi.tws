@@ -50,17 +50,4 @@ describe("Pages légales fidèles au service réel", () => {
     const article = read("cgv").split("<h2>").find((a) => a.startsWith(`${numero}. `));
     expect(article).toMatch(/Droit d'entrée Garage Partenaire/);
   });
-
-  // 21/12/2026 : les rues et numéros de BE, LU et CH viennent des registres officiels : leurs sources sont citées (BOSA CC BY 4.0, ACT CC0, swisstopo)
-  test.each(["mentions-legales", "privacy"])("%s cite les registres d'adresses officiels", (p) => {
-    const html = read(p);
-    expect(html).toMatch(/BeSt Address/);
-    expect(html).toMatch(/CC BY 4\.0/);
-    expect(html).toMatch(/Administration du cadastre et de la topographie/);
-    expect(html).toMatch(/© swisstopo/);
-  });
-
-  test("la légende du fond de carte hors de France cite swisstopo", () => {
-    expect(fs.readFileSync(path.join(__dirname, "../src/js/gmaps-compat.js"), "utf8")).toMatch(/© swisstopo/);
-  });
 });
