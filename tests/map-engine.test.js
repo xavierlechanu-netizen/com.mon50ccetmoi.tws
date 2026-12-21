@@ -529,7 +529,7 @@ describe("Services IGN (réseau simulé)", () => {
       expect(f.st.registres).toEqual([]);
       for (const q of ["lidl", "rue de"]) {
         const g = mesure((u) => (u.includes("/photon/") ? { features: [lieu] } : u.includes("/completion") ? { results: [] } : { features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: q, name: q, type: "street", score: 0.8 } }] }));
-        await E.geocodeAddress(q, france, g);
+        await E.geocodeAddress(q, france, g);
         expect(g.st.registres).toEqual([]);
       }
     });
