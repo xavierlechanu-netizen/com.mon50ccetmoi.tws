@@ -3,6 +3,9 @@
  * (lues le 21/12/2026) :
  *   - Belgique : Infrabel, « Operationele punten van het Infrabel netwerk » (CC0), export JSON
  *       https://opendata.infrabel.be/api/explore/v2.1/catalog/datasets/operationele-punten-van-het-netwerk/exports/json
+ *   - Belgique, arrêts desservis : « Maandelijkse stiptheid per stopplaats » (CC0), réponse groupée par arrêt depuis le 1er janvier
+ *       https://opendata.infrabel.be/api/explore/v2.1/catalog/datasets/maandelijkse-stiptheid-per-stopplaats/records
+ *       ?where=datum>="2026-01"&group_by=ptcar_no&limit=1000
  *   - Suisse : liste Didok publiée par les CFF (conditions « BY » d'opendata.swiss), export JSON
  *       https://data.sbb.ch/api/explore/v2.1/catalog/datasets/dienststellen-gemass-opentransportdataswiss/exports/json
  *       ?where=meansoftransport like "TRAIN" and isocountrycode="CH"
@@ -13,7 +16,7 @@
  * Format : [[pays, nom, autre nom, commune, latitude, longitude], …]
  *
  * Usage (à relancer quand les sources changent) :
- *   node scripts/build-gares-geojson.js <infrabel.json> <didok.json> <dossier GTFS décompressé>
+ *   node scripts/build-gares-geojson.js <infrabel.json> <arrets.json> <didok.json> <dossier GTFS décompressé>
  */
 "use strict";
 
@@ -32,9 +35,14 @@ function ligne(pays, nom, autre, commune, lat, lng) {
   return [pays, nom, autre !== nom ? autre : "", commune, arrondi(lat), arrondi(lng)];
 }
 
-function garesBelges(records) {
+// Voies de service qu'Infrabel classe « Gare » et que la ponctualité compte parfois (« Liers-Faisceau », « Luchtbal-Wijkbundel »)
+const VOIE_DE_SERVICE = /faisceau|bundel|wijkspo/i;
+
+// `desservis` : ptcar_no des arrêts où des trains de voyageurs passent (jeu de ponctualité par arrêt d'Infrabel)
+function garesBelges(records, desservis) {
   return records
-    .filter((r) => r.class_fr === "Gare" || r.class_fr === "Point d'arrêt")
+    .filter((r) => (r.class_fr === "Gare" || r.class_fr === "Point d'arrêt") && desservis.has(String(r.ptcarid))
+      && !VOIE_DE_SERVICE.test(`${r.commerciallongnamefrench} ${r.commerciallongnamedutch}`))
     .map((r) => {
       const fr = t(r.commerciallongnamefrench);
       const nl = t(r.commerciallongnamedutch);
@@ -61,7 +69,8 @@ async function garesLuxembourg({ routes, trips, stopTimes, stops }) {
   for await (const s of stopTimes) if (trajets.has(s.trip_id)) arrets.add(s.stop_id);
   const parNom = new Map();
   for await (const a of stops) {
-    if (!arrets.has(a.stop_id)) continue;
+    // Observé dans ce GTFS : les arrêts 0003… sont en Belgique, 0004… en France, 0005… en Allemagne ; les points « Frontière » ne sont pas des gares
+    if (!arrets.has(a.stop_id) || /^000[345]/.test(a.stop_id) || /fronti[eè]re|-Gr\./i.test(a.stop_name)) continue;
     const lat = Number(a.stop_lat);
     const lng = Number(a.stop_lon);
     if (!(lat >= BOITE_LU.lat[0] && lat <= BOITE_LU.lat[1] && lng >= BOITE_LU.lng[0] && lng <= BOITE_LU.lng[1])) continue;
@@ -71,14 +80,14 @@ async function garesLuxembourg({ routes, trips, stopTimes, stops }) {
   return [...parNom.values()];
 }
 
-async function main([infrabel, didok, gtfs]) {
-  if (!infrabel || !didok || !gtfs) {
-    console.error("Usage : node scripts/build-gares-geojson.js <infrabel.json> <didok.json> <dossier GTFS>");
+async function main([infrabel, arrets, didok, gtfs]) {
+  if (!infrabel || !arrets || !didok || !gtfs) {
+    console.error("Usage : node scripts/build-gares-geojson.js <infrabel.json> <arrets.json> <didok.json> <dossier GTFS>");
     return 2;
   }
   const json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
   const csv = (f) => lireCsv(fs.createReadStream(path.join(gtfs, f)), ",");
-  const be = garesBelges(json(infrabel));
+  const be = garesBelges(json(infrabel), new Set(json(arrets).results.map((x) => String(x.ptcar_no))));
   const ch = garesSuisses(json(didok), new Date().toISOString().slice(0, 10));
   const lu = await garesLuxembourg({ routes: csv("routes.txt"), trips: csv("trips.txt"), stopTimes: csv("stop_times.txt"), stops: csv("stops.txt") });
   // Un pays vide = mauvais fichier : on ne remplace pas la liste par une liste amputée
