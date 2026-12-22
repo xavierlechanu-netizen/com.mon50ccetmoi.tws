@@ -751,13 +751,20 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 });
             }
             const proche = Number.isFinite(lat) && Number.isFinite(lng);
-            const classees = trouvees.map((a) => ({
-                a,
-                num: r.numero && a.numero.toLowerCase().startsWith(r.numero) ? 1 : 0,
-                sim: similarite(a.recherche, r.texte),
-                dist: proche ? (a.lat - lat) ** 2 + ((a.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2 : 0,
-            }));
-            classees.sort((x, y) => y.num - x.num || y.sim - x.sim || x.dist - y.dist);
+            const classees = trouvees.map((a) => {
+                const numero = a.numero.toLowerCase();
+                const dist = proche ? (a.lat - lat) ** 2 + ((a.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2 : 0;
+                // même règle que store-pg.js : à moins de 20 km environ et mots entiers, le plus proche d'abord
+                const pres = proche && Math.abs(a.lat - lat) < 0.2 && Math.abs(a.lng - lng) < 0.3 &&
+                    jetons.every((j) => ` ${a.recherche} `.includes(` ${j} `));
+                return {
+                    a, dist,
+                    num: !r.numero || !numero.startsWith(r.numero) ? 0 : numero === r.numero ? 2 : 1,
+                    pres: pres ? dist : Number.MAX_VALUE,
+                    sim: similarite(a.recherche, r.texte),
+                };
+            });
+            classees.sort((x, y) => y.num - x.num || x.pres - y.pres || y.sim - x.sim || x.dist - y.dist);
             return classees.slice(0, max).map(({ a }) => ({ ...a }));
         },
 

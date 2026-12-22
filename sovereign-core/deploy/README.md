@@ -465,6 +465,8 @@ sudo /opt/mon50cc/sovereign-core/deploy/restore.sh --list            # sauvegard
 sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom> --yes       # REMPLACE la base par cette sauvegarde
 ```
 
+La base actuelle est sauvegardée juste avant d'être remplacée. Si elle est trop abîmée pour l'être, ajouter `--sans-copie` à la fin.
+
 ### Surveillance extérieure
 
 La « Veille du serveur » de GitHub est demandée toutes les 30 minutes, mais GitHub la retarde beaucoup :

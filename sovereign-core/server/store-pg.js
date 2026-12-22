@@ -616,11 +616,16 @@ function createPgStore({ connectionString, pool } = {}) {
             const proche = Number.isFinite(lat) && Number.isFinite(lng);
             const commun = [pays, r.texte, r.numero ? `${motif(r.numero)}%` : null, proche ? lat : null, proche ? lng : null, max];
             const colonnes = "id_source, rue, numero, boite, code_postal, commune, lat, lng, recherche";
-            const fin = (score) => `ORDER BY (CASE WHEN numero ILIKE $3 THEN 1 ELSE 0 END) DESC, ${score} DESC,
-                (lat - $4::float8) ^ 2 + ((lng - $5::float8) * cos(radians($4::float8))) ^ 2 ASC LIMIT $6`;
+            const distance = "(lat - $4::float8) ^ 2 + ((lng - $5::float8) * cos(radians($4::float8))) ^ 2";
+            const fin = (avant, score) => `ORDER BY (CASE WHEN numero ILIKE rtrim($3, '%') THEN 2 WHEN numero ILIKE $3 THEN 1 ELSE 0 END) DESC,
+                ${avant}${score} DESC, ${distance} ASC LIMIT $6`;
             // Une condition ILIKE par mot : seul un ILIKE isolé peut utiliser l'index GIN (pas ILIKE ALL(tableau)).
             // Seuls les repères $n sont écrits dans le SQL, les mots restent des paramètres.
             const conditions = jetons.map((_, i) => `recherche ILIKE $${i + 7}`).join(" AND ");
+            // À moins de 20 km environ et avec les mots entiers, le plus proche d'abord : la ressemblance seule favorise les
+            // communes au nom court (« kerkstraat 1 » depuis Gand donnait As). Mots entiers : « wil » n'est pas « Adliswil ».
+            const entiers = jetons.map((_, i) => `' ' || recherche || ' ' LIKE '% ' || trim('%' from $${i + 7}) || ' %'`).join(" AND ");
+            const pres = `(CASE WHEN abs(lat - $4::float8) < 0.2 AND abs(lng - $5::float8) < 0.3 AND ${entiers} THEN ${distance} END) ASC NULLS LAST, `;
             // 21/12/2026, mesuré sur 6,5 M d'adresses belges : « rue » 6 s, « straat » 9 s, « 16 » 5 s (des millions de lignes
             // à classer). Plus d'une seconde = on abandonne, la recherche répond « rien » et le client garde Photon, comme avant.
             const client = await db.connect();
@@ -630,12 +635,12 @@ function createPgStore({ connectionString, pool } = {}) {
                 await client.query("SELECT set_config('statement_timeout', $1, true)", [String(DELAI_RECHERCHE_ADRESSES_MS)]);
                 let { rows } = await client.query(
                     `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND ${conditions}
-                     ${fin("similarity(recherche, $2)")}`, [...commun, ...jetons]);
+                     ${fin(pres, "similarity(recherche, $2)")}`, [...commun, ...jetons]);
                 if (!rows.length) {
                     await client.query("SELECT set_config('pg_trgm.word_similarity_threshold', '0.4', true)");
                     rows = (await client.query(
                         `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND $2 <% recherche
-                         ${fin("word_similarity($2, recherche)")}`, commun)).rows;
+                         ${fin("", "word_similarity($2, recherche)")}`, commun)).rows;
                 }
                 await client.query("COMMIT");
                 return rows.map((x) => ({ idSource: x.id_source, rue: x.rue, numero: x.numero, boite: x.boite,

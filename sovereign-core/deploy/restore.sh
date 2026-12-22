@@ -8,6 +8,8 @@
 # <nom> : un nom affiché par --list (téléchargé depuis l'Object Storage),
 #         ou le chemin d'un fichier local (/var/backups/mon50cc/...).
 # L'API est arrêtée pendant la restauration, puis relancée.
+# La base actuelle est d'abord sauvegardée (backup.sh). Si elle est trop abîmée pour l'être :
+#   ajouter --sans-copie après --yes.
 # ============================================================================
 set -euo pipefail
 umask 077
@@ -15,7 +17,7 @@ umask 077
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
-usage() { echo "Usage : $0 --list | <nom ou fichier> --yes" >&2; exit 2; }
+usage() { echo "Usage : $0 --list | <nom ou fichier> --yes [--sans-copie]" >&2; exit 2; }
 [ $# -ge 1 ] || usage
 
 if [ "$1" = "--list" ]; then
@@ -26,16 +28,43 @@ fi
 
 source_arg="$1"
 [ "${2:-}" = "--yes" ] || die "ajoutez --yes pour confirmer : la base actuelle sera REMPLACÉE"
+[ -z "${3:-}" ] || [ "$3" = "--sans-copie" ] || usage
 
 BACKUP_PASSPHRASE="$(env_get BACKUP_PASSPHRASE)"
 [ -n "$BACKUP_PASSPHRASE" ] || die "BACKUP_PASSPHRASE absente de $ENV_FILE"
 export BACKUP_PASSPHRASE
 DB_USER="$(env_get DB_USER)"; DB_USER="${DB_USER:-mon50cc_admin}"
 
-restore_db() {
+# Points d'entrée remplaçables par les tests (base PostgreSQL locale au lieu de Docker).
+dump_to_sql() {
     if [ -n "${PG_RESTORE_CMD:-}" ]; then bash -c "$PG_RESTORE_CMD"; return; fi
-    compose exec -T postgres-postgis pg_restore -U "$DB_USER" -d mon50ccetmoi \
-        --clean --if-exists --no-owner --single-transaction --exit-on-error
+    compose exec -T postgres-postgis pg_restore --clean --if-exists --no-owner -f -
+}
+run_sql() {
+    if [ -n "${PG_SQL_CMD:-}" ]; then bash -c "$PG_SQL_CMD"; return; fi
+    compose exec -T postgres-postgis psql -U "$DB_USER" -d mon50ccetmoi -X -q -v ON_ERROR_STOP=1
+}
+# Toutes les tables sont retirées d'abord (sauf celles des extensions) : pg_restore --clean ne connaît que celles
+# de la sauvegarde, et une table plus récente liée à users ferait tout échouer.
+# Une seule transaction : COMMIT n'est envoyé que si la sauvegarde a été lue en entier, sinon rien ne change.
+restore_db() {
+    {
+        cat <<'SQL' && dump_to_sql && echo 'COMMIT;'
+SET client_min_messages = warning;
+BEGIN;
+DO $$
+DECLARE t regclass;
+BEGIN
+    FOR t IN SELECT c.oid::regclass FROM pg_class c
+              WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+                AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                                 WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+    LOOP
+        EXECUTE format('DROP TABLE %s CASCADE', t);
+    END LOOP;
+END $$;
+SQL
+    } | run_sql > /dev/null
 }
 stop_api()  { [ -n "${PG_RESTORE_CMD:-}" ] || compose stop sovereign-api; }
 start_api() { [ -n "${PG_RESTORE_CMD:-}" ] || compose start sovereign-api; }
@@ -57,5 +86,8 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:BACKUP_PAS
 log "Arrêt de l'API et restauration"
 stop_api
 trap 'start_api; rm -rf "$work"' EXIT
-restore_db < "$work/restore.dump"
+if [ "${3:-}" != "--sans-copie" ]; then
+    "$(dirname "$0")/backup.sh" || die "la base actuelle n'a pas pu être sauvegardée : rien n'est restauré (--sans-copie pour passer outre)"
+fi
+restore_db < "$work/restore.dump" || die "restauration annulée : la base est restée comme avant"
 log "Base restaurée depuis $(basename "$file")."
