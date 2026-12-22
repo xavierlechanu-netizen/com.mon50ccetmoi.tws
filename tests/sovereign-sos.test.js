@@ -173,6 +173,7 @@ describe("Route POST /api/v1/sos", () => {
         const app = makeApp(sms);
         for (const bad of [
             { ...body, lat: 200 },
+            { ...body, lat: null },
             { ...body, contacts: [] },
             { ...body, contacts: ["0899123456"] },
             { ...body, contacts: ["0612345678", "0612345679", "0612345670", "0612345671"] },
@@ -181,6 +182,30 @@ describe("Route POST /api/v1/sos", () => {
             expect((await invoke(app, "POST", "/api/v1/sos", bad, auth("pilote1"))).status).toBe(400);
         }
         expect(sms.calls).toHaveLength(0);
+    });
+
+    test("sans GPS : le SMS part et dit que la position est inconnue", async () => {
+        const sms = fakeSms();
+        expect((await invoke(makeApp(sms), "POST", "/api/v1/sos", { contacts: body.contacts, kind: "fall" }, auth("pilote1"))).status).toBe(200);
+        expect(sms.calls[0].message).toMatch(/Position inconnue/);
+        expect(sms.calls[0].message).not.toMatch(/openstreetmap|undefined|NaN/);
+    });
+
+    test("même alerte renvoyée (réponse perdue) : pas de second SMS ; après une panne, elle repart", async () => {
+        const sms = fakeSms();
+        const app = makeApp(sms);
+        const envoyer = (id, qui = "pilote1") => invoke(app, "POST", "/api/v1/sos", { ...body, id }, auth(qui));
+        const premiere = await envoyer("1");
+        for (let i = 0; i < 5; i++) expect(await envoyer("1")).toEqual(premiere);
+        expect(sms.calls).toHaveLength(1);
+        await envoyer("2");
+        await envoyer("1", "pilote2");
+        expect(sms.calls).toHaveLength(3);
+
+        const reponses = [new Error("panne"), { validReceivers: ["+33612345678"], invalidReceivers: [] }];
+        const enPanne = makeApp({ send: async () => { const r = reponses.shift(); if (r instanceof Error) throw r; return r; } });
+        expect((await invoke(enPanne, "POST", "/api/v1/sos", { ...body, id: "1" }, auth("pilote1"))).status).toBe(502);
+        expect((await invoke(enPanne, "POST", "/api/v1/sos", { ...body, id: "1" }, auth("pilote1"))).status).toBe(200);
     });
 
     test("au plus 3 alertes par 10 minutes et par pilote", async () => {

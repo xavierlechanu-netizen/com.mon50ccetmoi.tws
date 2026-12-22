@@ -149,11 +149,19 @@ describe("Envoi automatique : succès seulement si le serveur le confirme", () =
     expect(r.reason).toMatch(/112/);
   });
 
-  test("sans ange gardien ou sans position : rien n'est envoyé", async () => {
-    const client = { token: "t", sendSos: jest.fn() };
+  test("nouvel essai utile après une panne de réseau ou du serveur, jamais après un refus", async () => {
+    const essai = (e) => M.sendSosAuto({ position: POS, contacts }, { client: { token: "t", sendSos: async () => { throw e; } } });
+    expect(await essai(new TypeError("Failed to fetch"))).toEqual({ sent: 0, reason: "Pas de connexion au serveur.", retry: true });
+    expect((await essai(Object.assign(new Error("panne"), { status: 502 }))).retry).toBe(true);
+    expect((await essai(Object.assign(new Error("trop d'alertes"), { status: 429 }))).retry).toBe(false);
+  });
+
+  test("sans position : l'alerte part quand même ; sans ange gardien : rien", async () => {
+    const client = { token: "t", sendSos: jest.fn(async () => ({ sent: 1 })) };
     expect((await M.sendSosAuto({ position: POS, contacts: [] }, { client })).sent).toBe(0);
-    expect((await M.sendSosAuto({ position: null, contacts }, { client })).sent).toBe(0);
     expect(client.sendSos).not.toHaveBeenCalled();
+    expect((await M.sendSosAuto({ position: null, contacts, kind: "fall", id: "7" }, { client })).sent).toBe(1);
+    expect(client.sendSos).toHaveBeenCalledWith({ contacts, kind: "fall", id: "7" });
   });
 });
 
