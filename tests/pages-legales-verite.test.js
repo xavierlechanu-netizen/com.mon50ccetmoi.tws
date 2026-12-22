@@ -60,6 +60,14 @@ describe("Pages légales fidèles au service réel", () => {
     expect(html).toMatch(/© swisstopo/);
   });
 
+  // 22/12/2026 : gares. Conditions de data.sbb.ch lues (4.1) : l'adresse data.sbb.ch doit être citée
+  test.each(["mentions-legales", "privacy"])("%s cite les sources des gares", (p) => {
+    const html = read(p);
+    expect(html).toMatch(/Infrabel/);
+    expect(html).toMatch(/Administration des transports publics/);
+    expect(html).toMatch(/data\.sbb\.ch/);
+  });
+
   test("la légende du fond de carte hors de France cite swisstopo", () => {
     expect(fs.readFileSync(path.join(__dirname, "../src/js/gmaps-compat.js"), "utf8")).toMatch(/© swisstopo/);
   });
