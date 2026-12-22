@@ -123,7 +123,4 @@ el.innerHTML = `<i class="fa-solid ${btn.icon}"></i>${text}`;
   // Init on DOM ready
   document.addEventListener('DOMContentLoaded', renderDock);
 
-  // Expose minimal API
-  window.DockManager = { render: renderDock };
-
 })();

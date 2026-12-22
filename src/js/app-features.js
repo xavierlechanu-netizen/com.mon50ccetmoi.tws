@@ -62,7 +62,6 @@ window.fetchWeather = async function (lat, lon) {
   }
 };
 
-const maintenanceIntervals = { oil: 2000, belt: 5000, tires: 10000 };
 
 // --- 8. GAMIFICATION ODOMETRE ---
 let lastPositionForOdometer = null;
@@ -83,200 +82,11 @@ function calculateDistanceAndBadges(lat, lng) {
         window.session.rodageKm += d;
       }
 
-      saveSessionAndCheckBadges();
+      secureSetItem("session", JSON.stringify(window.session));
     }
   }
   lastPositionForOdometer = { lat, lng };
 }
-
-function saveSessionAndCheckBadges() {
-  if (!window.session) return;
-  secureSetItem("session", JSON.stringify(window.session));
-  const odom = document.getElementById("display-odometer");
-  if (odom)
-    odom.textContent = `Odomètre: ${window.session.totalDistance.toFixed(2)} km`;
-
-  const mileageHud = document.getElementById("mileage-hud");
-  if (mileageHud)
-    mileageHud.textContent = `${window.session.totalDistance.toFixed(1)} KM`;
-
-  // --- NEW: CO2 Savings calculation ---
-  const ecoEl = document.getElementById("display-eco");
-  if (ecoEl) {
-    const co2Saved = window.session.totalDistance * 0.12; // 120g CO2 saved per km vs car
-    // eslint-disable-next-line no-restricted-syntax
-            ecoEl.innerHTML = `<i class="fa-solid fa-leaf"></i> -${co2Saved.toFixed(1)} kg CO2`;
-  }
-
-  // --- Badge Check ---
-  checkUserBadges();
-}
-
-function checkUserBadges() {
-  if (!window.session) return;
-  const badgeContainer = document.getElementById("user-badges");
-  if (!badgeContainer) return;
-
-  const total = window.session.totalDistance || 0;
-  const co2Saved = total * 0.12;
-  let badgesHtml = "";
-
-  // Badge Elite (5000km)
-  if (total >= 5000) {
-    badgesHtml += `<div class="badge-pro" title="Badge Elite: 5000km" style="background:#00d2ff; color:black; padding:3px 8px; border-radius:5px; font-size:0.7rem; font-weight:bold; display:inline-block; margin-right:5px;">
-            <i class="fa-solid fa-crown"></i> Elite
-        </div>`;
-  }
-
-  // Badge Ecolo (100kg CO2)
-  if (co2Saved >= 100) {
-    badgesHtml += `<div class="badge-eco" title="Badge Écolo: 100kg CO2 sauvés" style="background:#2ecc71; color:white; padding:3px 8px; border-radius:5px; font-size:0.7rem; font-weight:bold; display:inline-block; margin-right:5px;">
-            <i class="fa-solid fa-leaf"></i> Écolo
-        </div>`;
-  }
-
-  // Badge Pro du Rodage (500km rodage)
-  const rodageTotal = window.session.rodageKm || 0;
-  if (rodageTotal >= 500) {
-    badgesHtml += `<div class="badge-rodage" title="Pro du Rodage: 500km zen" style="background:#f39c12; color:white; padding:3px 8px; border-radius:5px; font-size:0.7rem; font-weight:bold; display:inline-block;">
-            <i class="fa-solid fa-wrench"></i> Pro Rodage
-        </div>`;
-  }
-
-  // Badge Diamant (10000km)
-  if (total >= 10000) {
-    badgesHtml += `<div class="badge-diamant" title="Légende: 10000km" style="background:linear-gradient(135deg, #B9F2FF, #ffffff); color:#005c75; padding:3px 8px; border-radius:5px; font-size:0.7rem; font-weight:bold; display:inline-block; box-shadow:0 0 10px #B9F2FF; margin-right:5px;">
-            <i class="fa-solid fa-gem"></i> Diamant
-        </div>`;
-  }
-
-  // Badge Pro des Défis (150 victoires)
-  const challengeWins = window.session?.completedChallengesCount || 0;
-  if (challengeWins >= 150) {
-    badgesHtml += `<div class="badge-master-defi" title="Master Défis: 150 victoires" style="background:#9b59b6; color:white; padding:3px 8px; border-radius:5px; font-size:0.7rem; font-weight:bold; display:inline-block; border:1px solid #fff;">
-            <i class="fa-solid fa-trophy"></i> Pro des Défis
-        </div>`;
-  }
-
-  // Badge Mécène (Donateur)
-  if (window.session?.isDonator) {
-    badgesHtml += `<div class="badge-mecene" title="Mécène: Soutien du projet" style="background:#e91e63; color:white; padding:3px 8px; border-radius:5px; font-size:0.7rem; font-weight:bold; display:inline-block; margin-right:5px; box-shadow:0 0 5px #e91e63;">
-            <i class="fa-solid fa-heart"></i> Mécène
-        </div>`;
-  }
-
-  if (badgesHtml === "") {
-    const remainingEl = 5000 - total;
-    badgesHtml = `<small style="color:#666; font-size:0.6rem;">En route pour les badges...</small>`;
-  }
-
-  // eslint-disable-next-line no-restricted-syntax
-badgeContainer.innerHTML = badgesHtml;
-}
-
-// --- 9. ROADBOOKS ---
-let savedRoadbooks = JSON.parse(secureGetItem("roadbooks")) || [];
-window.renderRoadbooks = function (filter = "all") {
-  const list = document.getElementById("roadbook-list");
-  if (!list) return;
-
-  const favorites = JSON.parse(secureGetItem("favorite_roadbooks") || "[]");
-  let items =
-    filter === "favorites"
-      ? savedRoadbooks.filter((rb, idx) => favorites.includes(idx))
-      : savedRoadbooks;
-
-  if (items.length === 0) {
-    // eslint-disable-next-line no-restricted-syntax
-list.innerHTML = `<p style="text-align:center; color:#666; margin-top:20px;">Aucun roadbook ${filter === "favorites" ? "favori" : "enregistré"}.</p>`;
-    return;
-  }
-
-  // eslint-disable-next-line no-restricted-syntax
-list.innerHTML = items
-    .map((rb, i) => {
-      const globalIdx = savedRoadbooks.indexOf(rb);
-      const isFav = favorites.includes(globalIdx);
-      return `
-            <li style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px; margin-bottom:5px; border-radius:8px;">
-                <div style="flex:1;">
-                    <div style="font-weight:bold;">${rb.name}</div>
-                    <small style="color:#888;">${rb.waypoints?.length || 0} étapes</small>
-                </div>
-                <div style="display:flex; gap:5px;">
-                    <button data-action="toggleFavoriteRoadbook(${globalIdx})" style="background:transparent; color:${isFav ? "#f1c40f" : "#444"}; border:none; font-size:1.2rem; cursor:pointer;" title="Ajouter aux favoris">
-                        <i class="fa-${isFav ? "solid" : "regular"} fa-star"></i>
-                    </button>
-                    <button data-action="loadRoadbook(${globalIdx})" style="background:#2ecc71; color:white; border:none; padding:5px 10px; border-radius:5px; font-size:0.7rem;">Go</button>
-                    <button data-action="shareRoadbook(${globalIdx})" style="background:#00d2ff; color:black; border:none; padding:5px 10px; border-radius:5px; font-size:0.7rem;"><i class="fa-solid fa-share"></i></button>
-                </div>
-            </li>`;
-    })
-    .join("");
-};
-
-window.toggleFavoriteRoadbook = function (idx) {
-  let favorites = JSON.parse(secureGetItem("favorite_roadbooks") || "[]");
-  const favIdx = favorites.indexOf(idx);
-
-  if (favIdx > -1) {
-    favorites.splice(favIdx, 1);
-    speak("Retiré des favoris.");
-  } else {
-    favorites.push(idx);
-    speak("Ajouté aux favoris !");
-    vibrate(50);
-  }
-
-  secureSetItem("favorite_roadbooks", JSON.stringify(favorites));
-  renderRoadbooks(
-    document.querySelector('[style*="background: rgb(241, 196, 15)"]')
-      ? "favorites"
-      : "all",
-  );
-};
-
-window.shareRoadbook = async function (i) {
-  const rb = savedRoadbooks[i];
-
-  // MODÉRATION : Vérification de la grossièreté
-  if (
-    Moderation.isProfane(rb.name) ||
-    (rb.description && Moderation.isProfane(rb.description))
-  ) {
-    alert(
-      "Action bloquée : Le titre ou la description contient un langage inapproprié.",
-    );
-    return;
-  }
-
-  // MODÉRATION : Vérification des images (si présentes)
-  if (rb.photo) {
-    const scan = await Moderation.scanImage(rb.photo);
-    if (!scan.safe) {
-      alert(
-        "Action bloquée : L'image jointe n'est pas conforme aux règles communautaires.",
-      );
-      return;
-    }
-  }
-
-  // Publication Cloud (Si DB ok)
-  if (typeof publishRoadbookCloud === "function") {
-    const success = await publishRoadbookCloud(rb);
-    if (success) alert("Roadbook partagé avec succès à la communauté !");
-  } else {
-    alert("Partage impossible : Serveur Cloud non disponible.");
-  }
-};
-
-window.loadRoadbook = function (i) {
-  const rb = savedRoadbooks[i];
-  calculateRouteSansAutoroute(
-    currentPosition,
-    rb.waypoints[rb.waypoints.length - 1],
-  );
-};
 
 // --- OFFLINE MANAGEMENT ---
 window.addEventListener("online", updateOnlineStatus);
@@ -321,30 +131,9 @@ function checkFerryProximity(lat, lng) {
       speak("ferry_ahead");
       lastSpokenFerryIndex = index;
 
-      if (
-        window.NeuralHUD &&
-        typeof window.NeuralHUD.logToConsole === "function"
-      ) {
-        window.NeuralHUD.logToConsole(`ALERT: FERRY_CROSSING_IN_1KM`);
-      }
-      if (window.Telemetry) {
-        window.Telemetry.logEvent("ferry_alert_triggered");
-      }
     }
   });
 }
-
-window.refreshRodageUI = function () {
-  const btn = document.getElementById("btn-rodage-toggle");
-  const badge = document.getElementById("rodage-badge");
-  if (window.isRodageActive) {
-    if (btn) btn.classList.add("rodage-active-btn");
-    if (badge) badge.classList.remove("hidden");
-  } else {
-    if (btn) btn.classList.remove("rodage-active-btn");
-    if (badge) badge.classList.add("hidden");
-  }
-};
 
 // --- AUTO-BOOT & FAIL-SAFE ---
 // On s'assure que le mode holographique n'est pas actif au démarrage (Correction Bug Web)
@@ -512,7 +301,5 @@ setTimeout(() => {
 
 // --- Action Registry (ESM) ---
 registerAction('calculateDistanceAndBadges', calculateDistanceAndBadges);
-registerAction('saveSessionAndCheckBadges', saveSessionAndCheckBadges);
-registerAction('checkUserBadges', checkUserBadges);
 registerAction('updateOnlineStatus', updateOnlineStatus);
 registerAction('checkFerryProximity', checkFerryProximity);

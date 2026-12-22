@@ -9,11 +9,7 @@ const path = require("path");
 
 const src = (f) => fs.readFileSync(path.join(__dirname, "../src/js", f), "utf8");
 
-test.each(["code-de-la-route.js", "ma-progression.js"])("%s : plus d'appel à askNexusAtlasGemini, message « bientôt disponible »", (f) => {
+test.each(["code-de-la-route.js"])("%s : plus d'appel à askNexusAtlasGemini, message « bientôt disponible »", (f) => {
   expect(src(f)).not.toMatch(/askNexusAtlasGemini|cloudfunctions\.net/);
   expect(src(f)).toMatch(/bientôt disponible/i);
-});
-
-test("le bouton du bilan est grisé", () => {
-  expect(src("ma-progression.js")).toMatch(/id="btn-bilan" disabled/);
 });

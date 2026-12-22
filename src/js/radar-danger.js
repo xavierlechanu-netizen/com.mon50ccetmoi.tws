@@ -29,7 +29,6 @@ let currentPosition = null;
 let currentGeohash = null;
 let firestoreUnsubscribe = null;
 let selectedDangerType = null;
-let signalCount = 0;
 
 // Variables de Navigation Turn-by-Turn GPS
 let directionsService = null;
@@ -887,7 +886,6 @@ function darkMapStyle() {
 }
 
 // Rendre les fonctions accessibles globalement
-window.DANGER_TYPES_LIST = DANGER_TYPES;
 window.initMap = initMap;
 window.selectDangerType = selectDangerType;
 window.signalerDanger = signalerDanger;

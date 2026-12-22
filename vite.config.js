@@ -31,7 +31,7 @@ const CSP_DIRECTIVES = {
   'media-src': ["'self'", 'data:', 'blob:'],
   'connect-src': ["'self'", 'https://*.mon50ccetmoi.com',
     'https://merchant.revolut.com', 'https://cdn.revolut.com', 'https://api.piste.gouv.fr', 'https://oauth.piste.gouv.fr',
-    'https://apicarto.ign.fr', 'https://data.geopf.fr', 'https://nominatim.openstreetmap.org',
+    'https://data.geopf.fr', 'https://nominatim.openstreetmap.org',
     'https://data.economie.gouv.fr',
     'https://recherche-entreprises.api.gouv.fr'],
   'frame-src': ["'self'", 'https://merchant.revolut.com', 'https://cdn.revolut.com'],

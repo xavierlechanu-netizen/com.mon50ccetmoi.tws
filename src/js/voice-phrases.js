@@ -23,16 +23,11 @@ export const PHRASES = {
   "Recherche de votre position GPS. L'itinéraire démarrera automatiquement dès que possible.": { en: "Searching for your GPS position. The route will start automatically as soon as possible.", es: "Buscando su posición GPS. La ruta comenzará automáticamente en cuanto sea posible." },
   "Signal GPS insuffisant pour démarrer l'itinéraire.": { en: "GPS signal too weak to start the route.", es: "Señal GPS insuficiente para iniciar la ruta." },
   "Signal GPS récupéré.": { en: "GPS signal recovered.", es: "Señal GPS recuperada." },
-  "Signal perdu. Mode tunnel activé, navigation mathématique en cours.": { en: "Signal lost. Tunnel mode on, estimating your position.", es: "Señal perdida. Modo túnel activado, estimando su posición." },
-  "GPS requis pour trouver les garages.": { en: "GPS is needed to find garages.", es: "Se necesita el GPS para encontrar talleres." },
   "Mode hors connexion activé.": { en: "Offline mode on.", es: "Modo sin conexión activado." },
   "Connexion rétablie.": { en: "Connection restored.", es: "Conexión restablecida." },
   "Veuillez vous connecter": { en: "Please sign in", es: "Inicie sesión, por favor" },
   "Carte en cours de chargement, veuillez patienter.": { en: "The map is loading, please wait.", es: "El mapa se está cargando, espere por favor." },
-  "Mode économie d'énergie Ultra Max activé. Passage en navigation hors ligne.": { en: "Ultra Max power saving on. Switching to offline navigation.", es: "Ahorro de energía Ultra Max activado. Cambio a navegación sin conexión." },
-  "Conformité internationale validée. Bienvenue.": { en: "International compliance confirmed. Welcome.", es: "Conformidad internacional validada. Bienvenido." },
   "Paramètres de confidentialité enregistrés. Bienvenue dans la communauté.": { en: "Privacy settings saved. Welcome to the community.", es: "Ajustes de privacidad guardados. Bienvenido a la comunidad." },
-  "À vos ordres, {pseudo}.": { en: "At your command, {pseudo}.", es: "A sus órdenes, {pseudo}." },
 
   // --- Navigation ---
   "Lieu de départ introuvable.": { en: "Starting point not found.", es: "No se encuentra el punto de partida." },
@@ -43,24 +38,6 @@ export const PHRASES = {
   "Pas de réseau. Reprise de l'itinéraire enregistré.": { en: "No network. Resuming the saved route.", es: "Sin red. Se reanuda la ruta guardada." },
   "Impossible de calculer l'itinéraire pour le moment. Vérifiez votre connexion.": { en: "Unable to calculate the route right now. Check your connection.", es: "No se puede calcular la ruta por ahora. Compruebe su conexión." },
   "Mode nuit activé.": { en: "Night mode on.", es: "Modo nocturno activado." },
-  "Retiré des favoris.": { en: "Removed from favourites.", es: "Eliminado de favoritos." },
-  "Ajouté aux favoris !": { en: "Added to favourites!", es: "¡Añadido a favoritos!" },
-  "Itinéraire partagé avec la communauté. Merci pour votre contribution !": { en: "Route shared with the community. Thanks for your contribution!", es: "Ruta compartida con la comunidad. ¡Gracias por su aportación!" },
-  "Mode Sensation activé. Je vais chercher les routes les plus sinueuses pour un maximum de plaisir de conduite.": { en: "Thrill mode on. I will look for the twistiest roads for maximum riding fun.", es: "Modo sensación activado. Buscaré las carreteras más sinuosas para disfrutar al máximo." },
-  "Mode Sensation désactivé. Retour à la navigation la plus rapide.": { en: "Thrill mode off. Back to the fastest route.", es: "Modo sensación desactivado. Vuelta a la ruta más rápida." },
-  "Navigation autonome engagée. Connexion aux infrastructures de la ville.": { en: "Autonomous navigation engaged. Connecting to city infrastructure.", es: "Navegación autónoma activada. Conectando con las infraestructuras de la ciudad." },
-  "Prédiction annulée. Mode manuel activé.": { en: "Prediction cancelled. Manual mode on.", es: "Predicción cancelada. Modo manual activado." },
-  "Vitesse excessive pour un 50cc. Ralentissez à 42 km heure pour attraper la vague verte.": { en: "Too fast for a 50cc. Slow down to 42 km per hour to catch the green wave.", es: "Velocidad excesiva para un 50cc. Reduzca a 42 km por hora para coger la onda verde." },
-  "Système optique enclenché. Affichage tête haute opérationnel. Attention, ce mode consomme beaucoup d'énergie, veuillez brancher le téléphone si possible.": { en: "Optical system engaged. Head-up display ready. This mode uses a lot of battery, please plug in your phone if you can.", es: "Sistema óptico activado. Pantalla de visualización frontal lista. Este modo consume mucha batería, conecte el teléfono si puede." },
-  "Affichage tête haute désactivé. Retour à la navigation standard.": { en: "Head-up display off. Back to standard navigation.", es: "Pantalla frontal desactivada. Vuelta a la navegación estándar." },
-  "Mode Projection Pare-brise activé.": { en: "Windscreen projection mode on.", es: "Modo de proyección en el parabrisas activado." },
-  "Mode HUD Standard activé.": { en: "Standard HUD mode on.", es: "Modo HUD estándar activado." },
-  "Réalité Augmentée activée. Superposition de navigation HUD en ligne.": { en: "Augmented reality on. Navigation overlay ready.", es: "Realidad aumentada activada. Superposición de navegación lista." },
-  "Réalité Augmentée activée.": { en: "Augmented reality on.", es: "Realidad aumentada activada." },
-  "Réalité Augmentée désactivée.": { en: "Augmented reality off.", es: "Realidad aumentada desactivada." },
-  "Erreur d'accès à la caméra pour la réalité augmentée.": { en: "Camera access error for augmented reality.", es: "Error de acceso a la cámara para la realidad aumentada." },
-  "Vision nocturne activée. Optimisation des contrastes route.": { en: "Night vision on. Optimising road contrast.", es: "Visión nocturna activada. Optimizando el contraste de la carretera." },
-  "Vision nocturne désactivée.": { en: "Night vision off.", es: "Visión nocturna desactivada." },
 
   // --- Guidage pendant le trajet (route-guidance.js, 16/11/2026) ---
   "Recalcul de l'itinéraire en cours.": { en: "Recalculating the route.", es: "Recalculando la ruta." },
@@ -76,43 +53,24 @@ export const PHRASES = {
   "Profil Vélo et VAE configuré. Pistes cyclables prioritaires. Bonne route !": { en: "Bike and e-bike profile set. Cycle lanes preferred. Ride safe!", es: "Perfil de bicicleta y bici eléctrica configurado. Carriles bici preferentes. ¡Buen viaje!" },
   "Profil Voiture Sans Permis configuré. Voies rapides interdites.": { en: "Microcar profile set. Expressways excluded.", es: "Perfil de coche sin carné configurado. Vías rápidas excluidas." },
   "Profil véhicule sauvegardé. Prêt pour le départ.": { en: "Vehicle profile saved. Ready to go.", es: "Perfil del vehículo guardado. Listo para salir." },
-  "Mode Trottinette Électrique. Empruntez les pistes cyclables. Vitesse maximale 25 km/h.": { en: "E-scooter mode. Use the cycle lanes. Maximum speed 25 km/h.", es: "Modo patinete eléctrico. Use los carriles bici. Velocidad máxima 25 km/h." },
-  "Mode Vélo activé. Privilégiez les aménagements cyclables.": { en: "Bike mode on. Prefer cycle facilities.", es: "Modo bicicleta activado. Priorice las vías ciclistas." },
-  "Mode Voiturette détecté. Temps de trajet ajusté car vous ne pouvez pas remonter les files de trafic.": { en: "Microcar mode detected. Travel time adjusted because you cannot filter through traffic.", es: "Modo coche sin carné detectado. Tiempo de trayecto ajustado porque no puede adelantar entre las filas." },
-  "Mode Duo détecté. Le temps de trajet a été augmenté pour anticiper la perte de puissance en montée.": { en: "Two-up mode detected. Travel time increased to allow for lost power uphill.", es: "Modo con pasajero detectado. Se ha aumentado el tiempo de trayecto por la pérdida de potencia en las subidas." },
   "Alerte Verglas et adhérence réduite détectée. Grip en dessous de 50 pour cent.": { en: "Black ice and reduced grip detected. Grip below 50 percent.", es: "Hielo y adherencia reducida detectados. Agarre por debajo del 50 por ciento." },
   "Mode Éco activé pour des performances optimales.": { en: "Eco mode on for optimal performance.", es: "Modo eco activado para un rendimiento óptimo." },
   "Mode Éco Performances activé.": { en: "Eco performance mode on.", es: "Modo eco rendimiento activado." },
   "Mode Performances Maximales activé.": { en: "Maximum performance mode on.", es: "Modo de máximo rendimiento activado." },
 
   // --- Sécurité, Ange Gardien, SOS ---
-  "Alerte Ange Gardien. Vous êtes à l'arrêt depuis longtemps. Tout va bien ?": { en: "Guardian Angel alert. You have been stopped for a long time. Are you OK?", es: "Alerta del Ángel Guardián. Lleva mucho tiempo parado. ¿Va todo bien?" },
-  "Ravi de l'entendre. Bonne route.": { en: "Glad to hear it. Ride safe.", es: "Me alegra oírlo. Buen viaje." },
-  "Trajet habituel détecté. Ange Gardien activé automatiquement.": { en: "Usual trip detected. Guardian Angel switched on automatically.", es: "Trayecto habitual detectado. Ángel Guardián activado automáticamente." },
-  "Alerte de collision majeure détectée. Appel des secours dans 15 secondes.": { en: "Major collision detected. Calling emergency services in 15 seconds.", es: "Colisión grave detectada. Llamada a emergencias en 15 segundos." },
-  "Alerte de collision annulée. Restez prudent.": { en: "Collision alert cancelled. Stay careful.", es: "Alerta de colisión cancelada. Tenga cuidado." },
-  "ALERTE SOS LANÇÉE. Transfert des données aux secours.": { en: "SOS ALERT SENT. Sharing data with emergency services.", es: "ALERTA SOS ENVIADA. Transmitiendo los datos a emergencias." },
   "SOS manuel activé. Annulez si vous allez bien.": { en: "Manual SOS on. Cancel if you are okay.", es: "SOS manual activado. Cancele si está bien." },
   "Chute détectée. Annulez si vous allez bien.": { en: "Fall detected. Cancel if you are OK.", es: "Caída detectada. Cancele si está bien." },
-  "Alerte critique. Chute détectée. Vous avez 10 secondes pour annuler avant l'envoi des secours.": { en: "Critical alert. Fall detected. You have 10 seconds to cancel before help is sent.", es: "Alerta crítica. Caída detectada. Tiene 10 segundos para cancelar antes de avisar a emergencias." },
-  "Délai expiré. Protocole SOS engagé. Alerte envoyée à la communauté.": { en: "Time is up. SOS protocol started. Alert sent to the community.", es: "Tiempo agotado. Protocolo SOS iniciado. Alerta enviada a la comunidad." },
   "Alerte annulée. Reprise de la navigation.": { en: "Alert cancelled. Resuming navigation.", es: "Alerta cancelada. Reanudando la navegación." },
   "Alerte annulée.": { en: "Alert cancelled.", es: "Alerta cancelada." },
   "Alerte de détresse envoyée à la communauté.": { en: "Distress alert sent to the community.", es: "Alerta de socorro enviada a la comunidad." },
-  "Rythme cardiaque élevé détecté. Respirez calmement pour votre sécurité.": { en: "High heart rate detected. Breathe calmly for your safety.", es: "Frecuencia cardíaca alta detectada. Respire con calma por su seguridad." },
   "Vous avez gagné 12 points mon50cc pour ce trajet.": { en: "You earned 12 mon50cc points for this trip.", es: "Ha ganado 12 puntos mon50cc por este trayecto." },
   "Vous roulez depuis 45 minutes. Attention à la fatigue, envisagez une pause bientôt.": { en: "You have been riding for 45 minutes. Watch out for fatigue and consider a break soon.", es: "Lleva 45 minutos conduciendo. Cuidado con el cansancio, piense en hacer una pausa pronto." },
-
-  // --- Antivol, parking, sentinelle ---
 
   // --- Dangers et météo ---
   "Merci de votre vigilance.": { en: "Thank you for staying alert.", es: "Gracias por su atención." },
   "Merci, votre réponse est envoyée.": { en: "Thank you, your answer has been sent.", es: "Gracias, su respuesta se ha enviado." },
   "Votre réponse n'a pas pu être envoyée.": { en: "Your answer could not be sent.", es: "No se ha podido enviar su respuesta." },
-  "Signalement non envoyé.": { en: "Report not sent.", es: "Aviso no enviado." },
-  "Signalement validé. Vous gagnez de l'expérience.": { en: "Report confirmed. You gain experience.", es: "Aviso validado. Gana experiencia." },
-  "Alerte choc violent détecté. Signalement automatique de route dégradée envoyé à la communauté.": { en: "Violent impact detected. A damaged-road report has been sent to the community automatically.", es: "Impacto violento detectado. Se ha enviado automáticamente un aviso de carretera en mal estado a la comunidad." },
-  "Attention, zone rouge détectée. Risque d'accident élevé, ralentissez.": { en: "Caution, red zone detected. High accident risk, slow down.", es: "Atención, zona roja detectada. Riesgo alto de accidente, reduzca la velocidad." },
   "Attention, nid-de-poule signalé devant vous.": { en: "Caution, pothole reported ahead.", es: "Atención, bache señalado delante." },
   "Prudence, route avec gravillons à proximité.": { en: "Careful, loose gravel nearby.", es: "Precaución, gravilla en la carretera cerca." },
   "Attention, chaussée glissante signalée.": { en: "Caution, slippery road reported.", es: "Atención, calzada resbaladiza señalada." },
@@ -133,92 +91,23 @@ export const PHRASES = {
   "Pas de pluie actuellement sur votre secteur. Bonne route !": { en: "No rain in your area right now. Ride safe!", es: "Ahora mismo no llueve en su zona. ¡Buen viaje!" },
 
   // --- Communauté, radar, convoi ---
-  "Pilote allié détecté dans le secteur.": { en: "Friendly rider detected nearby.", es: "Piloto aliado detectado en la zona." },
-  "Nouvel allié détecté sur le radar.": { en: "New ally detected on the radar.", es: "Nuevo aliado detectado en el radar." },
-  "Radar Social activé. Connexion au réseau des pilotes en cours.": { en: "Social radar on. Connecting to the riders' network.", es: "Radar social activado. Conectando con la red de pilotos." },
-  "Radar Social désactivé.": { en: "Social radar off.", es: "Radar social desactivado." },
   "Radar social activé. Recherche des pilotes à proximité.": { en: "Social radar on. Looking for riders nearby.", es: "Radar social activado. Buscando pilotos cercanos." },
   "Radar social désactivé.": { en: "Social radar off.", es: "Radar social desactivado." },
   "Mode fantôme désactivé. Radar social actif.": { en: "Ghost mode off. Social radar on.", es: "Modo fantasma desactivado. Radar social activo." },
   "Mode fantôme activé. Vous êtes invisible.": { en: "Ghost mode on. You are invisible.", es: "Modo fantasma activado. Es invisible." },
   "Mode fantôme désactivé. Vous êtes visible.": { en: "Ghost mode off. You are visible.", es: "Modo fantasma desactivado. Es visible." },
   "Vous avez quitté le cortège.": { en: "You have left the group ride.", es: "Ha salido del cortejo." },
-  "Vous avez rejoint le groupe ! Vos amis apparaissent sur la carte.": { en: "You joined the group! Your friends appear on the map.", es: "¡Se ha unido al grupo! Sus amigos aparecen en el mapa." },
-  "Pilote Xavier Le Chanu détecté. Salut motard transmis.": { en: "Rider Xavier Le Chanu detected. Biker wave sent.", es: "Piloto Xavier Le Chanu detectado. Saludo motero enviado." },
-  "Merci pour votre note !": { en: "Thanks for your rating!", es: "¡Gracias por su valoración!" },
-  "Félicitations, vous avez sécurisé un butin secret !": { en: "Congratulations, you secured a secret loot!", es: "¡Enhorabuena, ha conseguido un botín secreto!" },
-  "Lien de parrainage détecté. Roulez pour débloquer vos premières récompenses !": { en: "Referral link detected. Ride to unlock your first rewards!", es: "Enlace de recomendación detectado. ¡Conduzca para desbloquear sus primeras recompensas!" },
-  "Trajet parfait. Votre conduite prudente a rapporté un bonus à votre parrain !": { en: "Perfect trip. Your careful riding earned your sponsor a bonus!", es: "Trayecto perfecto. ¡Su conducción prudente ha dado un bono a su padrino!" },
   "Enregistrement du Roadbook démarré.": { en: "Roadbook recording started.", es: "Grabación del roadbook iniciada." },
   "Roadbook sauvegardé avec succès.": { en: "Roadbook saved.", es: "Roadbook guardado." },
 
   // --- Conduite, mécanique, garage ---
-  "Trajet trop court pour analyser votre pilotage.": { en: "Trip too short to analyse your riding.", es: "Trayecto demasiado corto para analizar su conducción." },
-  "Score de pilotage : Excellent. Conduite fluide et économe.": { en: "Riding score: excellent. Smooth and economical riding.", es: "Puntuación de conducción: excelente. Conducción fluida y económica." },
-  "Score de pilotage : Bon. Attention aux accélérations brusques.": { en: "Riding score: good. Watch out for harsh acceleration.", es: "Puntuación de conducción: buena. Cuidado con las aceleraciones bruscas." },
-  "Score de pilotage : Médiocre. Conduite trop agressive pour la mécanique.": { en: "Riding score: poor. Riding too aggressive for the engine.", es: "Puntuación de conducción: mediocre. Conducción demasiado agresiva para la mecánica." },
-  "Liaison télémétrique moteur établie.": { en: "Engine telemetry link established.", es: "Enlace de telemetría del motor establecido." },
-  "Alerte : Connexion moteur perdue.": { en: "Alert: engine connection lost.", es: "Alerta: conexión con el motor perdida." },
   "Alerte ! Régime moteur critique. Ralentissez pour préserver le cylindre.": { en: "Alert! Critical engine speed. Slow down to protect the cylinder.", es: "¡Alerta! Régimen del motor crítico. Reduzca para proteger el cilindro." },
   "Alerte, surchauffe moteur détectée. Coupez le contact immédiatement.": { en: "Alert, engine overheating detected. Switch off the ignition now.", es: "Alerta, sobrecalentamiento del motor. Apague el contacto inmediatamente." },
-  "Alerte O B D. Niveau de carburant critique, inférieur à 15 pourcents. Voulez-vous que je vous guide vers la station la plus proche ?": { en: "O B D alert. Fuel level critical, below 15 percent. Shall I guide you to the nearest station?", es: "Alerta O B D. Nivel de combustible crítico, por debajo del 15 por ciento. ¿Quiere que le guíe a la gasolinera más cercana?" },
-  "Boîte noire matérielle connectée et synchronisée.": { en: "Hardware black box connected and synced.", es: "Caja negra conectada y sincronizada." },
-  "Alerte: Perte de connexion avec la boîte noire.": { en: "Alert: connection to the black box lost.", es: "Alerta: conexión con la caja negra perdida." },
-  "Rapport de boîte noire exporté avec succès.": { en: "Black box report exported.", es: "Informe de la caja negra exportado." },
-  "Disponibilité de l'atelier mise à jour.": { en: "Workshop availability updated.", es: "Disponibilidad del taller actualizada." },
-  "Votre garage est maintenant visible des pilotes.": { en: "Your garage is now visible to riders.", es: "Su taller ahora es visible para los pilotos." },
-  "Visibilité désactivée.": { en: "Visibility off.", es: "Visibilidad desactivada." },
-  "Offre Flash publiée.": { en: "Flash offer published.", es: "Oferta flash publicada." },
-  "Demande enregistrée.": { en: "Request saved.", es: "Solicitud registrada." },
-  "Entretien certifié enregistré avec succès dans le cahier numérique du client.": { en: "Certified service saved to the customer's digital logbook.", es: "Mantenimiento certificado guardado en el libro digital del cliente." },
-  "Je ne trouve aucune station service répertoriée dans un rayon de 3 kilomètres.": { en: "I cannot find any listed fuel station within 3 kilometres.", es: "No encuentro ninguna gasolinera registrada en un radio de 3 kilómetros." },
   "Connexion au flux Open Data du gouvernement et récupération des prix en temps réel.": { en: "Connecting to the government open data feed and fetching live prices.", es: "Conectando con los datos abiertos del Gobierno y obteniendo los precios en tiempo real." },
   "Impossible de contacter le serveur gouvernemental. Veuillez réessayer plus tard.": { en: "Unable to reach the government server. Please try again later.", es: "No se puede contactar con el servidor del Gobierno. Inténtelo más tarde." },
 
-  // --- Paiements, rapports, certificats ---
-  "Alerte abonnement : Votre période d'essai gratuite est terminée.": { en: "Subscription alert: your free trial has ended.", es: "Aviso de suscripción: su período de prueba gratuito ha terminado." },
-  "Vérification des tarifs en cours...": { en: "Checking prices...", es: "Comprobando las tarifas..." },
-  "Initialisation du paiement sécurisé.": { en: "Starting secure payment.", es: "Iniciando el pago seguro." },
-  "Initialisation du paiement sécurisé Revolut.": { en: "Starting secure Revolut payment.", es: "Iniciando el pago seguro con Revolut." },
-  "Validation du paiement par le serveur, veuillez patienter...": { en: "The server is validating your payment, please wait...", es: "El servidor está validando el pago, espere por favor..." },
-  "Paiement validé ! Vous êtes maintenant un Garage Certifié.": { en: "Payment confirmed! You are now a Certified Garage.", es: "¡Pago confirmado! Ahora es un Taller Certificado." },
-  "Paiement validé. Merci !": { en: "Payment confirmed. Thank you!", es: "Pago confirmado. ¡Gracias!" },
-  "Paiement Revolut validé. Génération de votre document.": { en: "Revolut payment confirmed. Generating your document.", es: "Pago con Revolut confirmado. Generando su documento." },
-  "Paiement Revolut confirmé. Vérification en cours.": { en: "Revolut payment confirmed. Verifying.", es: "Pago con Revolut confirmado. Verificando." },
-  "Le paiement a échoué.": { en: "The payment failed.", es: "El pago ha fallado." },
-  "Paiement annulé.": { en: "Payment cancelled.", es: "Pago cancelado." },
-  "Rapport débloqué avec succès.": { en: "Report unlocked.", es: "Informe desbloqueado." },
-  "Rapport débloqué avec succès. Bonne route.": { en: "Report unlocked. Ride safe.", es: "Informe desbloqueado. Buen viaje." },
-  "Génération du rapport PDF en cours. Il sera envoyé automatiquement à votre assurance.": { en: "Generating the PDF report. It will be sent to your insurer automatically.", es: "Generando el informe PDF. Se enviará automáticamente a su aseguradora." },
-  "Coffre-fort créé. Transmettez ce code litige à votre assureur.": { en: "Vault created. Give this claim code to your insurer.", es: "Caja fuerte creada. Facilite este código de expediente a su aseguradora." },
-  "Code dossier copié.": { en: "Case code copied.", es: "Código de expediente copiado." },
-  "Caméra certifiée activée. Ciblez le dommage.": { en: "Certified camera on. Aim at the damage.", es: "Cámara certificada activada. Apunte al daño." },
-  "Preuve horodatée certifiée et enregistrée dans votre galerie.": { en: "Time-stamped proof certified and saved to your gallery.", es: "Prueba con fecha y hora certificada y guardada en su galería." },
-  "Document chiffré et enregistré dans votre coffre-fort numérique.": { en: "Document encrypted and saved in your digital vault.", es: "Documento cifrado y guardado en su caja fuerte digital." },
-  "Vérification biométrique pour accès au coffre-fort.": { en: "Biometric check to open the vault.", es: "Verificación biométrica para acceder a la caja fuerte." },
-  "Transaction validée. Certificats vendus aux industries polluantes. Fonds transférés sur votre portefeuille.": { en: "Transaction confirmed. Certificates sold to polluting industries. Funds transferred to your wallet.", es: "Transacción validada. Certificados vendidos a industrias contaminantes. Fondos transferidos a su cartera." },
-  "Vous ne possédez aucun certificat à vendre.": { en: "You have no certificates to sell.", es: "No tiene ningún certificado para vender." },
-
   // --- Assistant, juridique, calendrier ---
   "Mode Défense Juridique activé. Règle numéro 1 : Ne reconnaissez aucun tort à l'oral. Règle numéro 2 : Prenez des photos de la situation et de la plaque adverse. Règle numéro 3 : Remplissez le constat factuellement. En cas de délit de fuite, relevez la plaque et contactez la police.": { en: "Legal defence mode on. Rule number 1: do not admit any fault out loud. Rule number 2: take photos of the scene and of the other vehicle's number plate. Rule number 3: fill in the accident report factually. In a hit-and-run, note the number plate and call the police.", es: "Modo de defensa jurídica activado. Regla número 1: no reconozca ninguna culpa de palabra. Regla número 2: haga fotos del lugar y de la matrícula del otro vehículo. Regla número 3: rellene el parte de forma objetiva. En caso de fuga, anote la matrícula y llame a la policía." },
-  "Plaidoirie copiée dans le presse-papiers.": { en: "Statement copied to the clipboard.", es: "Alegato copiado en el portapapeles." },
-  "Synchronisation Nexus Calendar en cours. Analyse de votre emploi du temps.": { en: "Syncing Nexus Calendar. Analysing your schedule.", es: "Sincronizando Nexus Calendar. Analizando su agenda." },
-
-  // --- Modules « système » (HUD, SecBot…) ---
-  "Signature neurale confirmée.": { en: "Neural signature confirmed.", es: "Firma neural confirmada." },
-  "Impulsion tactique envoyée. Analyse de zone en cours.": { en: "Tactical pulse sent. Scanning the area.", es: "Pulso táctico enviado. Analizando la zona." },
-  "Initialisation des diagnostics système Aegis.": { en: "Starting Aegis system diagnostics.", es: "Iniciando el diagnóstico del sistema Aegis." },
-  "Diagnostic terminé. Tous les systèmes sont optimaux.": { en: "Diagnostics complete. All systems optimal.", es: "Diagnóstico terminado. Todos los sistemas son óptimos." },
-  "Bouclier Neural activé. Incident enregistré dans la Blackbox.": { en: "Neural shield on. Incident logged in the black box.", es: "Escudo neural activado. Incidente registrado en la caja negra." },
-  "SecBot activé. Périmètre de sécurité sous surveillance.": { en: "SecBot on. Security perimeter under watch.", es: "SecBot activado. Perímetro de seguridad vigilado." },
-  "Lancement de l'audit de sécurité.": { en: "Starting the security audit.", es: "Iniciando la auditoría de seguridad." },
-  "Audit terminé. Tous les systèmes sont étanches.": { en: "Audit complete. All systems are secure.", es: "Auditoría terminada. Todos los sistemas son seguros." },
-  "Analyse réseau en cours.": { en: "Scanning the network.", es: "Analizando la red." },
-  "Analyse réseau réussie. Connexion sécurisée.": { en: "Network scan complete. Connection secure.", es: "Análisis de red completado. Conexión segura." },
-  "Vérification du bouclier anti-intrusion.": { en: "Checking the intrusion shield.", es: "Comprobando el escudo anti intrusión." },
-  "Bouclier opérationnel.": { en: "Shield operational.", es: "Escudo operativo." },
-  "Attention. Moteur d'évolution neuronale activé. L'application se réécrit elle-même.": { en: "Caution. Neural evolution engine on. The app is rewriting itself.", es: "Atención. Motor de evolución neuronal activado. La aplicación se reescribe a sí misma." },
-  "Mutation terminée. Mon code source a évolué avec succès.": { en: "Mutation complete. My source code has evolved.", es: "Mutación terminada. Mi código fuente ha evolucionado." },
 
   // --- Lexique « standard » d'OracleEngine (clés ferry_ahead, start_guardian…) ---
   "Core Universel stabilisé. Liaison totale établie.": { en: "Universal core stabilised. Full link established.", es: "Núcleo universal estabilizado. Conexión total establecida." },
@@ -234,6 +123,7 @@ export const PHRASES = {
 
 /** Phrases avec une partie variable : $1, $2… reprennent la partie variable telle quelle. */
 export const PATTERNS = [
+  { re: /^Je ne trouve aucune station service répertoriée dans un rayon de (\d+) kilomètres\.$/, en: "I cannot find any listed fuel station within $1 kilometres.", es: "No encuentro ninguna gasolinera registrada en un radio de $1 kilómetros." },
   { re: /^Content de vous revoir, (.+)\. Systèmes opérationnels\.$/, en: "Welcome back, $1. Systems operational.", es: "Bienvenido de nuevo, $1. Sistemas operativos." },
   { re: /^Attention, (.+) signalé à environ 500 mètres\. Restez vigilant\.$/, en: "Caution, $1 reported about 500 metres ahead. Stay alert.", es: "Atención, $1 señalado a unos 500 metros. Manténgase alerta." },
   { re: /^Attention, danger immédiat signalé à (.+) mètres\. Restez vigilant\.$/, en: "Caution, immediate danger reported $1 metres away. Stay alert.", es: "Atención, peligro inmediato señalado a $1 metros. Manténgase alerta." },
@@ -265,19 +155,6 @@ export const PATTERNS = [
   { re: /^Rafales à (.+) km\/h\. Prudence sur deux-roues\.$/, en: "Gusts up to $1 km/h. Take care on two wheels.", es: "Ráfagas de $1 km/h. Precaución en dos ruedas." },
   { re: /^Il fait (.+) °C : risque de verglas par endroits\. Gants recommandés\.$/, en: "It is $1 °C: risk of black ice in places. Gloves recommended.", es: "Hace $1 °C: riesgo de hielo en algunos tramos. Se recomiendan guantes." },
 ];
-
-/** Débuts de phrase suivis d'une valeur (speak("Client trouvé : " + nom)). */
-export const PREFIXES = {
-  "Client trouvé : ": { en: "Customer found: ", es: "Cliente encontrado: " },
-  "Guidage interne démarré. Dans ": { en: "Guidance started. In ", es: "Guiado iniciado. En " },
-  "Itinéraire calculé. Dans ": { en: "Route calculated. In ", es: "Ruta calculada. En " },
-  "Chargement de l'itinéraire ": { en: "Loading route ", es: "Cargando la ruta " },
-  "Données enregistrées. État de santé estimé à ": { en: "Data saved. Estimated health: ", es: "Datos guardados. Estado de salud estimado: " },
-  "Échec de la publication : ": { en: "Publishing failed: ", es: "Error de publicación: " },
-  "Alerte IA Prédictive : Composants critiques détectés : ": { en: "Predictive AI alert: critical components detected: ", es: "Alerta de IA predictiva: componentes críticos detectados: " },
-  "Maintenance du composant ": { en: "Maintenance of component ", es: "Mantenimiento del componente " },
-  "Intelligence prédictive activée. Itinéraire vers ": { en: "Predictive intelligence on. Route to ", es: "Inteligencia predictiva activada. Ruta hacia " },
-};
 
 // Le pilote est appelé par son pseudo (16/11/2026) : avant, Nexus Atlas disait « pilote » à tout le monde.
 const PILOT_FALLBACK = { fr: "pilote", en: "rider", es: "piloto" };
@@ -311,11 +188,6 @@ export function translateForVoice(text, lang) {
     const match = original.match(pattern.re);
     if (match && pattern[lang]) {
       return { text: pattern[lang].replace(/\$(\d)/g, (_, i) => match[Number(i)] ?? ""), lang, translated: true };
-    }
-  }
-  for (const [prefix, translations] of Object.entries(PREFIXES)) {
-    if (original.startsWith(prefix) && translations[lang]) {
-      return { text: translations[lang] + original.slice(prefix.length), lang, translated: true };
     }
   }
   // Pas encore traduite : dite en français (rien n'est envoyé à un service externe)

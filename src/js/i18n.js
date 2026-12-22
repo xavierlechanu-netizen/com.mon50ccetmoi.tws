@@ -155,59 +155,5 @@ window.t = function (key) {
   return dict[key] || I18N["fr"][key] || key;
 };
 
-window.setLanguage = function (lang) {
-  if (!I18N[lang]) return;
-  window.currentLang = lang;
-  localStorage.setItem("app_lang", lang);
-  if (typeof window.updateI18N === "function") window.updateI18N();
-};
-
-window.updateI18N = function () {
-  const t = window.t || ((k) => k);
-  const setHtml = (el, str) => {
-    if (window.DOMSecurity && window.DOMSecurity.safeHTML) {
-      window.DOMSecurity.safeHTML(el, str);
-    } else {
-      // eslint-disable-next-line no-restricted-syntax
-      el.innerHTML = str;
-    }
-  };
-  const mGarage = document.getElementById("menu-garage");
-  if (mGarage)
-    setHtml(mGarage, `<i class="fa-solid fa-warehouse"></i> ${t("garage")}`);
-  const mRoadbooks = document.getElementById("menu-roadbooks");
-  if (mRoadbooks)
-    setHtml(mRoadbooks, `<i class="fa-solid fa-map-location-dot"></i> Roadbooks`);
-  const mSafety = document.getElementById("menu-rodage");
-  if (mSafety)
-    setHtml(mSafety, `<i class="fa-solid fa-gauge-high"></i> ${t("safety")}`);
-  const mInsurance = document.getElementById("menu-insurance");
-  if (mInsurance)
-    setHtml(mInsurance, `<i class="fa-solid fa-shield-halved"></i> ${t("insurance")}`);
-  const mMechanic = document.getElementById("menu-mechanic");
-  if (mMechanic)
-    setHtml(mMechanic, `<i class="fa-solid fa-robot"></i> ${t("maintenance")}`);
-  const mArbitre = document.getElementById("menu-arbitre");
-  if (mArbitre)
-    setHtml(mArbitre, `<i class="fa-solid fa-scale-balanced"></i> ${t("arbitre")}`);
-  const lStop = document.getElementById("label-stop-nav");
-  if (lStop) lStop.textContent = t("stop");
-  const lReroute = document.getElementById("label-reroute");
-  if (lReroute) lReroute.textContent = t("reroute");
-};
-
-window.updateUILabels = function () {
-  if (typeof window.updateI18N === "function") {
-    window.updateI18N();
-  }
-  const displayUser = document.getElementById("display-username");
-  if (displayUser && window.session && window.session.username) {
-    displayUser.textContent = window.session.username;
-  }
-};
-
 registerAction('detectUserLanguage', detectUserLanguage);
 registerAction('t', window.t);
-registerAction('setLanguage', window.setLanguage);
-registerAction('updateI18N', window.updateI18N);
-registerAction('updateUILabels', window.updateUILabels);
