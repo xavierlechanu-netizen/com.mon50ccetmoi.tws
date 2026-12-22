@@ -613,6 +613,18 @@ describe("gares officielles (fichier /data/gares.json)", () => {
     }
   });
 
+  test("le nom tapé passe d'abord, et une rue française du même mot ne cache pas la gare", async () => {
+    const M = loadEngine();
+    const liste = [
+      ["ch", "Gümligen", "", "Muri bei Bern", 46.93, 7.5], ["ch", "Bern", "", "Bern", 46.949, 7.439],
+      ["be", "Bruxelles-Luxembourg", "", "", 50.838, 4.373], ["lu", "Luxembourg, Gare Centrale", "", "", 49.6, 6.134],
+    ];
+    const rueLux = { geometry: { coordinates: [4.3, 44.0] }, properties: { label: "Rue du Luxembourg, 30140 Anduze", name: "Rue du Luxembourg", type: "street", score: 0.8 } };
+    const f = selon((u2) => (u2.startsWith("/data/gares.json") ? liste : u2.includes("geopf") ? { features: [rueLux] } : { features: [] }));
+    expect((await M.geocodeAddress("Bahnhof Bern", {}, f))[0].name).toBe("Bern");
+    expect((await M.geocodeAddress("gare de Luxembourg", depuisParis, f))[0].name).toBe("Luxembourg, Gare Centrale");
+  });
+
   test("fichier absent : la recherche marche comme avant, puis se recharge", async () => {
     const M = loadEngine();
     const r = await M.geocodeAddress("gare de Namur", depuisParis, reponses({ status: 404 }));

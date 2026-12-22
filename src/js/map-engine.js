@@ -646,10 +646,13 @@ async function garesOfficielles(q, near, fetchFn) {
   try { liste = await listeGares; } catch { listeGares = null; return []; }
   const p = readLatLng(near);
   const loin = (g) => (p ? distanceMeters(p, { lat: g[4], lng: g[5] }) : 0);
+  // « Bern » avant « Gümligen » (commune Muri bei Bern), « Luxembourg, Gare Centrale » avant « Bruxelles-Luxembourg »
+  const tape = cherche.join(" ");
+  const rang = (g) => { const n = mots(g[1]).join(" "); return n === tape ? 0 : n.startsWith(`${tape} `) ? 1 : 2; };
   return liste
     .filter((g) => { const noms = mots(`${g[1]} ${g[2]} ${g[3]}`); return cherche.every((m) => noms.some((n) => n.startsWith(m))); })
-    // le nom le plus court d'abord (« Bern » avant « Bern Wankdorf »), puis le plus proche
-    .sort((a, b) => mots(a[1]).length - mots(b[1]).length || loin(a) - loin(b))
+    // le nom tapé d'abord, puis le plus court (« Bern » avant « Bern Wankdorf »), puis le plus proche
+    .sort((a, b) => rang(a) - rang(b) || mots(a[1]).length - mots(b[1]).length || loin(a) - loin(b))
     .slice(0, 3)
     .map(([pays, nom, autre, , lat, lng], i) => ({
       lat, lng, name: nom, placeId: `gare:${pays}:${i}`, type: "gare", gare: true,
@@ -662,7 +665,7 @@ async function garesOfficielles(q, near, fetchFn) {
 function placerGares(q, gares, liste, francais = []) {
   if (!gares.length) return liste;
   const autres = liste.filter((x) => !x.gare);
-  const connu = francais.some((l) => motsDeGare(q).every((m) => sans(l).includes(m)));
+  const connu = francais.some((l) => mots(l)[0] === "gare" && motsDeGare(q).every((m) => sans(l).includes(m)));
   return connu ? [...autres, ...gares] : [...gares, ...autres];
 }
 
