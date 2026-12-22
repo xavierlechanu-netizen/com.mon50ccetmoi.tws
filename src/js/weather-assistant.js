@@ -54,12 +54,6 @@ window.WeatherAssistant = {
             { opacity: 0, transform: "translate(-50%, -20px)" },
             { opacity: 1, transform: "translate(-50%, 0)" }
         ], { duration: 500, easing: "ease-out" });
-
-        // Text-to-speech optionnel avec Nexus Atlas
-        if (window.OracleVoice && window.OracleVoice.isVoiceActive) {
-            // On ne parle pas de force pour ne pas spammer, sauf si mode vocal actif
-            // Mais pour l'effet Wow, on pourrait ajouter un petit son
-        }
     },
 
     hide: function() {

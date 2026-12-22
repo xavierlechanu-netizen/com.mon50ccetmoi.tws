@@ -135,9 +135,9 @@
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Cross-Origin-Opener-Policy "same-origin-allow-popups"
-		# Caméra (navigation AR, scanner), micro (copilote vocal), capteurs (détection de chute) :
+		# Caméra (navigation AR, scanner), capteurs (détection de chute) ; micro interdit partout (22/12/2026) :
 		# autorisés pour le site lui-même, refusés aux contenus d'autres sites intégrés.
-		Permissions-Policy "geolocation=(self), camera=(self), microphone=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self)"
+		Permissions-Policy "geolocation=(self), camera=(self), microphone=(), accelerometer=(self), gyroscope=(self), magnetometer=(self)"
 		-Server
 	}
 
