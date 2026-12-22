@@ -135,7 +135,7 @@ window.NexusAtlasEngine = {
     ) {
       return {
         action: "GO_HOME",
-        reply: `Je ne connais pas votre adresse. Dites ou écrivez « aller à », suivi de l'adresse et de la ville.`,
+        reply: `Je ne connais pas votre adresse. Écrivez « aller à », suivi de l'adresse et de la ville.`,
       };
     }
     // Navigation
@@ -148,7 +148,7 @@ window.NexusAtlasEngine = {
     } else if (destination || /(?<!\p{L})emm[eè]ne[sz]?[- ]moi/u.test(t)) {
       return {
         action: "ASK_DESTINATION",
-        reply: `Où voulez-vous aller ? Dites ou écrivez « aller à », suivi de l'adresse et de la ville.`,
+        reply: `Où voulez-vous aller ? Écrivez « aller à », suivi de l'adresse et de la ville.`,
       };
     }
     // Avant les signalements : « radar social » n'est pas un radar

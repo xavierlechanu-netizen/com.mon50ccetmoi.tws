@@ -40,8 +40,7 @@
   "webManifestUrl": "https://mon50ccetmoi.com/manifest.json",
   "fallbackType": "customtabs",
   "features": {
-    "location": {},
-    "microphone": {}
+    "location": {}
   },
   "alphaDependencies": {
     "enabled": false

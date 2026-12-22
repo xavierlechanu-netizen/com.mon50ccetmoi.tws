@@ -97,19 +97,16 @@
 
 | Module | Taille | Responsabilité |
 |---|---|---|
-| `oracle-voice.js` | 10,9 Ko | Assistant vocal principal |
 | `nexus-atlas-voice.js` | 5,4 Ko | Synthèse vocale multilingue |
 | `neural-hud.js` | 20,4 Ko | HUD holographique temps réel |
 | `neural-sync.js` | 1,8 Ko | Synchronisation inter-modules IA |
 | `predictive-meca.js` | 1 Ko | Maintenance prédictive |
-| `meca-wizard.js` | 11 Ko | Assistant mécanique IA |
 
 ### Couche Communauté & Social
 
 | Module | Taille | Responsabilité |
 |---|---|---|
 | `social-map.js` | 4,6 Ko | Positions riders en temps réel |
-| `intercom.js` | 2,6 Ko | Communication vocale entre pilotes |
 | `moderation.js` | 1,3 Ko | Modération communautaire |
 | `moderation-bot.js` | 2,2 Ko | Bot de modération automatique |
 | `arbitre-bot.js` | 9 Ko | Arbitrage automatique des conflits |
@@ -267,7 +264,6 @@ Assureur                    Frontend                 Cloud Function           Re
 | Gyroscope | `DeviceOrientationEvent` | Angle d'inclinaison |
 | GPS | `Geolocation API` | Position, vitesse, cap |
 | Caméra | `MediaDevices.getUserMedia()` | Caméra certifiée |
-| Microphone | `SpeechRecognition API` | Commandes vocales |
 | Haut-parleur | `SpeechSynthesis API` | Synthèse vocale IA |
 
 ---

@@ -55,6 +55,10 @@ describe("Barre d'outils : aucun bouton mort", () => {
     }
     expect(fs.readFileSync(path.join(SRC, "js/code-de-la-route.js"), "utf8")).not.toMatch(/Listening|toggleMic|btn-mic/);
     expect(fs.readFileSync(path.join(SRC, "../sovereign-core/deploy/Caddyfile"), "utf8")).toContain("microphone=()");
+    // L'appli Android ne demande pas non plus l'autorisation d'enregistrer, et Nexus n'invite plus à parler
+    expect(fs.readFileSync(path.join(SRC, "../app/src/main/AndroidManifest.xml"), "utf8")).not.toMatch(/RECORD_AUDIO|MODIFY_AUDIO_SETTINGS/);
+    expect(JSON.parse(fs.readFileSync(path.join(SRC, "../twa-manifest.json"), "utf8")).features).toEqual({ location: {} });
+    expect(fs.readFileSync(path.join(SRC, "js/nexus-atlas-voice.js"), "utf8")).not.toMatch(/Dites ou écrivez/);
   });
 
   test.each(buttons.map((b) => [b.label || b.text || b.id, b]))("%s", (_label, button) => {
