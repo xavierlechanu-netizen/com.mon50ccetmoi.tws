@@ -755,16 +755,16 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 const numero = a.numero.toLowerCase();
                 const dist = proche ? (a.lat - lat) ** 2 + ((a.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2 : 0;
                 // même règle que store-pg.js : à moins de 20 km environ et mots entiers, le plus proche d'abord
-                const pres = proche && Math.abs(a.lat - lat) < 0.2 && Math.abs(a.lng - lng) < 0.3 &&
-                    jetons.every((j) => ` ${a.recherche} `.includes(` ${j} `));
+                const entiers = jetons.every((j) => ` ${a.recherche} `.includes(` ${j} `));
+                const pres = proche && Math.abs(a.lat - lat) < 0.2 && Math.abs(a.lng - lng) < 0.3 && entiers;
                 return {
-                    a, dist,
+                    a, dist, entiers,
                     num: !r.numero || !numero.startsWith(r.numero) ? 0 : numero === r.numero ? 2 : 1,
                     pres: pres ? dist : Number.MAX_VALUE,
                     sim: similarite(a.recherche, r.texte),
                 };
             });
-            classees.sort((x, y) => y.num - x.num || x.pres - y.pres || y.sim - x.sim || x.dist - y.dist);
+            classees.sort((x, y) => y.num - x.num || x.pres - y.pres || y.entiers - x.entiers || y.sim - x.sim || x.dist - y.dist);
             return classees.slice(0, max).map(({ a }) => ({ ...a }));
         },
 

@@ -623,9 +623,9 @@ function createPgStore({ connectionString, pool } = {}) {
             // Seuls les repères $n sont écrits dans le SQL, les mots restent des paramètres.
             const conditions = jetons.map((_, i) => `recherche ILIKE $${i + 7}`).join(" AND ");
             // À moins de 20 km environ et avec les mots entiers, le plus proche d'abord : la ressemblance seule favorise les
-            // communes au nom court (« kerkstraat 1 » depuis Gand donnait As). Mots entiers : « wil » n'est pas « Adliswil ».
+            // communes au nom court (« kerkstraat 1 » depuis Gand donnait As). Mots entiers, même loin : « wil » n'est pas « Bowil ».
             const entiers = jetons.map((_, i) => `' ' || recherche || ' ' LIKE '% ' || trim('%' from $${i + 7}) || ' %'`).join(" AND ");
-            const pres = `(CASE WHEN abs(lat - $4::float8) < 0.2 AND abs(lng - $5::float8) < 0.3 AND ${entiers} THEN ${distance} END) ASC NULLS LAST, `;
+            const pres = `(CASE WHEN abs(lat - $4::float8) < 0.2 AND abs(lng - $5::float8) < 0.3 AND ${entiers} THEN ${distance} END) ASC NULLS LAST, (${entiers}) DESC, `;
             // 21/12/2026, mesuré sur 6,5 M d'adresses belges : « rue » 6 s, « straat » 9 s, « 16 » 5 s (des millions de lignes
             // à classer). Plus d'une seconde = on abandonne, la recherche répond « rien » et le client garde Photon, comme avant.
             const client = await db.connect();
