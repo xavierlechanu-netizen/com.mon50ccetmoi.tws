@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "jest",
-    "lint": "eslint src/**/*.js sovereign-core/server",
+    "lint": "eslint src/**/*.js sovereign-core/server functions/api",
     "firmware:build": "cd hardware/firmware && idf.py build",
     "firmware:flash": "cd hardware/firmware && idf.py flash",
     "firmware:monitor": "cd hardware/firmware && idf.py monitor",

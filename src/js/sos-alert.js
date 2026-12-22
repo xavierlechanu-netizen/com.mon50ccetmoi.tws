@@ -127,11 +127,10 @@ export function getSosPosition({ win = globalThis, timeoutMs = 8000 } = {}) {
 
 /**
  * Envoi automatique par le serveur souverain. Renvoie toujours { sent, reason } :
- * sent > 0 seulement si le serveur a confirmé l'envoi.
+ * sent > 0 seulement si le serveur a confirmé l'envoi ; retry : panne passagère, un nouvel essai a un sens.
  */
-export async function sendSosAuto({ position, contacts, kind }, { client = globalThis.sovereignClient } = {}) {
+export async function sendSosAuto({ position, contacts, kind, id }, { client = globalThis.sovereignClient } = {}) {
   if (!contacts || contacts.length === 0) return { sent: 0, reason: "Aucun ange gardien enregistré." };
-  if (!position) return { sent: 0, reason: "Position GPS introuvable." };
   if (!client || typeof client.sendSos !== "function") {
     return { sent: 0, reason: "L'envoi automatique des SMS n'est pas encore en service." };
   }
@@ -140,10 +139,12 @@ export async function sendSosAuto({ position, contacts, kind }, { client = globa
     return { sent: 0, reason: "L'envoi automatique des SMS n'est pas activé sur ce téléphone." };
   }
   try {
-    const res = await client.sendSos({ lat: position.lat, lng: position.lng, accuracy: position.accuracy, ageMin: position.ageMin, contacts, kind });
+    const res = await client.sendSos({ ...position, contacts, kind, id });
     const sent = Number(res && res.sent) || 0;
     return sent > 0 ? { sent } : { sent: 0, reason: "Aucun SMS n'a pu partir." };
   } catch (e) {
-    return { sent: 0, reason: (e && e.message) || "L'envoi des SMS a échoué." };
+    // fetch sans réseau : TypeError au message anglais
+    const reason = e instanceof TypeError ? "Pas de connexion au serveur." : (e && e.message) || "L'envoi des SMS a échoué.";
+    return { sent: 0, reason, retry: !(e && e.status < 500) };
   }
 }

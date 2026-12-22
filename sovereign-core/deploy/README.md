@@ -467,6 +467,62 @@ sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom> --yes       # REMPLACE 
 
 La base actuelle est sauvegardée juste avant d'être remplacée. Si elle est trop abîmée pour l'être, ajouter `--sans-copie` à la fin.
 
+### Après une restauration : effacer à nouveau les comptes effacés (RGPD)
+
+Un compte effacé après la sauvegarde revient avec elle. Avant de restaurer, gardez la liste des comptes effacés
+(des identifiants, pas de noms) :
+
+```bash
+cd /opt/mon50cc/sovereign-core
+sudo docker compose -f docker-compose.vps.yml exec -T postgres-postgis psql -U mon50cc_admin -d mon50ccetmoi -At -c "SELECT uid FROM users WHERE deleted_at IS NOT NULL" > ~/comptes-effaces.txt
+wc -l ~/comptes-effaces.txt
+```
+
+Après la restauration, effacez-les à nouveau (ceux qui le sont déjà sont ignorés), puis supprimez la liste :
+
+```bash
+sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node -e '
+const s = require("./server/store-pg").createPgStore({ connectionString: process.env.DATABASE_URL });
+(async () => {
+  let n = 0;
+  for (const uid of require("fs").readFileSync(0, "utf8").split(/\s+/).filter(Boolean)) if (await s.anonymizeUser(uid)) n++;
+  console.log(n + " compte(s) effacé(s) à nouveau");
+  await s.close();
+})()' < ~/comptes-effaces.txt
+rm ~/comptes-effaces.txt
+```
+
+### Une fois par mois : une copie hors du serveur
+
+Gardez aussi une copie hors du serveur et hors d’OVHcloud.
+Sur le VPS :
+
+```bash
+sudo install -o ubuntu -m 600 "$(sudo find /var/backups/mon50cc -name 'mon50cc-*.dump.enc' | sort | tail -n 1)" /home/ubuntu/copie.dump.enc
+```
+
+Sur votre PC, puis effacez `copie.dump.enc` sur le VPS :
+
+```powershell
+scp ubuntu@api.mon50ccetmoi.com:copie.dump.enc "$HOME\Documents\mon50cc-sauvegarde.dump.enc"
+```
+
+La copie reste chiffrée : sans la phrase des sauvegardes, elle ne s'ouvre pas. Gardez 3 copies au plus et
+effacez les plus anciennes (elles contiennent des comptes, RGPD).
+
+### Factures des garages
+
+La « facture à émettre » d'un garage ne porte que son pseudo. Avant de l'émettre dans Kolecto, ajoutez à la
+main son nom, son adresse et son SIREN, et faites confirmer les mentions obligatoires par un comptable.
+
+### Suspendre un compte
+
+```bash
+cd /opt/mon50cc/sovereign-core
+sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node scripts/suspendre.js PSEUDO "motif"
+sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node scripts/suspendre.js PSEUDO --lever
+```
+
 ### Surveillance extérieure
 
 La « Veille du serveur » de GitHub est demandée toutes les 30 minutes, mais GitHub la retarde beaucoup :

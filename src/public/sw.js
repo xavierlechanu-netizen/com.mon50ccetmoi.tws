@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mon50cc-cache-v1120226';
+const CACHE_NAME = 'mon50cc-cache-v1120228';
 // Tuiles du Plan IGN gardées le long de l'itinéraire en cours (js/offline-route.js) : à garder entre deux versions
 const TILE_CACHE = 'mon50cc-tuiles';
 const STATIC_ASSETS = [
@@ -10,20 +10,29 @@ const STATIC_ASSETS = [
   '/fonts/fonts.css',
   '/fonts/inter-latin-wght-normal.woff2',
   '/fonts/outfit-latin-wght-normal.woff2',
+  '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
   '/manifest.json',
   '/store_icon.png'
 ];
+
+// Le GPS et l'écran SOS doivent s'ouvrir sans réseau dès l'installation : la page et tous ses scripts et styles.
+// Un seul échec annule l'installation : l'ancienne version, complète, reste en place jusqu'au prochain essai.
+async function cacheApp(cache) {
+  const page = await fetch('/app.html', { cache: 'no-cache' });
+  if (!page.ok) throw new Error('app.html : ' + page.status);
+  const html = await page.clone().text();
+  await cache.addAll(new Set([...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(m => m[1])));
+  await cache.put('/app.html', page);
+}
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => {
         // Cache initial des ressources critiques
-        return Promise.allSettled(
-          STATIC_ASSETS.map(url => cache.add(url).catch(err => {
-            console.warn('[SW] Failed to cache:', url, err);
-          }))
-        );
+        return Promise.all([cacheApp(cache), ...STATIC_ASSETS.map(url => cache.add(url).catch(err => {
+          console.warn('[SW] Failed to cache:', url, err);
+        }))]);
       })
   );
   self.skipWaiting();
@@ -76,7 +85,8 @@ self.addEventListener('fetch', event => {
         })
         .catch(() => {
           // Si le réseau échoue (hors ligne), on cherche dans le cache
-          return caches.match(event.request, { ignoreVary: true }).then(cachedResponse => {
+          // (ignoreSearch : les raccourcis ouvrent /app.html?action=sos)
+          return caches.match(event.request, { ignoreVary: true, ignoreSearch: true }).then(cachedResponse => {
             if (cachedResponse) return cachedResponse;
             // Si pas dans le cache, on affiche la page hors ligne
             return caches.match('/offline.html');

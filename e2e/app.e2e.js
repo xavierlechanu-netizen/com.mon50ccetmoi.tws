@@ -258,3 +258,19 @@ test("SOS refusé par le serveur : l'écran le dit et propose le 112 et le SMS",
   await expect(screen.locator('a[href="tel:112"]')).toBeVisible();
   await expect(screen.locator('a[href^="sms:"]')).toBeVisible();
 });
+
+test("après l'installation d'une version, l'appli et le raccourci SOS s'ouvrent sans réseau", async ({ page, context }) => {
+  await page.goto("/offline.html");
+  // Jamais ouverte sur ce téléphone : seule l'installation du service worker a pu garder app.html
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(String(err.message || err).slice(0, 300)));
+  await page.goto("/app.html?action=navigate", { waitUntil: "load" });
+  await expect(page.locator(".leaflet-container").first()).toBeVisible();
+  expect(await page.evaluate(() => typeof window.executeAngeGardienProtocol)).toBe("function");
+  expect(pageErrors).toEqual([]);
+});

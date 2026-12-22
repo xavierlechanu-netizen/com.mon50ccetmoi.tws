@@ -47,6 +47,7 @@ const AUDIT_ACTIONS = Object.freeze({
     // Lecture de la console refusée à un compte non admin (les lectures réussies ne sont pas tracées)
     ADMIN_BLACKBOX_READ: "admin.blackbox_read",
     FACTORY_UNIT_REGISTERED: "factory.unit_registered",
+    ADMIN_SUSPEND: "admin.suspend",
     ADMIN_AUDIT_READ: "admin.audit_read",
     // Portail assureur : chaque recherche d'un dossier par son code (réussie ou refusée)
     B2B_REPORT_ACCESS: "b2b.report_access",

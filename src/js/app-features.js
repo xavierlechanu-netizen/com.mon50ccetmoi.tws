@@ -334,14 +334,6 @@ function checkFerryProximity(lat, lng) {
   });
 }
 
-function getSOSActions() {
-  const num = secureGetItem("emergency_contact");
-  if (num) {
-    return `<a href="tel:${num}" style="display:block; margin-top:20px; padding:20px; background:#2ecc71; color:white; text-decoration:none; border-radius:50px; font-weight:bold; font-size:1.2rem;">APPELER URGENCE 📞</a>`;
-  }
-  return "";
-}
-
 window.refreshRodageUI = function () {
   const btn = document.getElementById("btn-rodage-toggle");
   const badge = document.getElementById("rodage-badge");
@@ -524,4 +516,3 @@ registerAction('saveSessionAndCheckBadges', saveSessionAndCheckBadges);
 registerAction('checkUserBadges', checkUserBadges);
 registerAction('updateOnlineStatus', updateOnlineStatus);
 registerAction('checkFerryProximity', checkFerryProximity);
-registerAction('getSOSActions', getSOSActions);

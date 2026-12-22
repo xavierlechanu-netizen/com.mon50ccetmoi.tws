@@ -1,5 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
+import { vibrate } from './voice-engine.js';
 import { FALL_CONFIRM_MS, fallConfirmed, getSosPosition, invalidContacts, isFallImpact, impactG, impactVerdict, AVIS_BELGIQUE, hasBelgianContact, partialSend, sendSosAuto, smsHref, sosText } from './sos-alert.js';
 import { isSovereignSosReady } from './sovereign.js';
 
@@ -173,10 +174,7 @@ function triggerFallAlert(isManual = false) {
     document.getElementById("fall-screen").remove();
   }
   window.sosKind = isManual ? "manual" : "fall";
-  if (typeof Hardware !== "undefined") {
-    Hardware.vibratePattern("sos");
-    Hardware.toggleFlashlightSOS(true);
-  }
+  vibrate([500, 200, 500, 200, 500]);
   if (document.getElementById("fall-screen")) return;
 
   // Annonce vocale par Nexus Atlas
@@ -203,7 +201,6 @@ div.innerHTML = `
             <i class="fa-solid fa-phone"></i> APPELER LES SECOURS (112 / 911)
         </a>
         
-        ${typeof getSOSActions === "function" ? getSOSActions() : ""}
         <button data-action="window.cancelFallAlert()" style="margin-top:20px; padding:15px 30px; background:rgba(255,255,255,0.1); color:white; border:1px solid white; border-radius:50px; font-weight:bold; font-size:1rem;">ANNULER ALERTE</button>
     `;
   document.body.appendChild(div);
@@ -251,7 +248,7 @@ window.showDistressHelp = function () {
   div.prepend(distressButton());
 };
 
-function renderSosScreen(div, { title, color, text, buttons }) {
+function renderSosScreen(div, { title, color, text, buttons, sending }) {
   div.replaceChildren();
   const h1 = document.createElement("h1");
   h1.textContent = title;
@@ -263,7 +260,7 @@ function renderSosScreen(div, { title, color, text, buttons }) {
   close.textContent = "FERMER";
   close.setAttribute("data-action", "window.cancelFallAlert()");
   close.style.cssText = "margin-top:20px; padding:12px 28px; background:rgba(255,255,255,0.1); color:#fff; border:1px solid #fff; border-radius:50px; font-weight:bold;";
-  div.append(h1, p, ...(div.dataset.detresse ? [distressButton()] : []), ...buttons, close);
+  div.append(h1, p, ...(div.dataset.detresse ? [distressButton()] : []), ...buttons, ...(sending ? [] : [close]));
 }
 
 window.executeAngeGardienProtocol = async function () {
@@ -275,34 +272,44 @@ window.executeAngeGardienProtocol = async function () {
   // Le 112 dès l'attente : sans réseau, la position et l'envoi peuvent prendre plus de 20 s
   const appel = sosButton("📞 APPELER LE 112", "tel:112", "#ff0000");
   if (div) {
-    renderSosScreen(div, { title: "ALERTE EN COURS…", color: "#00d2ff", text: "Recherche de votre position GPS.", buttons: [appel] });
+    renderSosScreen(div, { title: "ALERTE EN COURS…", color: "#00d2ff", text: "Recherche de votre position GPS.", buttons: [appel], sending: true });
   }
 
-  const position = await getSosPosition();
-  const auto = await sendSosAuto({ position, contacts, kind });
-  const sms = contacts.length > 0
-    ? sosButton("💬 ENVOYER MA POSITION PAR SMS", smsHref(contacts, sosText(position, kind), navigator.userAgent), "#ffb703", "#000")
-    : null;
+  const id = String(Date.now()); // même numéro à chaque essai : le serveur n'envoie jamais deux fois les SMS
+  for (let first = true; ; first = false) {
+    const position = await getSosPosition();
+    const auto = await sendSosAuto({ position, contacts, kind, id });
+    const sms = contacts.length > 0
+      ? sosButton("💬 ENVOYER MA POSITION PAR SMS", smsHref(contacts, sosText(position, kind), navigator.userAgent), "#ffb703", "#000")
+      : null;
 
-  let message;
-  if (partialSend(auto.sent, contacts)) {
-    message = `${auto.sent} SMS envoyé(s) seulement : un de vos anges gardiens n'est PAS prévenu. Envoyez-lui votre position par SMS et appelez le 112.`;
-    if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms] });
-  } else if (auto.sent > 0 && hasBelgianContact(contacts)) {
-    // Jamais « prévenus » : le bouton SMS du téléphone reste proposé
-    message = `${auto.sent} SMS envoyé(s). ${AVIS_BELGIQUE}`;
-    if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms] });
-  } else if (auto.sent > 0) {
-    message =`${auto.sent} ange(s) gardien(s) prévenu(s) par SMS, avec votre position.`;
-    if (div) renderSosScreen(div, { title: "ANGES GARDIENS PRÉVENUS", color: "#00ff88", text: message, buttons: [appel] });
-  } else {
-    message = contacts.length > 0
-      ? `${auto.reason} Vos anges gardiens ne sont PAS prévenus : appelez le 112 ou envoyez-leur votre position par SMS.`
-      : `${auto.reason} Appelez le 112 si vous avez besoin d'aide. Ajoutez des anges gardiens dans votre profil.`;
-    if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms].filter(Boolean) });
+    let message;
+    if (partialSend(auto.sent, contacts)) {
+      message = `${auto.sent} SMS envoyé(s) seulement : un de vos anges gardiens n'est PAS prévenu. Envoyez-lui votre position par SMS et appelez le 112.`;
+      if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms] });
+    } else if (auto.sent > 0 && hasBelgianContact(contacts)) {
+      // Jamais « prévenus » : le bouton SMS du téléphone reste proposé
+      message = `${auto.sent} SMS envoyé(s). ${AVIS_BELGIQUE}`;
+      if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms] });
+    } else if (auto.sent > 0) {
+      message = `${auto.sent} ange(s) gardien(s) prévenu(s) par SMS, ${position ? "avec" : "SANS"} votre position.`;
+      if (div) renderSosScreen(div, { title: "ANGES GARDIENS PRÉVENUS", color: "#00ff88", text: message, buttons: [appel] });
+    } else {
+      message = contacts.length > 0
+        ? `${auto.reason} Vos anges gardiens ne sont PAS prévenus : appelez le 112 ou envoyez-leur votre position par SMS.${auto.retry ? " Nouvel essai automatique tant que cet écran reste ouvert." : ""}`
+        : `${auto.reason} Appelez le 112 si vous avez besoin d'aide. Ajoutez des anges gardiens dans votre profil.`;
+      if (div) renderSosScreen(div, { title: "PRÉVENEZ VOS PROCHES", color: "#ffb703", text: message, buttons: [appel, sms].filter(Boolean) });
+    }
+    if (div) div.dataset.fini = "1";
+    if ((first || !auto.retry) && typeof speak === "function") speak(message);
+    if (!auto.retry || !div) return;
+    // Zone sans réseau : le pilote est peut-être inconscient, on réessaie jusqu'à la fermeture de l'écran
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20000);
+      window.addEventListener("online", resolve, { once: true });
+    });
+    if (!div.isConnected) return;
   }
-  if (div) div.dataset.fini = "1";
-  if (typeof speak === "function") speak(message);
 };
 
 window.saveGuardianContacts = function () {

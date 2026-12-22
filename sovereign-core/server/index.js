@@ -230,6 +230,8 @@ function createSovereignApp(options = {}) {
     const state = { sms: options.smsState || null };
     // Numéros alertés par pilote sur 24 h : uid → Map(numéro → date), pour qu'un compte ne vise pas n'importe qui
     const sosNumbers = new Map();
+    // Alertes parties : « uid:numéro d'alerte » → réponse, pour qu'un nouvel essai de l'appli ne double pas les SMS
+    const sosDone = new Map();
     // SMS envoyés par le serveur sur 24 h glissantes : [{ t, n, isNew, numbers }]
     let sosSmsLog = [];
     // Numéro prévenu quand la moitié du budget SMS du jour est partie , une fois par 24 h
@@ -240,6 +242,7 @@ function createSovereignApp(options = {}) {
     /** Oublie les numéros et alertes de plus de 24 h (privacy.html : « 25 heures au plus », appelé chaque heure). */
     function purgeSosMemory(now = Date.now()) {
         sosSmsLog = sosSmsLog.filter((e) => now - e.t < SOS_DAY_MS);
+        for (const [key, done] of sosDone) if (now - done.t >= SOS_DAY_MS) sosDone.delete(key);
         for (const [ip, hits] of registerDayLimit.hits) {
             if (!hits.some((t) => now - t < SOS_DAY_MS)) registerDayLimit.hits.delete(ip);
         }
@@ -1069,9 +1072,10 @@ function createSovereignApp(options = {}) {
                     res.end(JSON.stringify({ error: "Type de danger, position ou description invalide." }));
                     return;
                 }
-                if (!(await store.findUserById(authUser.uid))) {
-                    res.statusCode = 401;
-                    res.end(JSON.stringify({ error: "Compte introuvable ou supprimé." }));
+                const author = await store.findUserById(authUser.uid);
+                if (!author || author.isBanned) {
+                    res.statusCode = author ? 403 : 401;
+                    res.end(JSON.stringify({ error: author ? "Ce compte est suspendu." : "Compte introuvable ou supprimé." }));
                     return;
                 }
                 // Le compte en base d'abord, puis un compteur en mémoire : des envois simultanés lisent tous le même compte
@@ -1109,6 +1113,11 @@ function createSovereignApp(options = {}) {
             if (!voter) {
                 res.statusCode = 401;
                 res.end(JSON.stringify({ error: "Authentification requise." }));
+                return;
+            }
+            if (voter.isBanned) {
+                res.statusCode = 403;
+                res.end(JSON.stringify({ error: "Ce compte est suspendu." }));
                 return;
             }
             const vote = { confirm: 1, resolve: -1 }[body.vote];
@@ -1152,6 +1161,7 @@ function createSovereignApp(options = {}) {
             if (isRateLimited(`live:${authUser.uid}`, liveLimit)) return rejectTooManyAttempts(res, liveLimit);
             const user = await store.findUserById(authUser.uid);
             if (!user) return send(401, { error: "Compte introuvable ou supprimé." });
+            if (user.isBanned) return send(403, { error: "Ce compte est suspendu." });
             const { uid } = authUser;
             const name = user.username || "Pilote";
             const closing = sosMatch && sosMatch[2] === "fin";
@@ -1230,15 +1240,16 @@ function createSovereignApp(options = {}) {
                 res.end(JSON.stringify({ error: "Authentification requise.", sent: 0 }));
                 return;
             }
-            const { lat, lng, accuracy, ageMin, contacts, kind } = body;
+            const { lat, lng, accuracy, ageMin, contacts, kind, id } = body;
+            const located = lat != null || lng != null; // sans GPS, l'alerte part quand même
             const numbers = Array.isArray(contacts)
                 ? [...new Set(contacts.map(normalizeMobile).filter(Boolean))]
                 : [];
-            if (!isLat(lat) || !isLng(lng) || numbers.length === 0 || numbers.length > SOS_MAX_CONTACTS ||
+            if ((located && (!isLat(lat) || !isLng(lng))) || numbers.length === 0 || numbers.length > SOS_MAX_CONTACTS ||
                 (kind !== undefined && kind !== "fall" && kind !== "manual")) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({
-                    error: `Position GPS et 1 à ${SOS_MAX_CONTACTS} numéros de mobile français (06 ou 07) ou belge (+32 4…) requis.`,
+                    error: `Position GPS valable (ou absente) et 1 à ${SOS_MAX_CONTACTS} numéros de mobile français (06 ou 07) ou belge (+32 4…) requis.`,
                     sent: 0,
                 }));
                 return;
@@ -1258,6 +1269,11 @@ function createSovereignApp(options = {}) {
             if (user.isBanned) {
                 res.statusCode = 403;
                 res.end(JSON.stringify({ error: "Compte suspendu : envoi de SMS impossible. Appelez le 112.", sent: 0 }));
+                return;
+            }
+            const doneKey = typeof id === "string" && /^\d{1,20}$/.test(id) ? `${authUser.uid}:${id}` : null;
+            if (doneKey && sosDone.has(doneKey)) {
+                res.end(JSON.stringify(sosDone.get(doneKey).answer));
                 return;
             }
             const now = Date.now();
@@ -1320,7 +1336,6 @@ function createSovereignApp(options = {}) {
 
             // Lettres, chiffres, _ et - seulement : un pseudo ne doit pas glisser une adresse web dans le SMS
             const pseudo = String(user.username || "").replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 30) || "Un pilote";
-            const where = `${lat.toFixed(5)},${lng.toFixed(5)}`;
             const precision = Number.isFinite(accuracy) && accuracy > 0 ? ` (precision ${Math.round(accuracy)} m)` : "";
             // GPS perdu : l'appli envoie la dernière position connue et son âge, le proche doit le savoir
             const label = Number.isInteger(ageMin) && ageMin > 0 && ageMin < 100000
@@ -1330,19 +1345,23 @@ function createSovereignApp(options = {}) {
                 kind === "manual"
                     ? `${pseudo} a declenche une alerte et a besoin d'aide.`
                     : `${pseudo} a peut-etre chute et ne repond pas.`,
-                `${label}${precision} : https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${where.replace(",", "/")}`,
+                located
+                    ? `${label}${precision} : https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lng.toFixed(5)}#map=17/${lat.toFixed(5)}/${lng.toFixed(5)}`
+                    : "Position inconnue : GPS indisponible.",
                 "Appelez-le. Urgence : 112.",
             ].join("\n");
             try {
                 const result = await smsClient.send({ receivers: toSend, message });
                 const sent = result.validReceivers.length;
+                const answer = { sent, requested: numbers.length, invalid: result.invalidReceivers.length };
                 if (sent === 0) uncount();
+                else if (doneKey) sosDone.set(doneKey, { t: now, answer });
                 // Journal sans numéros de téléphone ni position (données personnelles)
                 console.log(`[SOS] ${authUser.uid} : ${sent}/${toSend.length} SMS acceptés par OVHcloud`);
                 await audit({ action: AUDIT_ACTIONS.SOS_SENT, outcome: sent > 0 ? "success" : "failure", actorUid: authUser.uid,
                     targetType: "user", targetId: authUser.uid, details: { sent, requested: numbers.length, kind: kind || "fall" } });
                 res.statusCode = sent > 0 ? 200 : 502;
-                res.end(JSON.stringify({ sent, requested: numbers.length, invalid: result.invalidReceivers.length }));
+                res.end(JSON.stringify(answer));
                 // Après la réponse, sans l'attendre : l'alerte du pilote ne dépend jamais de celle-ci
                 const used = smsToday + toSend.length;
                 if (sosAdminPhone && sent > 0 && used * 2 >= sosDailySmsBudget && now - sosAdminAlertAt >= SOS_DAY_MS) {
@@ -1379,6 +1398,14 @@ function createSovereignApp(options = {}) {
                     return;
                 }
                 throw e;
+            }
+            if (plan.minAccountDays) {
+                const owner = await store.findUserById(authUser.uid);
+                if (owner && Date.now() - Date.parse(owner.createdAt) < plan.minAccountDays * 24 * 3600 * 1000) {
+                    res.statusCode = 403; // pas 429 : l’appli n’affiche pas d’alerte et réessaiera
+                    res.end(JSON.stringify({ error: `Palier accordé quand le compte a au moins ${plan.minAccountDays} jour(s).` }));
+                    return;
+                }
             }
             try {
                 const result = await store.applyPointsTransaction({
