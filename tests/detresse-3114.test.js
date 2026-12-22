@@ -19,12 +19,11 @@ test("le bouton 3114 s'affiche pendant le décompte et reste après l'envoi", ()
   expect(div.querySelectorAll('a[href="tel:3114"]')).toHaveLength(1);
 });
 
-test("sans détresse, pas de 3114 ; la commande vocale l'affiche puis dit la réponse", () => {
+test("sans détresse, pas de 3114 ", () => {
   document.body.innerHTML = '<div id="fall-screen"></div>';
   const div = document.getElementById("fall-screen");
   renderSosScreen(div, { title: "ALERTE", color: "#fff", text: "…", buttons: [] });
   expect(div.querySelector('a[href="tel:3114"]')).toBeNull();
-  expect(lire("oracle-voice.js")).toMatch(/aiResponse\.distress[\s\S]{0,120}showDistressHelp\(\);\s*speak\(aiResponse\.reply\)/);
 });
 
 test("alerte annulée : le 3114 reste à l'écran, FERMER le retire", () => {

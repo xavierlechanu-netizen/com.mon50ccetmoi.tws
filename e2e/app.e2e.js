@@ -22,7 +22,7 @@ async function openApp(page) {
 test("la carte s'affiche et la barre contient ses boutons", async ({ page }) => {
   const pageErrors = await openApp(page);
   await expect(page.locator(".leaflet-container").first()).toBeVisible();
-  expect(await page.locator("#apple-smart-dock button").count()).toBeGreaterThanOrEqual(26); // 26 depuis le retrait du « Score de Pilotage » et du « Décibelmètre », deux chiffres inventés (15/12/2026)
+  expect(await page.locator("#apple-smart-dock button").count()).toBeGreaterThanOrEqual(23); // 23 sans Meca Wizard, Radar Social ni Crew (22/12/2026) ; 26 depuis le retrait du « Score de Pilotage » et du « Décibelmètre », deux chiffres inventés (15/12/2026)
   expect(pageErrors).toEqual([]);
 });
 
@@ -74,15 +74,15 @@ test("chaque bouton de la barre se clique sans erreur", async ({ page }) => {
     await withTimeout(page.evaluate(() => window.ScreenManager?.close?.()), 3_000);
   }
 
-  expect(labels.length).toBeGreaterThanOrEqual(26);
+  expect(labels.length).toBeGreaterThanOrEqual(23);
   expect(broken).toEqual([]);
 });
 
 test("les fonctions rares se chargent au premier clic, pas au démarrage", async ({ page }) => {
   const pageErrors = await openApp(page);
   const lazyAtStart = await page.evaluate(() =>
-    ["PocketLawyer", "MecaWizard"].filter((n) => window[n]?.__lazy));
-  expect(lazyAtStart).toEqual(["PocketLawyer", "MecaWizard"]);
+    ["PocketLawyer"].filter((n) => window[n]?.__lazy));
+  expect(lazyAtStart).toEqual(["PocketLawyer"]);
 
   // Bouton « Nexus Atlas Juridique » de la barre, réservé à GOLD depuis le freemium (gold-gate.js)
   const clickLawyer = () => page.evaluate(() => {

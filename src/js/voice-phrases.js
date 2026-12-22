@@ -165,11 +165,6 @@ export const PHRASES = {
   "Boîte noire matérielle connectée et synchronisée.": { en: "Hardware black box connected and synced.", es: "Caja negra conectada y sincronizada." },
   "Alerte: Perte de connexion avec la boîte noire.": { en: "Alert: connection to the black box lost.", es: "Alerta: conexión con la caja negra perdida." },
   "Rapport de boîte noire exporté avec succès.": { en: "Black box report exported.", es: "Informe de la caja negra exportado." },
-  "Accès au microphone autorisé. Démarrez le moteur et donnez un coup de gaz franc.": { en: "Microphone access granted. Start the engine and give it a firm rev.", es: "Acceso al micrófono autorizado. Arranque el motor y dé un acelerón firme." },
-  "Erreur. L'accès au microphone a été refusé.": { en: "Error. Microphone access was denied.", es: "Error. Se ha denegado el acceso al micrófono." },
-  "Analyse terminée. Compte Premium détecté. Rapport expert offert.": { en: "Analysis complete. Premium account detected. Expert report included.", es: "Análisis terminado. Cuenta Premium detectada. Informe experto incluido." },
-  "Analyse terminée. Rapport basique disponible.": { en: "Analysis complete. Basic report available.", es: "Análisis terminado. Informe básico disponible." },
-  "Paiement validé. Rapport expert déverrouillé. Voici mon diagnostic.": { en: "Payment confirmed. Expert report unlocked. Here is my diagnosis.", es: "Pago validado. Informe experto desbloqueado. Este es mi diagnóstico." },
   "Disponibilité de l'atelier mise à jour.": { en: "Workshop availability updated.", es: "Disponibilidad del taller actualizada." },
   "Votre garage est maintenant visible des pilotes.": { en: "Your garage is now visible to riders.", es: "Su taller ahora es visible para los pilotos." },
   "Visibilité désactivée.": { en: "Visibility off.", es: "Visibilidad desactivada." },
@@ -208,11 +203,6 @@ export const PHRASES = {
   "Mode Défense Juridique activé. Règle numéro 1 : Ne reconnaissez aucun tort à l'oral. Règle numéro 2 : Prenez des photos de la situation et de la plaque adverse. Règle numéro 3 : Remplissez le constat factuellement. En cas de délit de fuite, relevez la plaque et contactez la police.": { en: "Legal defence mode on. Rule number 1: do not admit any fault out loud. Rule number 2: take photos of the scene and of the other vehicle's number plate. Rule number 3: fill in the accident report factually. In a hit-and-run, note the number plate and call the police.", es: "Modo de defensa jurídica activado. Regla número 1: no reconozca ninguna culpa de palabra. Regla número 2: haga fotos del lugar y de la matrícula del otro vehículo. Regla número 3: rellene el parte de forma objetiva. En caso de fuga, anote la matrícula y llame a la policía." },
   "Plaidoirie copiée dans le presse-papiers.": { en: "Statement copied to the clipboard.", es: "Alegato copiado en el portapapeles." },
   "Synchronisation Nexus Calendar en cours. Analyse de votre emploi du temps.": { en: "Syncing Nexus Calendar. Analysing your schedule.", es: "Sincronizando Nexus Calendar. Analizando su agenda." },
-  "Permission micro refusée. Activez le micro dans les paramètres de l'application.": { en: "Microphone permission denied. Enable the microphone in the app settings.", es: "Permiso de micrófono denegado. Active el micrófono en los ajustes de la aplicación." },
-  "Accès au micro refusé. Activez le micro dans les paramètres.": { en: "Microphone access denied. Enable the microphone in the settings.", es: "Acceso al micrófono denegado. Active el micrófono en los ajustes." },
-  "Reconnaissance vocale désactivée.": { en: "Voice recognition off.", es: "Reconocimiento de voz desactivado." },
-  "Reconnaissance vocale activée.": { en: "Voice recognition on.", es: "Reconocimiento de voz activado." },
-  "Impossible de lancer la reconnaissance vocale. Désactivez le Mode Éco dans les paramètres pour utiliser Oracle.": { en: "Unable to start voice recognition. Turn off Eco mode in the settings to use Oracle.", es: "No se puede iniciar el reconocimiento de voz. Desactive el modo eco en los ajustes para usar Oracle." },
 
   // --- Modules « système » (HUD, SecBot…) ---
   "Signature neurale confirmée.": { en: "Neural signature confirmed.", es: "Firma neural confirmada." },

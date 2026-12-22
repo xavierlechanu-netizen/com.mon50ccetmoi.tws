@@ -20,13 +20,11 @@ import { goldOnly } from './gold-gate.js';
     { id: 'lawyer', icon: 'fa-scale-balanced', color: '#cca300', label: 'Nexus Atlas Juridique', action: () => { if(window.PocketLawyer && typeof window.PocketLawyer.toggleLawyer === 'function') window.PocketLawyer.toggleLawyer(); else if (typeof window.toggleLawyer === 'function') window.toggleLawyer(); } },
     { id: 'garage', icon: 'fa-motorcycle', color: '#00d2ff', label: 'Garage Virtuel', action: () => { if(window.VirtualGarage) window.VirtualGarage.openUI(); } },
     { id: 'convoy', icon: 'fa-people-group', color: '#00e676', label: 'Cortège (balade en groupe)', action: () => { if(window.CortegeSystem) window.CortegeSystem.showModal(); } }, // convoi et cortège fusionnés le 24/11/2026
-    { id: 'social', bientot: true, icon: 'fa-ghost', color: '#99aab5', label: 'Radar Social', action: () => { if(window.socialRadarManager) window.socialRadarManager.toggleRadar(); } },
     { id: 'blackbox', icon: 'fa-microchip', color: '#ff3333', label: 'Boîte Noire', action: () => { if(window.ScreenManager) window.ScreenManager.open('blackbox-ui-panel'); } },
     { id: 'wallet', icon: 'fa-store', color: '#b700ff', label: 'Marketplace mon50cc', action: () => { if(typeof window.openMarketplaceCheck === 'function') window.openMarketplaceCheck(); } },
     { id: 'profile', icon: 'fa-user-circle', color: '#00ff88', label: 'Mon Profil', action: () => { window.location.href = 'profile.html'; } },
     { id: 'brain', icon: 'fa-brain', color: '#0f0', label: 'Nexus Atlas Chat', action: () => { if(window.ScreenManager) window.ScreenManager.open('nexus-atlas-chat-modal').then(() => { if(window.NexusAtlasChat) window.NexusAtlasChat.open(); }); else if(window.NexusAtlasChat) window.NexusAtlasChat.open(); }, size: '1.8rem' },
     { id: 'moto', icon: 'fa-motorcycle', color: '#aaa', label: 'Mon Véhicule', action: () => { if(window.ScreenManager) { window.ScreenManager.open('vehicle-config-screen').then(() => { if (window.restoreCritAir) window.restoreCritAir(); }); if(window.GarageClient) window.GarageClient.loadMaintenanceLogs(); } } },
-    { id: 'meca', icon: 'fa-stethoscope', color: '#ff0055', label: 'Meca Wizard (diagnostic acoustique)', action: () => { if(window.MecaWizard) window.MecaWizard.startAcousticAnalysis(); } },
     { id: 'referral', icon: 'fa-user-plus', color: '#00d2ff', label: 'Parrainer un ami', action: () => { if(window.ReferralManager) window.ReferralManager.shareReferralLink(); } },
     { id: 'insurance', icon: 'fa-file-contract', color: '#00d2ff', label: 'Assurance', action: () => { window.location.href = 'insurance.html'; } },
     { id: 'trophy', icon: 'fa-trophy', color: '#ffb703', label: 'Classement', action: () => { if(window.ScreenManager) window.ScreenManager.open('leaderboard-modal'); else if(typeof window.showLeaderboard === 'function') window.showLeaderboard(); } },
@@ -34,7 +32,6 @@ import { goldOnly } from './gold-gate.js';
   ];
 
   const DOCK_FEATURE_BUTTONS = [
-    { id: 'crew-hud-btn', bientot: true, icon: 'fa-flag', color: '#00d2ff', text: 'Crew', action: () => { if(window.CrewSystem) window.CrewSystem.showModal(); } },
     { id: 'cortege-hud-btn', icon: 'fa-motorcycle', color: '#00ffcc', text: 'Cortège', action: () => { if(window.CortegeSystem) window.CortegeSystem.showModal(); } },
     { id: 'market-hud-btn', bientot: true, icon: 'fa-wrench', color: '#ffaa00', text: 'Troc', action: () => { if(window.GarageMarket) window.GarageMarket.showModal(); } },
     { id: 'sos-hud-btn', icon: 'fa-triangle-exclamation', color: '#ff0000', text: 'S.O.S', action: () => { if(window.SosSystem) window.SosSystem.showModal(); }, isSOS: true },

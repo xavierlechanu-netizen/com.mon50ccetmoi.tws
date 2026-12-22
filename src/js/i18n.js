@@ -160,12 +160,6 @@ window.setLanguage = function (lang) {
   window.currentLang = lang;
   localStorage.setItem("app_lang", lang);
   if (typeof window.updateI18N === "function") window.updateI18N();
-  if (
-    window.OracleVoice &&
-    typeof window.OracleVoice.updateLanguage === "function"
-  ) {
-    window.OracleVoice.updateLanguage();
-  }
 };
 
 window.updateI18N = function () {

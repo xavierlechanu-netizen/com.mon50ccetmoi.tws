@@ -46,7 +46,15 @@ function definingScript(root) {
 
 describe("Barre d'outils : aucun bouton mort", () => {
   test("la barre contient bien ses boutons", () => {
-    expect(buttons.length).toBeGreaterThanOrEqual(26); // 26 depuis le retrait du « Score de Pilotage » et du « Décibelmètre », deux chiffres inventés (15/12/2026)
+    expect(buttons.length).toBeGreaterThanOrEqual(23); // 23 : Meca Wizard supprimé, Radar Social et Crew retirés tant qu'ils sont en pause (22/12/2026)
+  });
+
+  test("le micro n'est utilisé nulle part et le serveur l'interdit (22/12/2026)", () => {
+    for (const f of fs.readdirSync(path.join(SRC, "js")).filter((n) => n.endsWith(".js"))) {
+      expect([f, /SpeechRecognition|audio:\s*true/.test(fs.readFileSync(path.join(SRC, "js", f), "utf8"))]).toEqual([f, false]);
+    }
+    expect(fs.readFileSync(path.join(SRC, "js/code-de-la-route.js"), "utf8")).not.toMatch(/Listening|toggleMic|btn-mic/);
+    expect(fs.readFileSync(path.join(SRC, "../sovereign-core/deploy/Caddyfile"), "utf8")).toContain("microphone=()");
   });
 
   test.each(buttons.map((b) => [b.label || b.text || b.id, b]))("%s", (_label, button) => {
