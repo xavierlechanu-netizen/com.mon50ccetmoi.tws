@@ -522,6 +522,15 @@ describe("Services IGN (réseau simulé)", () => {
       expect(v.map((x) => x.placeId)).toContain("5"); // Photon seul, rues comprises
     });
 
+    test("depuis la France : un mot long de la saisie absent des résultats de l'IGN (Wetstraat, Hollerich) → registres interrogés malgré un score élevé", async () => {
+      const ign = { features: [{ geometry: { coordinates: [2.3, 48.8] }, properties: { label: "Rue de Bruxelles, 62164 Ambleteuse", name: "Rue de Bruxelles", score: 0.8 } }] };
+      for (const q of ["Wetstraat 16 Bruxelles", "rue de Hollerich"]) {
+        const f = mesure((u2) => (faible(u2) ? ign : u2.includes("/api/v1/adresses") ? { features: [] } : { features: [] }));
+        await E.geocodeAddress(q, france, f);
+        expect(f.st.registres.length).toBeGreaterThan(0);
+      }
+    });
+
     test("depuis la France : IGN convaincant ou saisie courte sans ville trouvée ailleurs : aucun appel aux registres", async () => {
       const ign = { features: [{ geometry: { coordinates: [4.2, 45.37] }, properties: { label: "Rue de la Paix, Aurec", score: 0.95 } }] };
       const f = mesure(() => ign);

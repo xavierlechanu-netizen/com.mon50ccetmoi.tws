@@ -640,7 +640,12 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
   const places = (data.features || []).sort((a, b) => isTown(b) - isTown(a)).map(featureToPlace);
   // Adresse belge ou suisse tapée depuis la France : l'IGN ne trouve rien, ou presque (score faible)
   const meilleur = Math.max(0, ...(data.features || []).map((x) => x.properties?.score || 0));
-  const faible = !places.length || meilleur < 0.6;
+  // « Wetstraat 16 Bruxelles », « rue de Hollerich » : l'IGN répond par des « Rue de Bruxelles » ou « Rue de… » de score élevé ; un mot long de la saisie
+  // qu'aucun de ses résultats ne contient (wetstraat, hollerich) montre que ce n'est pas la bonne adresse.
+  const sans = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const etiquettes = (data.features || []).map((x) => sans(`${x.properties?.label} ${x.properties?.name}`)).join(" ");
+  const motInconnu = sans(q).split(/[^a-z0-9]+/).some((m) => m.length >= 6 && !/\d/.test(m) && !etiquettes.includes(m));
+  const faible = !places.length || meilleur < 0.6 || motInconnu;
   // « Mouscron » : l'IGN ne connaît que des rues de ce nom (score 0,7), jamais la ville belge. Sans commune française de ce nom, on la cherche aussi.
   const { off, autres } = faible || (nomDeLieu(q) && !(data.features || []).some(isTown)) ? await ailleursPartout(opts, q, 3, fetchFn, faible) : { off: [], autres: [] };
   return [...autres.filter((x) => estVille(x, q)), ...off, ...places, ...(faible ? autres.filter((x) => !estVille(x, q)) : [])];
