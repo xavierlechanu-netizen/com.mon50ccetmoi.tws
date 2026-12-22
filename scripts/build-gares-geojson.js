@@ -36,7 +36,7 @@ function ligne(pays, nom, autre, commune, lat, lng) {
 }
 
 // Voies de service qu'Infrabel classe « Gare » et que la ponctualité compte parfois (« Liers-Faisceau », « Luchtbal-Wijkbundel »)
-const VOIE_DE_SERVICE = /faisceau|bundel|wijkspo/i;
+const VOIE_DE_SERVICE = /faisceau|bundel|wijkspo|marchandises|afwisseling|-relais|-garage|groupe|terminal|josaphat|W\.H\./i;
 
 // `desservis` : ptcar_no des arrêts où des trains de voyageurs passent (jeu de ponctualité par arrêt d'Infrabel)
 function garesBelges(records, desservis) {
