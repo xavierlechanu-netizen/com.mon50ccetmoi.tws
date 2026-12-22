@@ -835,6 +835,21 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
     ]));
     expect(ids(await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.0, lng: 7.0 }))).toEqual(["b", "a"]);
     expect(ids(await store.searchOfficialAddresses({ pays: "ch", q: "rue neuve 1", lat: 46.52, lng: 6.63 }))).toEqual(["a", "b"]);
+
+    // Près de Gand : la rue voisine avant As (nom court, loin) ; « wil » reste la ville de Wil, pas Adliswil tout proche.
+    // Le magasin en mémoire doit classer pareil.
+    const memoire = require("../sovereign-core/server/store-memory").createMemoryStore();
+    for (const s of [store, memoire]) {
+      await s.replaceOfficialAddresses("ch", flux([
+        adr("loin", "Kerkstraat", "1", "As", "3665", 51.0, 5.58),
+        adr("pres10", "Kerkstraat", "10", "Destelbergen", "9070", 51.05, 3.73),
+        adr("pres", "Kerkstraat", "1", "Destelbergen", "9070", 51.05, 3.8),
+        adr("adliswil", "Bahnhofstrasse", "1", "Adliswil", "8134", 47.31, 8.52),
+        adr("wil", "Bahnhofstrasse", "1", "Wil", "9500", 47.46, 9.04),
+      ]), { minRatio: 0 });
+      expect(ids(await s.searchOfficialAddresses({ pays: "ch", q: "kerkstraat 1", lat: 51.05, lng: 3.72 }))).toEqual(["pres", "loin", "pres10"]);
+      expect(ids(await s.searchOfficialAddresses({ pays: "ch", q: "bahnhofstrasse 1 wil", lat: 47.37, lng: 8.54 }))).toEqual(["wil", "adliswil"]);
+    }
   });
 
   test("la requête de recherche utilise l'index trigramme (un ILIKE par mot)", async () => {
