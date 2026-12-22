@@ -266,8 +266,9 @@ export function isForbiddenFor50cc(step) {
  */
 export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, timeoutMs }, fetchFn = globalThis.fetch) {
   // Délai selon la distance : Aurec → Paris (400 km à vol d'oiseau) demande 10 à 19 s à BRouter ;
-  // avec 10 s pour tous, les longs trajets partaient sur l'IGN. Plafond sous le maxRunningTime (60 s) du serveur.
-  if (timeoutMs == null) timeoutMs = Math.min(45000, 10000 + 0.06 * distanceMeters(o, d));
+  // avec 10 s pour tous, les longs trajets partaient sur l'IGN. 22/12/2026 : Aurec → Bruges (680 km à vol d'oiseau, 22 à 37 s côté serveur)
+  // coupé à 45 s dans l'appli, et le repli ne traverse pas les frontières. Plafond au-dessus du maxRunningTime (60 s) du serveur.
+  if (timeoutMs == null) timeoutMs = Math.min(65000, 10000 + 0.12 * distanceMeters(o, d));
   const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=mon50cc-securite&alternativeidx=0&format=geojson&timode=2` +
     `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}`;
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;

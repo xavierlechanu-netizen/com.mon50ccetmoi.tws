@@ -238,7 +238,7 @@ describe("Services IGN (réseau simulé)", () => {
       const p = E.computeRoute({ lat: 45.37, lng: 4.2005 }, { lat: 48.8532, lng: 2.3692 }, { brouterUrl: "https://api.test/brouter" }, f);
       jest.advanceTimersByTime(20000); // BRouter a mis 18,6 s pour ce trajet (02/12/2026)
       expect(signal.aborted).toBe(false);
-      jest.advanceTimersByTime(15000);
+      jest.advanceTimersByTime(40000); // délai accordé pour 400 km : 58 s
       expect(signal.aborted).toBe(true);
       expect((await p).distanceMeters).toBe(1000);
     } finally {
@@ -582,6 +582,20 @@ describe("Services IGN (réseau simulé)", () => {
     const items = await E.completeAddress("clermont", {}, f);
     expect(items.map((i) => i.label)).toEqual(["Clermont-Ferrand, 63000", "Clermont, 60600", "Clermont, 72140 Crissé"]);
   });
+});
+
+test("délai BRouter : un très long trajet attend plus que les 60 s du serveur, un court reste bref", async () => {
+  const delais = [];
+  const vrai = global.setTimeout;
+  const espion = jest.spyOn(global, "setTimeout").mockImplementation((fn, ms) => { delais.push(ms); return vrai(fn, 0); });
+  const f = async () => { throw new Error("réseau"); };
+  const M = loadEngine();
+  for (const fin of [{ lat: 51.174, lng: 3.212 }, { lat: 45.37, lng: 4.21 }]) {
+    await M.computeRoute({ lat: 45.367, lng: 4.199 }, fin, { brouterUrl: "https://api.test/brouter" }, f).catch(() => {});
+  }
+  espion.mockRestore();
+  expect(delais[0]).toBe(65000);
+  expect(Math.max(...delais.slice(1).filter((x) => x < 20000))).toBeLessThan(11000);
 });
 
 describe("gares officielles (fichier /data/gares.json)", () => {

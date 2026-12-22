@@ -355,6 +355,8 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
     clearRouteLayers();
   }
 
+  if (!reroute && distanceMeters(origin, destination) > 200000) window.showToast?.("Long trajet : le calcul peut prendre une minute.", "info");
+
   let route = null;
   try {
     route = routeFromDirections(await requestDirections(origin, destination), {
