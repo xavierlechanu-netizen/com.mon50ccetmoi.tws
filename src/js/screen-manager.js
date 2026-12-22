@@ -120,16 +120,12 @@ container.innerHTML = '<div style="display:flex;align-items:center;justify-conte
    * Chaque fichier de /screens/ commence par <div id="<screenId>" class="hidden ...">,
    * héritage de l'époque où ces blocs dormaient cachés dans app.html. Sans ce geste,
    * le conteneur s'affiche mais l'écran reste invisible (constaté le 16/11/2026).
-   * Exception : une racine marquée data-screen-show="manual" reste cachée ; son propre
-   * code l'affichera au bon moment (ex. écran de choc, montré seulement après une chute).
    * @returns {HTMLElement|null} la racine, ou null si le fichier n'en a pas
    */
   revealRoot(container, screenId) {
     const root = Array.prototype.find.call(container.children, (el) => el.id === screenId) || null;
     if (!root) return null;
-    if (root.getAttribute('data-screen-show') !== 'manual') {
-      root.classList.remove('hidden');
-    }
+    root.classList.remove('hidden');
     this.watchRoot(root, screenId);
     return root;
   },

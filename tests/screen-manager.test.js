@@ -49,22 +49,12 @@ describe("ScreenManager : l'écran ouvert est visible", () => {
     expect(container.classList.contains("hidden")).toBe(false);
     expect(root).not.toBeNull();
     expect(root.parentElement).toBe(container);
-    if (root.getAttribute("data-screen-show") === "manual") {
-      // Écran montré plus tard par son propre code (ex. après une chute)
-      expect(root.classList.contains("hidden")).toBe(true);
-    } else {
-      expect(root.classList.contains("hidden")).toBe(false);
-    }
+    expect(root.classList.contains("hidden")).toBe(false);
   });
 
   test("Mon Véhicule s'affiche sans contournement", async () => {
     await SM.open("vehicle-config-screen");
     expect(document.getElementById("vehicle-config-screen").classList.contains("hidden")).toBe(false);
-  });
-
-  test("l'écran de choc reste caché jusqu'à ce que son code le montre", async () => {
-    await SM.open("tim-cook-sos-screen");
-    expect(document.getElementById("tim-cook-sos-screen").classList.contains("hidden")).toBe(true);
   });
 
   test("un écran qui se cache lui-même ferme aussi le fond noir", async () => {

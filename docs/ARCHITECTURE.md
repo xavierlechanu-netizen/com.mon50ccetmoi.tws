@@ -59,7 +59,6 @@
 | `app-map.js` | 31 Ko | Abstraction Google Maps / Leaflet, marqueurs, polylines |
 | `app-ui.js` | 57 Ko | Interface utilisateur, modales, transitions, dock |
 | `app-features.js` | 34 Ko | Fonctionnalités avancées (signalements, balades, etc.) |
-| `app-wallet.js` | 2,4 Ko | Gestion du portefeuille in-app |
 | `app-garage.js` | 29 Ko | Gestion véhicule, profil moto, entretien |
 | `config.js` | 2,9 Ko | Configuration (clés API, Firebase config) |
 | `infallible.js` | 3,9 Ko | Watchdog anti-crash global |
@@ -69,7 +68,6 @@
 | Module | Taille | Responsabilité |
 |---|---|---|
 | `auth.js` | 14,6 Ko | Firebase Auth, sessions chiffrées, login/register |
-| `crypto-native.js` | 26 Ko | Chiffrement AES-256, gestion de clés |
 | `quantum-crypto.js` | 2 Ko | Chiffrement post-quantique (préparation) |
 | `rgpd-cnil.js` | 2,9 Ko | Conformité RGPD, consentement cookies |
 

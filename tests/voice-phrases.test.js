@@ -13,7 +13,7 @@ function loadModule() {
   const src = fs.readFileSync(path.join(JS, "voice-phrases.js"), "utf8")
     .replace(/^export (const|function) /gm, "$1 ");
   // eslint-disable-next-line no-new-func
-  return new Function(`${src}\nreturn { PHRASES, PATTERNS, PREFIXES, translateForVoice, personalizeVoiceText };`)();
+  return new Function(`${src}\nreturn { PHRASES, PATTERNS, translateForVoice, personalizeVoiceText };`)();
 }
 const V = loadModule();
 
@@ -67,7 +67,7 @@ describe("Voix de Nexus Atlas : dictionnaire intégré", () => {
   });
 
   test("l'inventaire trouve bien les phrases du site", () => {
-    expect(literals.length).toBeGreaterThan(55); // 56 sans le micro (22/12/2026) ; 64 sans les fonctions sans bouton (16/12/2026), 77 sans le mode parking et le certificat (16/12/2026) ; avant : 149 après retrait du code mort (7/11/2026), 119 sans l'ancien code garage (25/11/2026), 94 sans les faux écrans, 85 sans les écrans litige morts (11/12/2026)
+    expect(literals.length).toBeGreaterThan(49); // 50 sans les anciens roadbooks et le faux mode tunnel (22/12/2026) ; 56 sans le micro (22/12/2026) ; 64 sans les fonctions sans bouton (16/12/2026), 77 sans le mode parking et le certificat (16/12/2026) ; avant : 149 après retrait du code mort (7/11/2026), 119 sans l'ancien code garage (25/11/2026), 94 sans les faux écrans, 85 sans les écrans litige morts (11/12/2026)
     expect(templates.length).toBeGreaterThan(8); // 9 sans le chrono 0-50 (16/12/2026) ; avant : 14 après la fusion du convoi dans le cortège (24/11/2026), 10 sans le décibelmètre (15/12/2026)
   });
 
@@ -84,9 +84,10 @@ describe("Voix de Nexus Atlas : dictionnaire intégré", () => {
   });
 
   test("exemples et langue de repli", () => {
+    // Composée dans community-gas.js (tell) : l'inventaire de speak() ne la voit pas
+    expect(V.translateForVoice("Je ne trouve aucune station service répertoriée dans un rayon de 30 kilomètres.", "en").text).toMatch(/ 30 kilomet/);
     expect(V.translateForVoice("Alerte SOS : Pilote en détresse à 2.4 kilomètres.", "en").text)
       .toBe("SOS alert: rider in distress 2.4 kilometres away.");
-    expect(V.translateForVoice("Client trouvé : Bob", "es").text).toBe("Cliente encontrado: Bob");
     expect(V.translateForVoice("Phrase inconnue", "en")).toEqual({ text: "Phrase inconnue", lang: "fr", translated: false });
   });
 });

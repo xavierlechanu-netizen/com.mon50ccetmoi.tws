@@ -131,37 +131,6 @@ window.publishHazardCloud = async function (hazard) {
   }
 };
 
-// --- ROADBOOKS CLOUD SHARING ---
-
-window.publishRoadbookCloud = async function (roadbook) {
-  if (!db || !window.session) return false;
-
-  // BOT MODERATION
-  if (
-    window.GuardianBot &&
-    !window.GuardianBot.analyzeContent(
-      "Roadbook",
-      roadbook,
-      window.session.username,
-    )
-  ) {
-    return false;
-  }
-
-  try {
-    await db.collection("community_roadbooks").add({
-      ...roadbook,
-      author: window.session.username,
-      timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-      reports: 0,
-    });
-    return true;
-  } catch (e) {
-    console.error("Roadbook cloud fail:", e);
-    return false;
-  }
-};
-
 window.isUserBanned = function () {
   if (!window.session) return false;
   const bannedUntil = window.session.bannedUntil || 0;

@@ -241,21 +241,6 @@
   border-color: #fff;
 }
 
-.bb-proto-slot-id {
-  font-size: 0.9rem;
-  font-weight: 800;
-  font-family: 'JetBrains Mono', monospace;
-  color: #fff;
-}
-
-.bb-proto-slot-state {
-  font-size: 0.65rem;
-  font-weight: 600;
-  margin-top: 4px;
-  color: #94a3b8;
-  text-transform: uppercase;
-}
-
 /* Zone Filtres & Tableau */
 .bb-table-card {
   background: var(--bb-panel-bg);
@@ -586,57 +571,5 @@
   color: #fff;
   font-size: 0.85rem;
   margin-bottom: 2px;
-}
-
-/* Badge Code Bluetooth Unique */
-.bb-ble-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: rgba(92, 230, 255, 0.1);
-  color: var(--bb-cyan);
-  border: 1px solid rgba(92, 230, 255, 0.3);
-  border-radius: 6px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.bb-ble-tag i {
-  font-size: 0.8rem;
-}
-
-/* Onglets formulaire modale */
-.bb-tab-group {
-  display: flex;
-  gap: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 16px;
-  padding-bottom: 8px;
-}
-
-.bb-tab-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.bb-tab-btn:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.bb-tab-btn.active {
-  color: var(--bb-gold);
-  background: rgba(255, 183, 0, 0.12);
-  border: 1px solid rgba(255, 183, 0, 0.25);
 }
 

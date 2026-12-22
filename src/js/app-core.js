@@ -52,28 +52,13 @@ window.isRiding = false;
 window.nightModeActive = false;
 
 window.isRodageActive = false;
-window.isGarageVisible = false;
-window.garageStatus = "dispo";
 window.getVehicleIcon = vehicleIconFor;
 
 // --- SECURITY SYSTEMS STATE ---
-window.gForceThreshold = 4.5; // G force for impact detection
 window.currentLeanAngle = 0;
 window.maxLeanAngle = 0;
-window.isTelemetryActive = false;
 
 // --- INITIALIZATION ---
-
-function updateUILabels() {
-  if (typeof window.updateI18N === "function") {
-    window.updateI18N();
-  }
-  const displayUser = document.getElementById("display-username");
-  if (displayUser && window.session && window.session.username) {
-    displayUser.textContent = window.session.username;
-  }
-}
-window.updateUILabels = updateUILabels;
 
 // Style Cyberpunk Dark Neon pour Google Maps
 // gmaps-compat.js n'utilise « styles » que pour activer le thème sombre de la carte (liste non vide)
@@ -138,9 +123,7 @@ window.initMapController = async function () {
       // Si la carte a bougé et est immobile on requête dynamiquement
       // On s'assure que la fonction est accessible via window. 
       // Puisque loadHazards() a été exporté / géré par registerAction, elle devrait être appelable 
-      if (typeof window.executeAction === "function") {
-         window.executeAction('loadHazards');
-      } else if (typeof loadHazards === "function") {
+      if (typeof loadHazards === "function") {
          loadHazards();
       }
     });
@@ -259,14 +242,7 @@ window.startApp = function () {
 
   if (window.BVCManager) window.BVCManager.init();
 
-  updateUILabels();
-  if (window.session && document.getElementById("mileage-hud")) {
-    document.getElementById("mileage-hud").textContent =
-      `${(window.session.totalDistance || 0).toFixed(1)} KM`;
-  }
-
   if (typeof loadHazards === "function") loadHazards();
-  if (typeof renderRoadbooks === "function") renderRoadbooks();
   // L'utilisateur devra l'activer manuellement
   
   if (window.ExchangeMarket) {
@@ -282,15 +258,6 @@ window.startApp = function () {
       if (sc === "danger") toggleHazardMenu();
     }, 1000);
   }
-
-  // Masquer le loader + marquer le système comme prêt
-  setTimeout(() => {
-    const loader = document.getElementById("app-loader");
-    if (loader) {
-      loader.style.opacity = "0";
-    }
-    updateUILabels();
-  }, 3500);
 
   // Lancement de la géolocalisation
   checkLegalConsent();
@@ -377,11 +344,6 @@ function updatePosition(position) {
     map.setCenter(currentPosition);
   }
 
-  // Tracé GPS de la balade (cyberline cyan)
-  if (typeof window.addTracePoint === "function") {
-    window.addTracePoint(lat, lng);
-  }
-
   if (window.updatePositionLeaflet) {
     window.updatePositionLeaflet(lat, lng);
   }
@@ -390,44 +352,6 @@ function updatePosition(position) {
 
   // Sécurité: accuracy peut être null sur certains appareils
   const safeAccuracy = accuracy || 0;
-
-  // Update Telemetry HUD if active
-  if (window.Telemetry) {
-    const gpsStatus = document.getElementById("tel-gps");
-    if (gpsStatus) gpsStatus.textContent = `FIX (${safeAccuracy.toFixed(1)}m)`;
-  }
-
-  // Update main HUD GPS indicator
-  const hudGps = document.getElementById("hud-gps");
-  if (hudGps) {
-    hudGps.textContent = `FIX (${Math.round(safeAccuracy)}m)`;
-    hudGps.style.color = safeAccuracy <= 15 ? "#00e676" : "#ffb703";
-  }
-
-  // --- GUEST MODE LOCKS (Initial logic check) ---
-  const isGuest = !window.session || window.session.isGuest;
-  const isAdmin = window.session && window.session.role === "admin";
-
-  if (isGuest && !isAdmin) {
-    document.getElementById("menu-insurance")?.classList.add("locked-feature");
-    document.getElementById("menu-mechanic")?.classList.add("locked-feature");
-    document.getElementById("menu-garage")?.classList.add("locked-feature");
-    // On rend aussi le clic inactif ou redirige vers login
-    ["menu-insurance", "menu-mechanic", "menu-garage", "menu-arbitre"].forEach(
-      (id) => {
-        const el = document.getElementById(id);
-        if (el)
-          el.onclick = () =>
-            alert(
-              "Veuillez créer un compte pour accéder à l'Arbitre de la Route ! ⚖️ 🛵",
-            );
-      },
-    );
-  } else {
-    document.getElementById("menu-insurance")?.classList.remove("locked-feature");
-    document.getElementById("menu-mechanic")?.classList.remove("locked-feature");
-    document.getElementById("menu-garage")?.classList.remove("locked-feature");
-  }
 
   // Vitesse (HUD) avec Smoothing Neural
   const speedIsNull = speed === null;
@@ -438,25 +362,6 @@ function updatePosition(position) {
   if (!speedIsNull && rawSpeed > 10) window.lastMovingFixAt = Date.now();
   const speedEl = document.getElementById("speed");
   const speedBar = document.getElementById("speed-bar");
-
-  // Broadcast telemetry to smartwatch
-  if (!window.watchChannel) {
-    window.watchChannel = new BroadcastChannel("mon50cc_watch_sync");
-  }
-  
-  // Calculate crew count if CrewSystem is available
-  let currentCrewCount = 0;
-  if (window.CrewSystem && window.CrewSystem.crewData) {
-      currentCrewCount = window.CrewSystem.crewData.length;
-  }
-  
-  window.watchChannel.postMessage({
-    type: "TELEMETRY_UPDATE",
-    payload: {
-      speed: speedKmh,
-      crewCount: currentCrewCount
-    }
-  });
 
   if (speedEl) {
     speedEl.textContent = speedKmh;
@@ -475,8 +380,6 @@ function updatePosition(position) {
       speedEl.parentElement.classList.add("fast");
       speedEl.style.color = "var(--danger)";
       vibrate(50);
-      if (window.NeuralHUD)
-        window.NeuralHUD.logToConsole(`VELOCITY_ALERT: ${isMicroMobility ? 'EDPM_SPEED_LIMIT_EXCEEDED (25 km/h)' : 'HIGH_SPEED_DETECTED'} (${speedKmh} km/h)`);
     } else if (speedKmh > warnThreshold) {
       speedEl.parentElement.classList.remove("fast");
       speedEl.style.color = "var(--accent)";
@@ -653,20 +556,6 @@ function checkNightMode() {
   }
 }
 // --- NEW v25: TELEMETRY & LEAN ANGLE ---
-// --- BACKGROUND MODE SURVIVAL ---
-document.addEventListener(
-  "deviceready",
-  () => {
-    // Si le plugin de background-mode est installé (Cordova/Capacitor)
-    if (window.cordova && cordova.plugins && cordova.plugins.backgroundMode) {
-      cordova.plugins.backgroundMode.enable();
-      cordova.plugins.backgroundMode.on("activate", function () {
-        cordova.plugins.backgroundMode.disableWebViewOptimizations();
-      });
-    }
-  },
-  false,
-);
 window.addEventListener("deviceorientation", (e) => {
   if (!window.isRiding) return;
 
@@ -677,66 +566,16 @@ window.addEventListener("deviceorientation", (e) => {
     window.maxLeanAngle = maxLeanAngle;
   }
 
-  // --- INTEGRATION: Guardian Angel Dangerous Overtake Check ---
-  if (
-    window.GuardianAngel &&
-    typeof window.GuardianAngel.checkOvertakingSafety === "function"
-  ) {
-    const speedKmh = parseInt(
-      document.getElementById("speed")?.textContent || "0",
-    );
-    window.GuardianAngel.checkOvertakingSafety(speedKmh, lean);
-  }
-
   const horizon = document.querySelector(".horizon-line");
   if (horizon) {
     horizon.style.transform = `rotate(${-lean}deg)`;
   }
 
-  const leanMeter = document.getElementById("lean-meter");
-  const leanVal = document.getElementById("lean-angle-val");
-  const fillL = document.getElementById("lean-fill-L");
-  const fillR = document.getElementById("lean-fill-R");
-
-  if (leanMeter && currentLeanAngle > 5) {
-    leanMeter.classList.remove("hidden");
-    leanVal.textContent = `${currentLeanAngle}°`;
-
-    if (lean < 0) {
-      fillL.style.width = `${Math.min(currentLeanAngle * 2, 100)}%`;
-      fillR.style.width = "0%";
-    } else {
-      fillR.style.width = `${Math.min(currentLeanAngle * 2, 100)}%`;
-      fillL.style.width = "0%";
-    }
-
-    if (currentLeanAngle > 35) {
-      leanVal.style.color = "var(--danger)";
-      if (currentLeanAngle > 45) vibrate(100);
-    } else {
-      leanVal.style.color = "var(--accent)";
-    }
-  } else if (leanMeter) {
-    leanMeter.classList.add("hidden");
-  }
 });
 
 setInterval(checkNightMode, 60000);
 checkNightMode();
-// --- CHANNELS DE COMMUNICATION ---
-if (!window.watchChannel) {
-  window.watchChannel = new BroadcastChannel("mon50cc_watch_sync");
-  window.watchChannel.onmessage = function(event) {
-    // Même alerte que le bouton SOS du téléphone ; l'accusé dit à la montre que l'appli l'a reçue
-    if (event.data.type === "SOS_TRIGGERED" && typeof window.triggerFallAlert === "function") {
-      window.triggerFallAlert(true);
-      window.watchChannel.postMessage({ type: "SOS_RECU" });
-    }
-  };
-}
-
 // --- Action Registry (ESM) ---
-registerAction('updateUILabels', updateUILabels);
 registerAction('requestWakeLock', requestWakeLock);
 registerAction('hasLocationConsent', hasLocationConsent);
 registerAction('checkLegalConsent', checkLegalConsent);

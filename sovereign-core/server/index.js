@@ -159,7 +159,7 @@ const SOVEREIGN_CSP = [
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://data.geopf.fr https://*.tile.openstreetmap.org",
-    "connect-src 'self' https://mon50ccetmoi.com https://api.mon50ccetmoi.com https://apicarto.ign.fr https://data.geopf.fr https://api.piste.gouv.fr https://merchant.revolut.com",
+    "connect-src 'self' https://mon50ccetmoi.com https://api.mon50ccetmoi.com https://data.geopf.fr https://api.piste.gouv.fr https://merchant.revolut.com",
     "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'"
