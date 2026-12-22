@@ -172,9 +172,6 @@ overlay.innerHTML = `
                     <span style="color: #00d2ff;">${currentKm} km</span>
                 </h3>
                 ${partsHTML}
-                <button data-action="MecaWizard.startAcousticAnalysis()" style="width: 100%; background: transparent; border: 1px solid #ff0055; color: #ff0055; font-weight: bold; padding: 12px; border-radius: 10px; cursor: pointer;">
-                    <i class="fa-solid fa-stethoscope"></i> Écouter mon moteur (Meca Wizard)
-                </button>
             </div>
         `;
   },

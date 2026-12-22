@@ -203,63 +203,6 @@ btn.innerHTML = window.nexusVoiceEnabled
   btn.classList.toggle('voice-active', window.nexusVoiceEnabled);
 }
 
-// Reconnaissance vocale (input voix utilisateur)
-let recognition = null;
-let isListening = false;
-
-function initSpeechRecognition() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) return false;
-  recognition = new SpeechRecognition();
-  recognition.lang = 'fr-FR';
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    chatInput.value = transcript;
-    stopListening();
-    // Soumettre automatiquement
-    chatForm.dispatchEvent(new Event('submit'));
-  };
-  recognition.onerror = (event) => {
-    console.warn('[Oracle Voice] Erreur reconnaissance :', event.error);
-    stopListening();
-  };
-  recognition.onend = () => stopListening();
-  return true;
-}
-
-function startListening(btn) {
-  if (!recognition && !initSpeechRecognition()) {
-    alert('La reconnaissance vocale n\'est pas supportée sur ce navigateur.');
-    return;
-  }
-  isListening = true;
-  btn.classList.add('mic-active');
-  // eslint-disable-next-line no-restricted-syntax
-btn.innerHTML = '<i class="fa-solid fa-waveform-lines fa-beat"></i>';
-  recognition.start();
-}
-
-function stopListening() {
-  isListening = false;
-  const btn = document.getElementById('btn-mic');
-  if (btn) {
-    btn.classList.remove('mic-active');
-    // eslint-disable-next-line no-restricted-syntax
-btn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
-  }
-  if (recognition) try { recognition.stop(); } catch(e) {}
-}
-
-function toggleMic(btn) {
-  if (isListening) {
-    stopListening();
-  } else {
-    startListening(btn);
-  }
-}
-
 // -------------------------------------------------------------
 // UI CONTROLLER
 // -------------------------------------------------------------
@@ -386,9 +329,5 @@ registerAction('fetchMeteoContext', fetchMeteoContext);
 registerAction('buildSystemPrompt', buildSystemPrompt);
 registerAction('speakText', speakText);
 registerAction('toggleVoice', toggleVoice);
-registerAction('initSpeechRecognition', initSpeechRecognition);
-registerAction('startListening', startListening);
-registerAction('stopListening', stopListening);
-registerAction('toggleMic', toggleMic);
 registerAction('addMessage', addMessage);
 registerAction('finalizeExam', finalizeExam);

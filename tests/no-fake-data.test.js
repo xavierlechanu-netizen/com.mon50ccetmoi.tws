@@ -15,7 +15,6 @@ describe("Aucune fausse donnée présentée comme réelle", () => {
   // Modules qui affichaient des valeurs tirées au hasard comme si elles étaient mesurées
   test.each([
     ["weather-alert.js", "alertes météo (pluie, vent, verglas)"],
-    ["meca-wizard.js", "diagnostic mécanique payant"],
     ["pocket-lawyer.js", "verdict de stationnement"],
     ["social-radar.js", "pilotes fantômes"],
     ["app-map.js", "flotte de pilotes fictifs"],

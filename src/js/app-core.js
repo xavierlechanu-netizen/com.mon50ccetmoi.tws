@@ -267,7 +267,6 @@ window.startApp = function () {
 
   if (typeof loadHazards === "function") loadHazards();
   if (typeof renderRoadbooks === "function") renderRoadbooks();
-  // window.OracleVoice.start(); désactivé au démarrage pour prévenir l'erreur "Requested device not found" (Zero-Trust)
   // L'utilisateur devra l'activer manuellement
   
   if (window.ExchangeMarket) {
