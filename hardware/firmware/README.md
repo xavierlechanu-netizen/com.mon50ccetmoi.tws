@@ -21,33 +21,17 @@ hardware/firmware/
 ├── sdkconfig.defaults          # Config matérielle par défaut
 ├── main/
 │   ├── CMakeLists.txt
-│   ├── main.c                  # Point d'entrée (boot + boucle 1 Hz)
+│   ├── main.c                  # Point d'entrée (boot + boucle 10 Hz)
 │   └── blackbox_pins.h         # Assignation des GPIOs
 └── components/
     ├── tamper/
-    │   ├── tamper.h             # API Anti-Tamper & Zeroization
-    │   └── tamper.c             # ISR + effacement clés + eFuse brick
+    │   ├── tamper.h             # API Anti-Tamper
+    │   └── tamper.c             # ISR + eFuse « ouvert » + redémarrage
     ├── blackbox/
     │   ├── blackbox_storage.h   # API stockage chiffré AES-256
-    │   └── blackbox_storage.c   # Ring buffer Flash + AES-256-CBC
-    ├── ble_comm/                # (À implémenter) Serveur GATT BLE
-    └── gps/                     # (À implémenter) Parseur NMEA complet
-```
-
-## 🔐 Architecture de Sécurité
-
-```
-[ Capteur déclenché ] → [ ISR GPIO (IRAM) ] → [ tamper_zeroize() ]
-    │                                               │
-    │                                    ┌──────────┴──────────┐
-    │                                    │ 1. Efface clé AES   │
-    │                                    │ 2. Efface NVS       │
-    │                                    │ 3. Efface Flash data │
-    │                                    │ 4. Burn eFuse BRICK  │
-    │                                    │ 5. Reboot mort       │
-    │                                    └─────────────────────┘
-    ▼
- [ Double lecture anti-glitch (parasites moteur 50cc filtré) ]
+    │   └── blackbox_storage.c   # Ring buffer Flash + AES-256-GCM
+    ├── ble_comm/                # Serveur GATT BLE
+    └── gps/                     # Parseur NMEA
 ```
 
 ## 🛠️ Prérequis
@@ -80,7 +64,7 @@ idf.py -p /dev/ttyUSB0 flash monitor
 ## Accident figé et signé (comme l'enregistreur d'un avion)
 
 1. **Choc ≥ 3,0 G** : le boîtier ouvre une fenêtre qui part de 30 s avant le choc (graine de chaîne mémorisée en RAM toutes les secondes) et s'arrête 30 s après.
-2. **30 s après le choc**, ou **immédiatement à la coupure du 12 V**, ou **au redémarrage** si une coupure brutale a empêché de finir : les trames chiffrées de la fenêtre sont copiées dans un des **6 emplacements protégés** (hors de l'anneau, jamais écrasés par la suite du trajet), puis l'enregistrement est signé : ECDSA P-256 / SHA-256 sur **graine ‖ 1re trame ‖ dernière trame ‖ racine** (numéros sur 32 bits, petit-boutiste).
+2. **30 s après le choc**, ou **au redémarrage** si une coupure brutale a empêché de finir : les trames chiffrées de la fenêtre sont copiées dans un des **6 emplacements protégés** (hors de l'anneau, jamais écrasés par la suite du trajet), puis l'enregistrement est signé : ECDSA P-256 / SHA-256 sur **graine ‖ 1re trame ‖ dernière trame ‖ racine** (numéros sur 32 bits, petit-boutiste).
 3. L'emplacement n'est **libéré qu'après acquittement** par l'appli. Si six accidents attendent déjà, un septième n'est pas figé : les premiers font foi.
 
 ### Protocole Bluetooth (service Télémétrie)

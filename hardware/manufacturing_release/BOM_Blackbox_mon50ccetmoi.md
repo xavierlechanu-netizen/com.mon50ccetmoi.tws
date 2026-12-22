@@ -13,12 +13,12 @@ Cette Bill of Materials (BOM) définit les composants certifiés nécessaires à
 | 7 | `Q_REV` | **DMP6023LE (-60V)** | **Inversion Polarité** | MOSFET Canal-P **-60 V** monté en diode idéale (protection contre le branchement inversé sans chute de tension). | 1 |
 | 8 | `U5` | **TI LMR16006YDDCR** | **Régulateur Buck 60V** | Convertisseur DC-DC abaisseur **4 V à 60 V** d'entrée (remplace le régulateur 5V USB initial). | 1 |
 | 9 | `C_HOLD` | **Eaton KR-5R5C224-R** | **Hold-up Last-Gasp** | Supercondensateur **EDLC 0,22 F / 5,5 V** garantissant $\ge 50\text{ ms}$ de réserve d'énergie pour le *Last-Gasp Write* lors de l'arrachement du faisceau 12V à l'impact. | 1 |
-| 10 | `BAT1` | **Cellule LiFePO4 14500** | **Accumulateur Sécurisé** | Batterie **Lithium-Fer-Phosphate ($\text{LiFePO}_4$) 3,2 V / 600 mAh** à pattes nickel soudées (plage **-20 °C à +85 °C**, ininflammable, élimine le risque d'emballement thermique LiPo). | 1 |
+| 10 | `BAT1` | **Cellule LiFePO4 14500** | **Accumulateur Sécurisé** | Batterie **Lithium-Fer-Phosphate ($\text{LiFePO}_4$) 3,2 V / 600 mAh** à pattes nickel soudées. **À décider** : contraire au cahier des charges v2.0 (voir les remarques). | 1 |
 | 11 | `U6` | **TI BQ25070DQCR** | **Chargeur LiFePO4** | Contrôleur de charge dédié $\text{LiFePO}_4$ (tension de fin de charge 3,6 V) avec sonde thermique NTC. | 1 |
 | 12 | `U4` | **Winbond W25Q32JVSSIQ** | **Mémoire Flash NOR** | Puce mémoire Flash SPI NOR 32 M-bit (buffer circulaire binaire de trames chiffrées `AES-256-GCM` de 96 octets). | 1 |
 | 13 | `ENC1` | **Electrolube UR5041** | **Enrobage (Potting)** | Résine polyuréthane bi-composant **Shore 65A** (certification **IP67/IP69K**, suppression des résonances mécaniques 50–500 Hz et protection anti-arrachement). | 1 |
 
 ## Remarques d'industrialisation
 > [!IMPORTANT]
-> - **Suppression des connecteurs batterie enfichables** : Conformément au §1.2 du rapport `EXP-BB50-2026-REV3`, le connecteur `JST-PH 2.0` est banni en production de série au profit de **pattes de soudure en nickel par points** immobilisées dans la résine d'enrobage `UR5041` pour prévenir toute micro-coupure vibratoire.
+> - **Batterie à décider** : le [cahier des charges v2.0](Cahier_des_Charges_Blackbox.md) demande une batterie sur connecteur, dans un logement séparé et jamais enrobée. `BAT1` ne convient donc pas, et `U6` dépend de la batterie choisie.
 > - **Mise en service usine** : chaque boîtier fabrique sa clé `ECDSA P-256` et son `PIN BLE` à 6 chiffres **dans la puce** (mode usine) ; l'usine relève la clé publique avec `tools/mise_en_service.py`, le serveur lui attribue le numéro de série lié définitivement à cette clé. Aucune clé privée ne passe par le PC de l'usine (voir `hardware/firmware/README.md`).

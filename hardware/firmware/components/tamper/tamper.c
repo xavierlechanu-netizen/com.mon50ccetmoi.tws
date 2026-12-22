@@ -5,15 +5,12 @@
  * Cible : ESP32-C3-MINI-1 (ESP-IDF v5.x)
  *
  * Flux de sécurité :
- *   [ Capteur déclenché ] → [ ISR GPIO ] → [ tamper_zeroize() ]
- *       → Accident en cours signé, clé de signature détruite (blackbox_storage)
- *       → Burn eFuse "DESTROYED"
- *       → Reboot en mode brick
+ *   [ Capteur déclenché ] → [ ISR GPIO : drapeau ] → [ telemetry_task, main.c ]
+ *       → blackbox_storage_tamper_wipe() : accident en cours signé, clé de signature
+ *         détruite, trajets effacés, accidents signés conservés
+ *       → tamper_zeroize() : bit d'eFuse « ouvert », JTAG coupé, redémarrage
  *
  * CONFORMITÉ :
- *   - OWASP A02 : Zéro secret en dur. Clé AES générée au premier boot
- *                 et stockée en RAM volatile uniquement.
- *   - CIS 3     : Destruction cryptographique des données au repos.
  *   - CIS 16.10 : Validation de toutes les entrées (anti-glitch sur ISR).
  * ============================================================================
  */
@@ -43,7 +40,7 @@ static volatile tamper_state_t s_tamper_state = TAMPER_STATE_SAFE;
 static volatile bool s_zeroize_triggered = false;
 
 /*
- * Bit d'eFuse « boîtier détruit après effraction » : 1er bit du bloc utilisateur
+ * Bit d'eFuse « boîtier ouvert » : 1er bit du bloc utilisateur
  * (EFUSE_BLK3), libre (les clés de démarrage sécurisé et de chiffrement Flash
  * utilisent les blocs KEY0..KEY5). Gravé une seule fois, jamais effaçable.
  */
@@ -54,8 +51,8 @@ static const esp_efuse_desc_t *ESP_EFUSE_TAMPER_DESTROYED[] = { &TAMPER_DESTROYE
  * ISR — Routine d'interruption ultra-rapide (exécutée depuis l'IRAM)
  * ============================================================================
  * Déclenchée par :
- *   - GPIO 2 (photodiode) : front montant (lumière détectée)
- *   - GPIO 3 (tamper mesh) : front descendant (piste coupée)
+ *   - photodiode : front montant (lumière détectée)
+ *   - tamper mesh : front descendant (piste coupée)
  *
  * Anti-glitch : On vérifie deux fois l'état du GPIO pour filtrer les
  * parasites électromagnétiques du moteur 50 cc (CIS 16.10).
@@ -109,7 +106,7 @@ static void IRAM_ATTR tamper_isr_handler(void *arg)
  */
 esp_err_t tamper_init(void)
 {
-    /* Vérifier si le boîtier est déjà brické */
+    /* Vérifier si le boîtier a déjà été ouvert */
     if (tamper_is_bricked()) {
         ESP_LOGE(TAG, "BOITIER NEUTRALISE — eFuse DESTROYED détecté.");
         s_tamper_state = TAMPER_STATE_DESTROYED;
@@ -119,7 +116,7 @@ esp_err_t tamper_init(void)
     ESP_LOGI(TAG, "Initialisation des capteurs Anti-Tamper...");
 
     #if (PIN_TAMPER_LIGHT >= 0)
-    /* ---- Configuration GPIO 2 : Photodiode (lumière = HIGH) ---- */
+    /* ---- Photodiode (lumière = HIGH) ---- */
     gpio_config_t light_conf = {
         .pin_bit_mask  = (1ULL << PIN_TAMPER_LIGHT),
         .mode          = GPIO_MODE_INPUT,
@@ -131,7 +128,7 @@ esp_err_t tamper_init(void)
     #endif
 
     #if (PIN_TAMPER_MESH >= 0)
-    /* ---- Configuration GPIO 3 : Tamper Mesh (coupure = LOW) ---- */
+    /* ---- Tamper Mesh (coupure = LOW) ---- */
     gpio_config_t mesh_conf = {
         .pin_bit_mask  = (1ULL << PIN_TAMPER_MESH),
         .mode          = GPIO_MODE_INPUT,
@@ -176,8 +173,7 @@ esp_err_t tamper_init(void)
         #endif
     }
 
-    /* ---- Configuration du Deep Sleep Wake-up sur ces GPIOs ---- */
-    /* L'ESP32-C3 supporte le wake-up par GPIO en Deep Sleep */
+    /* Le réveil est réglé dans main.c (enter_deep_sleep) : lumière et minuterie, pas le maillage */
     ESP_LOGI(TAG, "Wake-up Deep Sleep configuré sur GPIO %d et GPIO %d",
              PIN_TAMPER_LIGHT, PIN_TAMPER_MESH);
 
@@ -195,62 +191,23 @@ tamper_state_t tamper_get_state(void)
 }
 
 /* ============================================================================
- * tamper_zeroize() — EFFACEMENT IMMÉDIAT DES CLÉS (IRAM_ATTR)
+ * tamper_zeroize() — Marquage « ouvert » et redémarrage
  * ============================================================================
- *
- * CRITIQUE : Cette fonction est le cœur de la sécurité matérielle.
- *
- * Elle réside en IRAM (SRAM) et non en Flash externe, ce qui garantit
- * une exécution en quelques microsecondes même si la Flash est corrompue.
- *
- * Utilisation de mbedtls_platform_zeroize() au lieu de memset() car
- * le compilateur peut optimiser (supprimer) un memset() sur des données
- * qui ne sont plus lues ensuite. mbedtls_platform_zeroize() est conçu
- * pour résister à cette optimisation.
+ * N'efface rien : le tri est fait avant l'appel par blackbox_storage_tamper_wipe().
+ * Effacer ici la NVS ou la partition détruirait les accidents signés (la preuve) au
+ * moment même où quelqu'un a intérêt à les faire disparaître.
  * ============================================================================
  */
 void tamper_zeroize(void)
 {
-    /*
-     * ╔═══════════════════════════════════════════════════════════╗
-     * ║  ÉTAPE 2 : Effacement de la partition NVS (clés backup)  ║
-     * ╚═══════════════════════════════════════════════════════════╝
-     *
-     * La partition NVS (Non-Volatile Storage) peut contenir des
-     * clés de session BLE ou des tokens FOTA. On efface tout.
-     */
-    /* Les étapes « effacement NVS » et « effacement de toute la partition » ont été
-     * retirées : elles détruisaient les accidents signés (la preuve) au moment même
-     * où quelqu'un a intérêt à les faire disparaître. Le tri est fait avant l'appel,
-     * par blackbox_storage_tamper_wipe() (clé de signature détruite, trajets effacés,
-     * accidents conservés). */
-
-    /*
-     * ╔═══════════════════════════════════════════════════════════╗
-     * ║  ÉTAPE 4 : Marquage eFuse "DESTROYED" (IRRÉVERSIBLE)    ║
-     * ╚═══════════════════════════════════════════════════════════╝
-     *
-     * On brûle un bit dans les eFuses du processeur. Ce bit ne
-     * peut JAMAIS être remis à zéro (One-Time Programmable).
-     * Au prochain boot, tamper_is_bricked() retournera true et
-     * le firmware refusera de démarrer.
-     *
-     * NOTE : En production, on utiliserait un champ eFuse custom.
-     * Pour le prototype, on utilise le champ de désactivation JTAG
-     * qui a le double avantage de bricker ET de couper le debug.
-     */
+    /* Bit irréversible : au redémarrage, app_main (main.c) n'enregistre plus rien et laisse
+     * seulement l'appli récupérer les accidents signés. */
     esp_efuse_write_field_bit(ESP_EFUSE_TAMPER_DESTROYED);
     esp_efuse_write_field_bit(ESP_EFUSE_DIS_PAD_JTAG);
     esp_efuse_write_field_bit(ESP_EFUSE_DIS_USB_JTAG);
 
-    /*
-     * ╔═══════════════════════════════════════════════════════════╗
-     * ║  ÉTAPE 5 : Mise à jour de l'état et redémarrage          ║
-     * ╚═══════════════════════════════════════════════════════════╝
-     */
     s_tamper_state = TAMPER_STATE_DESTROYED;
 
-    /* Redémarrage immédiat — le firmware ne redémarrera pas (brické) */
     esp_restart();
 }
 

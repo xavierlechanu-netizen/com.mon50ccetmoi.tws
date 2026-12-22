@@ -64,9 +64,9 @@ git push repo2 origin/main:refs/heads/main   # Synchronise le dépôt miroir (co
 | `├── client/sovereign-sdk.js` | SDK client léger (`window.SovereignClient`) destiné à remplacer le SDK Firebase dans `src/js/`. |
 | `└── CAHIER_DES_CHARGES_OVHCLOUD.md` | Spécifications complètes pour l'équipe avant-vente / Programme Startup OVHcloud. |
 | `hardware/firmware/` | **Firmware C ESP-IDF v5.x pour microcontrôleur ESP32-C3 (Boîte Noire REV3)**. |
-| `├── main/main.c` | Tâche temps réel 10 Hz (`telemetry_task`), acquisition IMU/GPS/ADC, zeroization en 2 étapes, transmission BLE. |
+| `├── main/main.c` | Tâche temps réel 10 Hz (`telemetry_task`), acquisition IMU/GPS, zeroization en 2 étapes, transmission BLE. |
 | `├── components/blackbox/` | Anneau de trames (42 par secteur), chiffrement `AES-256-GCM`, chaîne de Merkle `SHA-256`, en-tête journalisé (anti-usure), reprise après redémarrage. **Au choc ≥ 3 G** : fenêtre ±30 s figée hors de l'anneau (6 emplacements) et signée `ECDSA P-256` sur SHA-256(graine ‖ 1re trame ‖ dernière trame ‖ racine) ; libérée seulement après acquittement. Protocole : `hardware/firmware/README.md`. Testé sur PC par `tests/firmware-signed-event.test.js` (banc `tests/firmware-host/`). |
-| `├── components/tamper/` | Détection d'effraction physique par interruption `IRAM_ATTR` (< 1 µs) avec effacement RAM immédiat puis purge NVS hors ISR. |
+| `├── components/tamper/` | Détection d'ouverture par interruption `IRAM_ATTR`, qui ne fait que lever un drapeau. Ensuite, hors ISR : clé de signature détruite, accidents signés conservés, eFuse « ouvert » gravé (`hardware/firmware/README.md`, « Ouverture du boîtier »). |
 | `└── idf_stubs/` | En-têtes de compatibilité ESP-IDF/FreeRTOS pour l'analyse statique `clangd` (0 erreur / 0 warning). |
 | `src/` | **Frontend Web & PWA Multi-Pages (Vite)** compilé vers `dist/`. |
 | `├── app.html` | Cockpit principal GPS sans autoroute, HUD, radar dangers, mode cortège, *Guardian Angel*, copilote vocal *Nexus Atlas*. |
@@ -112,7 +112,7 @@ L'ensemble des règles de sécurité détaillées dans `.agents/AGENTS.md` et `N
    * Les modules `app-core.js`, `app-map.js`, `app-features.js` et `app-ui.js` partagent l'état global sur `window` (`window.map`, `window.geocoder`, `window.currentPosition`, `window.hazardMarkers`, `window.isGuardianPromptActive`, `window.lastMovementTime`).
    * Ne jamais redéclarer ces variables avec un `let` local dans `app-core.js`, sous peine de casser la visibilité inter-modules en mode strict ESM.
 3. **Sécurité Embarquée ESP32-C3 (`hardware/firmware/`)** :
-   * **Interdiction d'opérations Flash/NVS dans une ISR** : Toute routine d'interruption (`IRAM_ATTR` dans `tamper.c`) ne doit manipuler que de la RAM volatile (`memset` sur pointeurs volatiles + drapeau `s_tamper_tripped`). L'effacement NVS (`blackbox_storage_zeroize_keys()`) est exécuté au réveil de `telemetry_task` dans `main.c`.
+   * **Interdiction d'opérations Flash/NVS dans une ISR** : Toute routine d'interruption (`IRAM_ATTR` dans `tamper.c`) ne doit que lever un drapeau en RAM (`s_tamper_state`). L'effacement (`blackbox_storage_tamper_wipe()`) est fait ensuite par `telemetry_task` dans `main.c`.
    * Aucune clé AES ou ECDSA en dur dans le code source : provisionnement exclusivement en NVS chiffré par appareil.
 4. **Cartographie (zéro Google)** :
    * Ne jamais réintroduire le SDK Google Maps ni de clé Google : passer par `gmaps-compat.js` / `map-engine.js`, ou directement Leaflet.

@@ -6,15 +6,13 @@
  * mobile "mon 50cc et moi". Basé sur la stack NimBLE (léger et efficace).
  *
  * Services GATT exposés :
- *   1. Service Télémétrie   — Lecture des trames chiffrées
- *   2. Service Diagnostic   — État batterie, mémoire, version firmware
- *   3. Service FOTA         — Mise à jour firmware Over-The-Air
+ *   1. Service Télémétrie   — Trames et accidents signés
+ *   2. Service Diagnostic   — Batterie, anti-tamper, version firmware, uptime
  *
  * SÉCURITÉ :
  *   - CIS 3     : Chiffrement BLE (AES-CCM natif BLE 5.0).
  *   - CIS 6     : Authentification obligatoire (bonding + passkey).
  *   - OWASP A01 : Un seul appareil connecté à la fois.
- *   - FIDO FDO  : Authentification mutuelle appareil ↔ cloud.
  * ============================================================================
  */
 
@@ -34,7 +32,7 @@ extern "C" {
 
 /* ---- UUIDs des services (128-bit custom) ---- */
 /**
- * Base UUID : 50cc0000-XXXX-4d6f-6e35-306363657431
+ * Base UUID : 50ccXXXX-0000-4d6f-6e35-306363657431
  * Dérivé de "Mon50ccet1" encodé en hex.
  */
 #define BLE_UUID_SVC_TELEMETRY     0x0001  /**< Service Télémétrie */
@@ -91,7 +89,7 @@ esp_err_t ble_comm_init(void);
 
 /**
  * @brief Démarre l'advertising BLE (rend le boîtier détectable).
- *        Nom annoncé : "BB50-XXXX" (XXXX = 4 derniers hex du MAC).
+ *        Nom annoncé : numéro de série, ou "BB50-XXXX" (4 derniers hex du MAC) en mode usine.
  *
  * @return ESP_OK en cas de succès.
  */
