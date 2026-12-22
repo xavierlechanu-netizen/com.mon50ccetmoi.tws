@@ -46,7 +46,7 @@ function definingScript(root) {
 
 describe("Barre d'outils : aucun bouton mort", () => {
   test("la barre contient bien ses boutons", () => {
-    expect(buttons.length).toBeGreaterThanOrEqual(25); // 25 : le Meca Wizard est passé dans « Mon Garage » (22/12/2026)
+    expect(buttons.length).toBeGreaterThanOrEqual(23); // 23 : Meca Wizard dans « Mon Garage », Radar Social et Crew retirés tant qu'ils sont en pause (22/12/2026)
   });
 
   test("Meca Wizard : le bouton est dans Mon Garage et sa fenêtre de résultat est dans la page", () => {
