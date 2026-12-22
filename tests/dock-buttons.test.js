@@ -46,7 +46,12 @@ function definingScript(root) {
 
 describe("Barre d'outils : aucun bouton mort", () => {
   test("la barre contient bien ses boutons", () => {
-    expect(buttons.length).toBeGreaterThanOrEqual(26); // 26 depuis le retrait du « Score de Pilotage » et du « Décibelmètre », deux chiffres inventés (15/12/2026)
+    expect(buttons.length).toBeGreaterThanOrEqual(25); // 25 : le Meca Wizard est passé dans « Mon Garage » (22/12/2026)
+  });
+
+  test("Meca Wizard : le bouton est dans Mon Garage et sa fenêtre de résultat est dans la page", () => {
+    expect(fs.readFileSync(path.join(SRC, "js/garage.js"), "utf8")).toContain('data-action="MecaWizard.startAcousticAnalysis()"');
+    expect(fs.readFileSync(path.join(SRC, "app.html"), "utf8")).toMatch(/id="meca-result-modal"[\s\S]*id="meca-result"/);
   });
 
   test.each(buttons.map((b) => [b.label || b.text || b.id, b]))("%s", (_label, button) => {

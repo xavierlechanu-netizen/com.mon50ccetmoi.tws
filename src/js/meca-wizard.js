@@ -36,7 +36,7 @@ window.MecaWizard = {
 resultDiv.innerHTML = `
             <div class="glassmorphism biometric-scan" style="padding:20px; text-align:center;">
                 <i class="fa-solid fa-microphone-lines fa-beat" style="font-size:2rem; color:var(--neon-blue);"></i>
-                <p style="margin-top:15px; font-weight:bold;">INITIALISATION DU STÉTHOSCOPE IA...</p>
+                <p style="margin-top:15px; font-weight:bold;">INITIALISATION DU STÉTHOSCOPE...</p>
                 <p style="font-size:0.8rem; color:#ccc;">Demande d'accès au microphone...</p>
             </div>
         `;
