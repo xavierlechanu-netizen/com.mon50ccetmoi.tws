@@ -583,3 +583,48 @@ describe("Services IGN (réseau simulé)", () => {
     expect(items.map((i) => i.label)).toEqual(["Clermont-Ferrand, 63000", "Clermont, 60600", "Clermont, 72140 Crissé"]);
   });
 });
+
+describe("gares officielles (fichier /data/gares.json)", () => {
+  const gares = [
+    ["be", "Namur", "Namen", "", 50.4689, 4.8622],
+    ["be", "Liège-Guillemins", "Luik-Guillemins", "", 50.6245, 5.5667],
+    ["ch", "Bern Wankdorf", "", "Bern", 46.962, 7.466],
+    ["ch", "Bern", "", "Bern", 46.949, 7.439],
+  ];
+  const rue = { geometry: { coordinates: [2.35, 48.85] }, properties: { label: "Gare de Lyon, 75012 Paris", name: "Gare de Lyon", type: "street", score: 0.9 } };
+  const reponses = (fichier) => selon((u2) => (u2.startsWith("/data/gares.json") ? fichier : u2.includes("/completion") ? { results: [] } : u2.includes("geopf") ? { features: [rue] } : { features: [] }));
+  const depuisParis = { near: { lat: 48.85, lng: 2.35 } };
+
+  test("« gare de … » : la gare officielle en tête, accents et second nom compris", async () => {
+    const M = loadEngine();
+    for (const [q, nom] of [["gare de Namur", "Namur"], ["gare de liege", "Liège-Guillemins"], ["station Namen", "Namur"], ["Bahnhof Bern", "Bern"]]) {
+      const r = await M.geocodeAddress(q, depuisParis, reponses(gares));
+      expect(r[0].name).toBe(nom);
+      const s = await M.completeAddress(q, depuisParis, reponses(gares));
+      expect(s[0].label).toContain(nom);
+    }
+  });
+
+  test("sans le mot gare, rien ne s'ajoute ; « Gare de Lyon » reste à l'IGN", async () => {
+    const M = loadEngine();
+    for (const q of ["Namur", "gare", "Gare de Lyon"]) {
+      const r = await M.geocodeAddress(q, depuisParis, reponses(gares));
+      expect(r.filter((x) => x.type === "gare")).toEqual([]);
+    }
+  });
+
+  test("fichier absent : la recherche marche comme avant, puis se recharge", async () => {
+    const M = loadEngine();
+    const r = await M.geocodeAddress("gare de Namur", depuisParis, reponses({ status: 404 }));
+    expect(r.map((x) => x.name)).toEqual(["Gare de Lyon"]);
+    expect((await M.geocodeAddress("gare de Namur", depuisParis, reponses(gares)))[0].name).toBe("Namur");
+  });
+
+  test("en Belgique, la gare de Photon est remplacée par la gare officielle", async () => {
+    const M = loadEngine();
+    const photon = { geometry: { coordinates: [4.862, 50.469] }, properties: { osm_id: 3, osm_value: "station", name: "Namur", city: "Namur" } };
+    const f = selon((u2) => (u2.startsWith("/data/gares.json") ? gares : u2.includes("/photon/") ? { features: [photon] } : { features: [] }));
+    const r = await M.geocodeAddress("gare Namur", { photonUrl: "https://api.test", near: { lat: 50.46, lng: 4.86 } }, f);
+    expect(r.map((x) => x.placeId)).toEqual(["gare:be:0"]);
+  });
+});
