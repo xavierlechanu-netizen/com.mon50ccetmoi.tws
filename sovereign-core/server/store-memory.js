@@ -8,11 +8,39 @@
 
 const crypto = require("crypto");
 const { StoreError } = require("./store-errors");
+const { requeteRecherche } = require("./adresses");
 const { sealEntry, AUDIT_RETENTION_DAYS } = require("./audit-log");
 const { bestLearnedMatch, VALIDATED } = require("./nexus-brain");
 
 /** Un danger disparaît de la carte quand les 👎 dépassent les 👍 de 2. */
 const HAZARD_HIDE_AT = -2;
+
+// --- Adresses officielles : mêmes règles que store-pg.js, en JavaScript (tests et développement) ---
+function trigrammes(s) {
+    const r = new Set();
+    for (const m of s.split(" ").filter(Boolean)) {
+        const p = "  " + m + " ";
+        for (let i = 0; i + 3 <= p.length; i++) r.add(p.slice(i, i + 3));
+    }
+    return r;
+}
+/** Comme similarity() de pg_trgm : trigrammes communs / trigrammes réunis. */
+function similarite(a, b) {
+    const x = trigrammes(a), y = trigrammes(b);
+    let c = 0;
+    for (const t of x) if (y.has(t)) c++;
+    const reunis = x.size + y.size - c;
+    return reunis ? c / reunis : 0;
+}
+/** Vrai si a et b diffèrent d'une lettre au plus (ajout, retrait ou remplacement). */
+function aUneLettrePres(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+    const [court, long] = a.length < b.length ? [a, b] : [b, a];
+    return court.slice(i) === long.slice(i + 1);
+}
 
 function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
     const usersById = new Map();
@@ -56,6 +84,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         usernames.add(user.username);
     }
 
+    const officialAddresses = new Map(); // pays -> lignes de adresses_officielles
     const unitHistory = []; // historique de la console des boîtiers (blackbox-admin.js)
     for (const unit of blackboxUnits) {
         units.set(unit.serial, { status: "ACTIVE", revision: "V1", ownerUid: null, ...unit });
@@ -169,8 +198,8 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         },
 
         // ─── Espace garage et carnet d'entretien (migration 009) ────────────
-        async saveGarageProfile(uid, { name, address, phone = null, lat, lng }) {
-            garageProfiles.set(uid, { name, address, phone, lat, lng });
+        async saveGarageProfile(uid, { name, address, phone = null, email = null, lat, lng }) {
+            garageProfiles.set(uid, { name, address, phone, email, lat, lng });
         },
 
         async getGarageProfile(uid) {
@@ -583,6 +612,10 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             const o = [...orders.values()].find((x) => x.caseId === caseId);
             return o ? { ...o } : null;
         },
+        async listPendingPaymentOrders(uid, product) {
+            return [...orders.values()].reverse().filter((x) => x.uid === uid && x.product === product &&
+                x.status === "PENDING").slice(0, 5).map((o) => ({ ...o }));
+        },
         async findReusablePendingOrder(uid, product, sinceMs) {
             const o = [...orders.values()].reverse().find((x) => x.uid === uid && x.product === product &&
                 x.status === "PENDING" && x.orderToken && Date.parse(x.createdAt) > sinceMs);
@@ -698,6 +731,50 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 .sort((a, b) => b.points - a.points)
                 .slice(0, limit)
                 .map((x) => ({ username: x.user.username, points: x.points }));
+        },
+
+        /** Remplace les adresses officielles d'un pays en une fois ; refusé (TOO_SMALL) si le nouveau fichier est vide ou trop petit. */
+        async replaceOfficialAddresses(pays, lignes, { minRatio = 0.8 } = {}) {
+            const nouvelles = [];
+            for await (const l of lignes) nouvelles.push({ ...l });
+            const previous = (officialAddresses.get(pays) || []).length;
+            if (nouvelles.length === 0 || (previous > 0 && nouvelles.length < previous * minRatio)) {
+                throw new StoreError("TOO_SMALL", `Registre des adresses (${pays}) trop petit : ${nouvelles.length} lignes pour ${previous} en base.`);
+            }
+            officialAddresses.set(pays, nouvelles);
+            return { inserted: nouvelles.length, previous };
+        },
+
+        /** Recherche d'adresse : tous les mots de la rue, sinon à une lettre près ; le numéro ne fait que classer. */
+        async searchOfficialAddresses({ pays, q, lat, lng, limit = 8 }) {
+            const r = requeteRecherche(q);
+            if (r.texte.length < 2) return [];
+            const max = Math.min(20, Math.max(1, Math.trunc(Number(limit)) || 8));
+            const jetons = r.jetons.length ? r.jetons : [r.numero];
+            const base = officialAddresses.get(pays) || [];
+            let trouvees = base.filter((a) => jetons.every((j) => a.recherche.includes(j)));
+            if (!trouvees.length) {
+                trouvees = base.filter((a) => {
+                    const mots = a.recherche.split(" ");
+                    return jetons.every((j) => mots.some((m) => aUneLettrePres(m, j)));
+                });
+            }
+            const proche = Number.isFinite(lat) && Number.isFinite(lng);
+            const classees = trouvees.map((a) => {
+                const numero = a.numero.toLowerCase();
+                const dist = proche ? (a.lat - lat) ** 2 + ((a.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2 : 0;
+                // même règle que store-pg.js : à moins de 20 km environ et mots entiers, le plus proche d'abord
+                const entiers = jetons.every((j) => ` ${a.recherche} `.includes(` ${j} `));
+                const pres = proche && Math.abs(a.lat - lat) < 0.2 && Math.abs(a.lng - lng) < 0.3 && entiers;
+                return {
+                    a, dist, entiers,
+                    num: !r.numero || !numero.startsWith(r.numero) ? 0 : numero === r.numero ? 2 : 1,
+                    pres: pres ? dist : Number.MAX_VALUE,
+                    sim: similarite(a.recherche, r.texte),
+                };
+            });
+            classees.sort((x, y) => y.num - x.num || x.pres - y.pres || y.entiers - x.entiers || y.sim - x.sim || x.dist - y.dist);
+            return classees.slice(0, max).map(({ a }) => ({ ...a }));
         },
 
         async close() {},

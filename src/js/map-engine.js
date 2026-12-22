@@ -266,8 +266,9 @@ export function isForbiddenFor50cc(step) {
  */
 export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, timeoutMs }, fetchFn = globalThis.fetch) {
   // Délai selon la distance : Aurec → Paris (400 km à vol d'oiseau) demande 10 à 19 s à BRouter ;
-  // avec 10 s pour tous, les longs trajets partaient sur l'IGN. Plafond sous le maxRunningTime (60 s) du serveur.
-  if (timeoutMs == null) timeoutMs = Math.min(45000, 10000 + 0.06 * distanceMeters(o, d));
+  // avec 10 s pour tous, les longs trajets partaient sur l'IGN. 22/12/2026 : Aurec → Bruges (680 km à vol d'oiseau, 22 à 37 s côté serveur)
+  // coupé à 45 s dans l'appli, et le repli ne traverse pas les frontières. Plafond au-dessus du maxRunningTime (60 s) du serveur.
+  if (timeoutMs == null) timeoutMs = Math.min(65000, 10000 + 0.12 * distanceMeters(o, d));
   const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=mon50cc-securite&alternativeidx=0&format=geojson&timode=2` +
     `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}`;
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -375,7 +376,67 @@ function photonToPlace(f) {
   if (p.city) components.push({ long_name: p.city, short_name: p.city, types: ["locality", "political"] });
   if (p.postcode) components.push({ long_name: p.postcode, short_name: p.postcode, types: ["postal_code"] });
   if (p.country) components.push({ long_name: p.country, short_name: p.countrycode || p.country, types: ["country", "political"] });
-  return { lat, lng, label, name: p.name || label, placeId: String(p.osm_id || `${lat},${lng}`), type: p.type || "", addressComponents: components };
+  // adresse : rue, ou numéro sans nom de lieu (adresse pure) ; un lieu nommé (musée, garage…) reste un lieu même avec un numéro.
+  // Les registres officiels remplacent les adresses quand ils répondent (osm_id peut être « be:123 »).
+  const adresse = p.osm_key === "highway" || Boolean(p.housenumber && (!p.name || p.name === p.street || p.osm_key === "place"));
+  return { lat, lng, label, name: p.name || label, placeId: String(p.osm_id || `${lat},${lng}`), type: p.type || "", adresse, addressComponents: components,
+    ...((p.osm_value === "station" || p.osm_value === "halt") && { gare: true }) };
+}
+
+/**
+ * Adresses des registres officiels (notre serveur, même format que Photon) : dans un pays servi, ceux des pays candidats de `near` en parallèle ;
+ * depuis la France, un seul registre à la fois (be, lu, ch), on s'arrête au premier qui répond.
+ * Ne rejette jamais : réponse non 200, délai dépassé, JSON invalide ou vide = « registres indisponibles » (on renvoie []).
+ * Ni la saisie ni la position ne sont écrites nulle part.
+ */
+async function adressesOfficielles(opts, q, limit, fetchFn, timeoutMs = 5000) {
+  if (!opts.photonUrl) return [];
+  const near = readLatLng(opts.near);
+  const params = new URLSearchParams({ q, limit: String(limit) });
+  if (near) { params.set("lat", String(near.lat)); params.set("lon", String(near.lng)); }
+  const pays = paysCandidats(near);
+  const fin = Date.now() + timeoutMs; // un seul budget de temps, même pays après pays
+  const un = async (x) => {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctrl && setTimeout(() => ctrl.abort(), Math.max(1, fin - Date.now()));
+    try {
+      const resp = await fetchFn(`${opts.photonUrl}/api/v1/adresses/${x.code}?${params}`, { headers: { Accept: "application/json" }, signal: ctrl?.signal });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      return (data.features || []).filter((f) => f && f.geometry && Array.isArray(f.geometry.coordinates)).map(photonToPlace);
+    } catch {
+      return [];
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+  if (pays.length) return (await Promise.all(pays.map(un))).flat();
+  // Hors pays servi (depuis la France) : une requête à la fois, on s'arrête au premier pays qui répond (le serveur n'admet que 4 recherches en même temps)
+  for (const x of PAYS_SERVIS) {
+    if (Date.now() >= fin) break;
+    const r = await un(x);
+    if (r.length) return r;
+  }
+  return [];
+}
+
+/** Villes de Photon portant le nom tapé, puis adresses officielles, puis autres lieux de Photon sans rue ni numéro. Registres vides : Photon tel quel. */
+function fusionner(q, photon, officielles) {
+  if (!officielles.length) return photon;
+  return [...photon.filter((x) => estVille(x, q)), ...officielles, ...photon.filter((x) => !estVille(x, q) && !x.adresse)];
+}
+
+/** Dans un pays servi : Photon et registres en parallèle. null si `near` n'est pas dans un pays servi. Photon en panne : les registres seuls. */
+async function rechercheLocale(opts, q, limit, fetchFn) {
+  const near = readLatLng(opts.near);
+  if (!opts.photonUrl || !paysCandidats(near).some((x) => x.photon)) return null;
+  const [ph, off] = await Promise.allSettled([
+    photonSearch(opts, new URLSearchParams({ q, limit: String(limit) }), false, fetchFn),
+    adressesOfficielles(opts, q, limit, fetchFn),
+  ]);
+  const officielles = off.status === "fulfilled" ? off.value : [];
+  if (ph.status === "rejected" && !officielles.length) throw ph.reason;
+  return fusionner(q, ph.status === "fulfilled" ? ph.value || [] : [], officielles).slice(0, limit);
 }
 
 /** Recherche (ou adresse la plus proche si `reverse`) chez notre Photon, si `near` est dans un pays qu'il sert. Sinon null. */
@@ -404,6 +465,27 @@ async function photonPartout(opts, q, limit, fetchFn) {
     getJson(fetchFn, `${opts.photonUrl}/${x.photon}/api?${params}`).then((d) => (d.features || []).map(photonToPlace), () => [])));
   return parts.flat();
 }
+
+/**
+ * Depuis la France : Photon des trois pays interrogé en parallèle. Si l'IGN est faible, les registres sont aussi appelés (un à la fois, arrêt au premier
+ * qui répond) ; sinon seulement si Photon trouve une vraie ville de ce nom. Si les registres répondent, les rues de Photon sont écartées.
+ */
+async function ailleursPartout(opts, q, limit, fetchFn, faible) {
+  let photon;
+  let off = [];
+  if (faible) [photon, off] = await Promise.all([photonPartout(opts, q, limit, fetchFn), adressesOfficielles(opts, q, limit, fetchFn)]);
+  else { // IGN convaincant : les registres seulement si Photon trouve une vraie ville de ce nom à l'étranger (Mouscron)
+    photon = await photonPartout(opts, q, limit, fetchFn);
+    if (photon.some((x) => estVille(x, q))) off = await adressesOfficielles(opts, q, limit, fetchFn);
+  }
+  return { off, autres: off.length ? photon.filter((x) => !x.adresse) : photon };
+}
+
+const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
+/** « Mouscron » : un nom de lieu court (ni chiffre, ni plus de 2 mots), pas une adresse. */
+const nomDeLieu = (q) => !/\d/.test(q) && q.split(/\s+/).length <= 2;
+/** Ville d'un Photon qui porte ce nom : elle passe avant les rues françaises du même nom (Mouscron, Tourcoing). */
+const estVille = (x, q) => x.type === "city" && norm(x.name).startsWith(norm(q));
 
 // Types de manœuvre Valhalla → format Google. Les autres (départ, arrivée, tout droit…) : « straight ».
 const VALHALLA_MANEUVER = {
@@ -542,12 +624,58 @@ function featureToPlace(f) {
   };
 }
 
+const sans = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const mots = (t) => sans(t).split(/[^a-z0-9]+/).filter(Boolean);
+
+/* Gares officielles (BE, LU, CH) : fichier fabriqué par scripts/build-gares-geojson.js, cherché sur place. */
+const MOT_GARE = /^(gare|station|bahnhof|halte)$/;
+const PAYS_GARE = { be: "Belgique", lu: "Luxembourg", ch: "Suisse" };
+let listeGares = null;
+
+/** Les mots qui désignent la gare (« gare de Namur » → namur) ; vide si la saisie ne demande pas une gare. */
+function motsDeGare(q) {
+  const m = mots(q);
+  return m.some((x) => MOT_GARE.test(x)) ? m.filter((x) => !MOT_GARE.test(x) && !["de", "d", "du", "la"].includes(x)) : [];
+}
+
+async function garesOfficielles(q, near, fetchFn) {
+  const cherche = motsDeGare(q);
+  if (!cherche.length) return [];
+  // Chargé au premier besoin ; un échec n'est pas gardé, la recherche continue sans les gares
+  listeGares ||= getJson(fetchFn, "/data/gares.json").then((d) => (Array.isArray(d) ? d : Promise.reject(new Error("gares"))));
+  let liste;
+  try { liste = await listeGares; } catch { listeGares = null; return []; }
+  const p = readLatLng(near);
+  const loin = (g) => (p ? distanceMeters(p, { lat: g[4], lng: g[5] }) : 0);
+  // « Bern » avant « Gümligen » (commune Muri bei Bern), « Luxembourg, Gare Centrale » avant « Bruxelles-Luxembourg »
+  const tape = cherche.join(" ");
+  const rang = (g) => { const n = mots(g[1]).join(" "); return n === tape ? 0 : n.startsWith(`${tape} `) ? 1 : 2; };
+  return liste
+    .filter((g) => { const noms = mots(`${g[1]} ${g[2]} ${g[3]}`); return cherche.every((m) => noms.some((n) => n.startsWith(m))); })
+    // le nom tapé d'abord, puis le plus court (« Bern » avant « Bern Wankdorf »), puis le plus proche
+    .sort((a, b) => rang(a) - rang(b) || mots(a[1]).length - mots(b[1]).length || loin(a) - loin(b))
+    .slice(0, 3)
+    .map(([pays, nom, autre, , lat, lng], i) => ({
+      lat, lng, name: nom, placeId: `gare:${pays}:${i}`, type: "gare", gare: true,
+      label: `${autre ? `${nom} / ${autre}` : nom} (gare), ${PAYS_GARE[pays]}`,
+      addressComponents: [{ long_name: nom, short_name: nom, types: ["route"] }, { long_name: PAYS_GARE[pays], short_name: pays.toUpperCase(), types: ["country", "political"] }],
+    }));
+}
+
+/** Gares officielles devant, sauf si l'IGN (`francais`, ses libellés) connaît déjà ce lieu ; les gares de Photon sont alors écartées. */
+function placerGares(q, gares, liste, francais = []) {
+  if (!gares.length) return liste;
+  const autres = liste.filter((x) => !x.gare);
+  const connu = francais.some((l) => mots(l)[0] === "gare" && motsDeGare(q).every((m) => sans(l).includes(m)));
+  return connu ? [...autres, ...gares] : [...gares, ...autres];
+}
+
 /** Géocodage d'une adresse ou d'un lieu (France). */
 export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetch) {
   const q = String(query || "").trim();
   if (q.length < 3) return [];
-  const ailleurs = await photonSearch(opts, new URLSearchParams({ q, limit: String(opts.limit || 5) }), false, fetchFn);
-  if (ailleurs) return ailleurs;
+  const [ailleurs, gares] = await Promise.all([rechercheLocale(opts, q, opts.limit || 5, fetchFn), garesOfficielles(q, opts.near, fetchFn)]);
+  if (ailleurs) return placerGares(q, gares, ailleurs).slice(0, opts.limit || 5);
   const params = new URLSearchParams({ q, limit: String(opts.limit || 5) });
   const near = readLatLng(opts.near);
   if (near) {
@@ -556,13 +684,19 @@ export async function geocodeAddress(query, opts = {}, fetchFn = globalThis.fetc
   }
   const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/search?${params}`);
   // « Saint-Flour » : l'IGN met d'abord une rue « Saint Flour » d'Ardèche ; la commune de ce nom passe devant
-  const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
   const isTown = (f) => f.properties?.type === "municipality" && norm(f.properties.name) === norm(q);
   const places = (data.features || []).sort((a, b) => isTown(b) - isTown(a)).map(featureToPlace);
   // Adresse belge ou suisse tapée depuis la France : l'IGN ne trouve rien, ou presque (score faible)
   const meilleur = Math.max(0, ...(data.features || []).map((x) => x.properties?.score || 0));
-  if (!places.length || meilleur < 0.6) places.push(...(await photonPartout(opts, q, 3, fetchFn)));
-  return places;
+  // « Wetstraat 16 Bruxelles », « rue de Hollerich » : l'IGN répond par des « Rue de Bruxelles » ou « Rue de… » de score élevé ; un mot long de la saisie
+  // qu'aucun de ses résultats ne contient (wetstraat, hollerich) montre que ce n'est pas la bonne adresse.
+  const etiquettes = (data.features || []).map((x) => sans(`${x.properties?.label} ${x.properties?.name}`)).join(" ");
+  const motInconnu = sans(q).split(/[^a-z0-9]+/).some((m) => m.length >= 6 && !/\d/.test(m) && !etiquettes.includes(m));
+  const faible = !places.length || meilleur < 0.6 || motInconnu;
+  // « Mouscron » : l'IGN ne connaît que des rues de ce nom (score 0,7), jamais la ville belge. Sans commune française de ce nom, on la cherche aussi.
+  const { off, autres } = faible || (nomDeLieu(q) && !(data.features || []).some(isTown)) ? await ailleursPartout(opts, q, 3, fetchFn, faible) : { off: [], autres: [] };
+  const liste = [...autres.filter((x) => estVille(x, q)), ...off, ...places, ...(faible ? autres.filter((x) => !estVille(x, q)) : [])];
+  return placerGares(q, gares, liste, places.map((x) => x.label));
 }
 
 /** Adresse la plus proche d'un point. */
@@ -580,8 +714,9 @@ export async function reverseGeocode(point, fetchFn = globalThis.fetch, opts = {
 export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetch) {
   const t = String(text || "").trim();
   if (t.length < 3) return [];
-  const ailleurs = await photonSearch(opts, new URLSearchParams({ q: t, limit: String(opts.limit || 6) }), false, fetchFn);
-  if (ailleurs) return ailleurs.map((x) => ({ label: x.label, lat: x.lat, lng: x.lng }));
+  const item = (x) => ({ label: x.label, lat: x.lat, lng: x.lng });
+  const [ailleurs, gares] = await Promise.all([rechercheLocale(opts, t, opts.limit || 6, fetchFn), garesOfficielles(t, opts.near, fetchFn)]);
+  if (ailleurs) return placerGares(t, gares, ailleurs).slice(0, opts.limit || 6).map(item);
   const params = new URLSearchParams({
     text: t,
     type: "StreetAddress,PositionOfInterest",
@@ -598,8 +733,10 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
     .map((r) => ({ label: r.fulltext, lat: r.y, lng: r.x }));
   const seen = new Set(towns.map((p) => p.label));
   const out = [...towns, ...items.filter((p) => !seen.has(p.label))];
-  if (out.length < 3) out.push(...(await photonPartout(opts, t, 3, fetchFn)).map((x) => ({ label: x.label, lat: x.lat, lng: x.lng })));
-  return out.slice(0, opts.limit || 6);
+  // Aucune commune française ne commence par la saisie (« Mouscron ») : la ville belge peut exister, comme dans geocodeAddress
+  const { off, autres } = out.length < 3 || (nomDeLieu(t) && !towns.length) ? await ailleursPartout(opts, t, 3, fetchFn, out.length < 3) : { off: [], autres: [] };
+  const final = [...autres.filter((x) => estVille(x, t)), ...off, ...out, ...(out.length < 3 ? autres.filter((x) => !estVille(x, t)) : [])];
+  return placerGares(t, gares, final, out.map((x) => x.label)).slice(0, opts.limit || 6).map(item);
 }
 
 /**
@@ -607,7 +744,6 @@ export async function completeAddress(text, opts = {}, fetchFn = globalThis.fetc
  * Clermont-Ferrand pour « Clermont ». Une panne ici laisse les suggestions ordinaires.
  */
 async function completeTowns(text, fetchFn) {
-  const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
   const params = new URLSearchParams({ q: text, type: "municipality", autocomplete: "1", limit: "10" });
   try {
     const data = await getJson(fetchFn, `${IGN_BASE}/geocodage/search?${params}`);

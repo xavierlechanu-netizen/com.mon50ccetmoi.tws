@@ -43,4 +43,32 @@ describe("Pages légales fidèles au service réel", () => {
     for (const p of ["cgv", "terms", "privacy"]) expect(read(p)).not.toMatch(/Nexus Atlas[^<.]*à l'arrêt/);
     expect(read("privacy")).toMatch(/carnet de Nexus, sans lien avec votre compte/);
   });
+
+  // 20/12/2026 : les deux pages renvoyaient les garages à l'article du compte GOLD
+  test.each(["charte-garages", "garage-dashboard"])("%s renvoie à l'article des CGV qui parle du droit d'entrée garage", (p) => {
+    const numero = read(p).match(/article (5 \w+)/)[1];
+    const article = read("cgv").split("<h2>").find((a) => a.startsWith(`${numero}. `));
+    expect(article).toMatch(/Droit d'entrée Garage Partenaire/);
+  });
+
+  // 21/12/2026 : les rues et numéros de BE, LU et CH viennent des registres officiels : leurs sources sont citées (BOSA CC BY 4.0, ACT CC0, swisstopo)
+  test.each(["mentions-legales", "privacy"])("%s cite les registres d'adresses officiels", (p) => {
+    const html = read(p);
+    expect(html).toMatch(/BeSt Address/);
+    expect(html).toMatch(/CC BY 4\.0/);
+    expect(html).toMatch(/Administration du cadastre et de la topographie/);
+    expect(html).toMatch(/© swisstopo/);
+  });
+
+  // 22/12/2026 : gares. Conditions de data.sbb.ch lues (4.1) : l'adresse data.sbb.ch doit être citée
+  test.each(["mentions-legales", "privacy"])("%s cite les sources des gares", (p) => {
+    const html = read(p);
+    expect(html).toMatch(/Infrabel/);
+    expect(html).toMatch(/Administration des transports publics/);
+    expect(html).toMatch(/data\.sbb\.ch/);
+  });
+
+  test("la légende du fond de carte hors de France cite swisstopo", () => {
+    expect(fs.readFileSync(path.join(__dirname, "../src/js/gmaps-compat.js"), "utf8")).toMatch(/© swisstopo/);
+  });
 });

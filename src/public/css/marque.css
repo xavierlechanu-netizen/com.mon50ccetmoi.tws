@@ -60,6 +60,14 @@ body.doc .back-btn:hover, body.doc .back-link:hover { background: #0b1b28; }
   body.doc tr { border-bottom: 1px solid #17344a; padding: 10px 0; }
 }
 
+/* Papier et PDF : noir sur blanc (la charte est remise imprimée aux garages) */
+@media print {
+  body.doc, body.doc * { background: none !important; color: #000 !important; }
+  body.doc { max-width: none; padding: 0; font-size: 11pt; line-height: 1.5; }
+  body.doc .card { border-color: #999; padding: 14px 20px 8px; break-inside: avoid; }
+  body.doc .back-btn, body.doc .back-link { display: none; }
+}
+
 /* Connexion et mot de passe */
 .login-title {
   font-family: "Outfit", system-ui, sans-serif;

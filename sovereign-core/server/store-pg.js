@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const { Pool } = require("pg");
 const { StoreError } = require("./store-errors");
+const { requeteRecherche } = require("./adresses");
 const { sealEntry, AUDIT_RETENTION_DAYS } = require("./audit-log");
 const { bestLearnedMatch, VALIDATED } = require("./nexus-brain");
 
@@ -104,6 +105,8 @@ const UNIT_COLUMNS = { status: "status", ownerUid: "owner_uid", activatedAt: "ac
 
 /** Un danger disparaît de la carte quand les 👎 dépassent les 👍 de 2. */
 const HAZARD_HIDE_AT = -2;
+
+const DELAI_RECHERCHE_ADRESSES_MS = 1000;
 
 function createPgStore({ connectionString, pool } = {}) {
     let db = pool;
@@ -282,27 +285,27 @@ function createPgStore({ connectionString, pool } = {}) {
         },
 
         // ─── Espace garage et carnet d'entretien (migration 009, garages.js) ─
-        async saveGarageProfile(uid, { name, address, phone = null, lat, lng }) {
+        async saveGarageProfile(uid, { name, address, phone = null, email = null, lat, lng }) {
             await db.query(
-                `INSERT INTO garage_profiles (user_uid, name, address, phone, lat, lng) VALUES ($1, $2, $3, $4, $5, $6)
+                `INSERT INTO garage_profiles (user_uid, name, address, phone, email, lat, lng) VALUES ($1, $2, $3, $4, $5, $6, $7)
                  ON CONFLICT (user_uid) DO UPDATE SET name = EXCLUDED.name, address = EXCLUDED.address,
-                   phone = EXCLUDED.phone, lat = EXCLUDED.lat, lng = EXCLUDED.lng, updated_at = NOW()`,
-                [uid, name, address, phone, lat, lng]
+                   phone = EXCLUDED.phone, email = EXCLUDED.email, lat = EXCLUDED.lat, lng = EXCLUDED.lng, updated_at = NOW()`,
+                [uid, name, address, phone, email, lat, lng]
             );
         },
 
         async getGarageProfile(uid) {
             if (!UUID_RE.test(String(uid))) return null;
-            const { rows: [p] } = await db.query("SELECT name, address, phone, lat, lng FROM garage_profiles WHERE user_uid = $1", [uid]);
-            return p ? { name: p.name, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng } : null;
+            const { rows: [p] } = await db.query("SELECT name, address, phone, email, lat, lng FROM garage_profiles WHERE user_uid = $1", [uid]);
+            return p ? { name: p.name, address: p.address, phone: p.phone, email: p.email, lat: p.lat, lng: p.lng } : null;
         },
 
         async listCertifiedGarages() {
             const { rows } = await db.query(
-                `SELECT g.name, g.address, g.phone, g.lat, g.lng FROM garage_profiles g JOIN users u ON u.uid = g.user_uid
+                `SELECT g.name, g.address, g.phone, g.email, g.lat, g.lng FROM garage_profiles g JOIN users u ON u.uid = g.user_uid
                   WHERE u.is_certified_garage AND u.deleted_at IS NULL AND u.is_banned IS NOT TRUE ORDER BY g.name`
             );
-            return rows.map((p) => ({ name: p.name, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng }));
+            return rows.map((p) => ({ name: p.name, address: p.address, phone: p.phone, email: p.email, lat: p.lat, lng: p.lng }));
         },
 
         /** Faux si ce code est déjà pris par un autre pilote (le service en tire un autre). */
@@ -563,6 +566,101 @@ function createPgStore({ connectionString, pool } = {}) {
             const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^\d+.*\.sql$/.test(f)).sort() : [];
             for (const f of files) await db.query(fs.readFileSync(path.join(dir, f), "utf8"));
             return files;
+        },
+
+        /**
+         * Remplace les adresses officielles d'un pays dans une seule transaction : si le nouveau fichier est
+         * vide ou a perdu plus de 20 % des lignes (TOO_SMALL), tout est annulé et l'ancien reste en place.
+         * shortcut: suppression puis insertion dans une transaction, la table gonfle un peu entre deux
+         * nettoyages automatiques ; passer à une table de remplacement si la base grossit trop.
+         */
+        async replaceOfficialAddresses(pays, lignes, { minRatio = 0.8 } = {}) {
+            const client = await db.connect();
+            let cassee = false; // ROLLBACK impossible : la connexion est détruite au lieu de retourner au pool
+            try {
+                await client.query("BEGIN");
+                const previous = (await client.query("SELECT count(*)::int AS n FROM adresses_officielles WHERE pays = $1", [pays])).rows[0].n;
+                await client.query("DELETE FROM adresses_officielles WHERE pays = $1", [pays]);
+                let inserted = 0;
+                let lot = [];
+                const vider = async () => {
+                    if (!lot.length) return;
+                    const col = (k) => lot.map((l) => l[k] ?? null);
+                    await client.query(
+                        `INSERT INTO adresses_officielles (pays, id_source, rue, numero, boite, code_postal, commune, lat, lng, recherche)
+                         SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::float8[], $9::float8[], $10::text[])`,
+                        [pays, col("idSource"), col("rue"), col("numero"), col("boite"), col("codePostal"), col("commune"), col("lat"), col("lng"), col("recherche")]);
+                    inserted += lot.length;
+                    lot = [];
+                };
+                for await (const l of lignes) {
+                    lot.push(l);
+                    if (lot.length >= 1000) await vider();
+                }
+                await vider();
+                if (inserted === 0 || (previous > 0 && inserted < previous * minRatio)) {
+                    throw new StoreError("TOO_SMALL", `Registre des adresses (${pays}) trop petit : ${inserted} lignes pour ${previous} en base.`);
+                }
+                await client.query("COMMIT");
+                return { inserted, previous };
+            } catch (e) {
+                cassee = await client.query("ROLLBACK").then(() => false, () => true);
+                throw e;
+            } finally {
+                client.release(cassee);
+            }
+        },
+
+        /**
+         * Recherche d'adresse. 1re passe : tous les mots de la rue (hors numéro) contenus dans la ligne ;
+         * le numéro ne fait que classer (« Rue du 11 Novembre » existe). Si rien : passe floue par trigrammes.
+         * Les mots sont des paramètres, jamais du SQL ; %, _ et \ y sont échappés.
+         */
+        async searchOfficialAddresses({ pays, q, lat, lng, limit = 8 }) {
+            const r = requeteRecherche(q);
+            if (r.texte.length < 2) return [];
+            const max = Math.min(20, Math.max(1, Math.trunc(Number(limit)) || 8));
+            const motif = (s) => s.replace(/[\\%_]/g, "\\$&");
+            const jetons = (r.jetons.length ? r.jetons : [r.numero]).map((j) => `%${motif(j)}%`);
+            const proche = Number.isFinite(lat) && Number.isFinite(lng);
+            const commun = [pays, r.texte, r.numero ? `${motif(r.numero)}%` : null, proche ? lat : null, proche ? lng : null, max];
+            const colonnes = "id_source, rue, numero, boite, code_postal, commune, lat, lng, recherche";
+            const distance = "(lat - $4::float8) ^ 2 + ((lng - $5::float8) * cos(radians($4::float8))) ^ 2";
+            const fin = (avant, score) => `ORDER BY (CASE WHEN numero ILIKE rtrim($3, '%') THEN 2 WHEN numero ILIKE $3 THEN 1 ELSE 0 END) DESC,
+                ${avant}${score} DESC, ${distance} ASC LIMIT $6`;
+            // Une condition ILIKE par mot : seul un ILIKE isolé peut utiliser l'index GIN (pas ILIKE ALL(tableau)).
+            // Seuls les repères $n sont écrits dans le SQL, les mots restent des paramètres.
+            const conditions = jetons.map((_, i) => `recherche ILIKE $${i + 7}`).join(" AND ");
+            // À moins de 20 km environ et avec les mots entiers, le plus proche d'abord : la ressemblance seule favorise les
+            // communes au nom court (« kerkstraat 1 » depuis Gand donnait As). Mots entiers, même loin : « wil » n'est pas « Bowil ».
+            const entiers = jetons.map((_, i) => `' ' || recherche || ' ' LIKE '% ' || trim('%' from $${i + 7}) || ' %'`).join(" AND ");
+            const pres = `(CASE WHEN abs(lat - $4::float8) < 0.2 AND abs(lng - $5::float8) < 0.3 AND ${entiers} THEN ${distance} END) ASC NULLS LAST, (${entiers}) DESC, `;
+            // 21/12/2026, mesuré sur 6,5 M d'adresses belges : « rue » 6 s, « straat » 9 s, « 16 » 5 s (des millions de lignes
+            // à classer). Plus d'une seconde = on abandonne, la recherche répond « rien » et le client garde Photon, comme avant.
+            const client = await db.connect();
+            let cassee = false;
+            try {
+                await client.query("BEGIN");
+                await client.query("SELECT set_config('statement_timeout', $1, true)", [String(DELAI_RECHERCHE_ADRESSES_MS)]);
+                let { rows } = await client.query(
+                    `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND ${conditions}
+                     ${fin(pres, "similarity(recherche, $2)")}`, [...commun, ...jetons]);
+                if (!rows.length) {
+                    await client.query("SELECT set_config('pg_trgm.word_similarity_threshold', '0.4', true)");
+                    rows = (await client.query(
+                        `SELECT ${colonnes} FROM adresses_officielles WHERE pays = $1 AND $2 <% recherche
+                         ${fin("", "word_similarity($2, recherche)")}`, commun)).rows;
+                }
+                await client.query("COMMIT");
+                return rows.map((x) => ({ idSource: x.id_source, rue: x.rue, numero: x.numero, boite: x.boite,
+                    codePostal: x.code_postal, commune: x.commune, lat: x.lat, lng: x.lng, recherche: x.recherche }));
+            } catch (e) {
+                cassee = await client.query("ROLLBACK").then(() => false, () => true);
+                if (e && e.code === "57014") return []; // requête annulée par le délai ci-dessus
+                throw e;
+            } finally {
+                client.release(cassee);
+            }
         },
 
         async getBlackboxUnit(serial) {
@@ -946,6 +1044,16 @@ function createPgStore({ connectionString, pool } = {}) {
         },
 
         /** Commande en attente récente du même acheteur pour le même produit (double clic, fenêtre fermée). */
+        async listPendingPaymentOrders(uid, product) {
+            if (!UUID_RE.test(String(uid))) return [];
+            const { rows } = await db.query(
+                `SELECT * FROM revolut_orders WHERE user_uid = $1 AND report_type = $2 AND status = 'PENDING'
+                  ORDER BY created_at DESC LIMIT 5`,
+                [uid, product]
+            );
+            return rows.map(mapOrder);
+        },
+
         async findReusablePendingOrder(uid, product, sinceMs) {
             if (!UUID_RE.test(String(uid))) return null;
             const { rows } = await db.query(

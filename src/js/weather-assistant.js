@@ -1,6 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { describeWeather } from './weather-advice.js';
+import { describeWeather, weatherSentence } from './weather-advice.js';
 
 /**
  * Assistant Trajet Nexus Atlas (Météo & IA)
@@ -28,11 +28,7 @@ window.WeatherAssistant = {
 
         const advice = describeWeather(weather, new Date().getHours());
         const textEl = document.getElementById(this.textId);
-        if (textEl) {
-            // Rafales : AROME PI (Météo-France) ne donne pas le vent moyen
-            const chiffres = [weather.temp != null && `${weather.temp} °C`, weather.rafales != null && `rafales ${weather.rafales} km/h`].filter(Boolean);
-            textEl.textContent = chiffres.length ? `${advice.message} (${chiffres.join(", ")})` : advice.message;
-        }
+        if (textEl) textEl.textContent = weatherSentence(weather, new Date().getHours());
         // Situation inchangée : chiffres mis à jour ci-dessus, mais pas de carte rouverte toutes les 15 min
         if (advice.type === this.lastShownType) return;
         this.lastShownType = advice.type;

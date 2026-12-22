@@ -82,6 +82,17 @@
 		}
 	}
 
+	# Adresses officielles (BE, LU, CH) : même API ; la saisie et la position sont dans l'adresse demandée.
+	@adresses {
+		path_regexp adresses ^/api/v1/adresses/(be|lu|ch)$
+		method GET
+	}
+	handle @adresses {
+		# RGPD : pas de journal (ce que cherche le pilote, où il se trouve)
+		log_skip
+		reverse_proxy sovereign-api:8080
+	}
+
 	# Météo du trajet (Météo-France AROME PI) : même API, mais l'adresse demandée contient la position.
 	@meteo_point path /api/v1/meteo/point
 	handle @meteo_point {

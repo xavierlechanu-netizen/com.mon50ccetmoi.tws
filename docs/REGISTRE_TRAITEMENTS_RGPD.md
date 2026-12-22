@@ -137,16 +137,15 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 | Où | Firestore `revolut_orders`, `payment_confirmations`, `invoices_to_issue` ; Revolut ; Kolecto |
 | Durée | 10 ans (Code de commerce, L123-22) |
 
-### T10 — Assistant IA Nexus Atlas ⏸
+### T10 — Assistant IA Nexus Atlas ✅
 
 | | |
 | :--- | :--- |
 | Finalité | Répondre aux questions du pilote ; analyses juridiques/mécaniques indicatives |
 | Base légale | Exécution du contrat |
-| Données | Texte des questions, contexte du trajet |
-| Où | Firestore `nexus_conversations`, `nexus_suggestions`, `nexus_improvement_reports` ; Google Gemini |
+| Données | Texte des questions envoyées à l'IA (e-mails, téléphones, plaques, liens et longs numéros retirés), sans lien avec le compte. Jamais une question reconnue comme urgence. Les idées repérées ne sont ni gardées ni envoyées (20/12/2026) |
+| Où | VPS OVHcloud (Gravelines) : PostgreSQL `nexus_learning`, Mistral 7B sur le même serveur. Plus de Gemini depuis le 19/11/2026 |
 | Durée | **Non définie** (à fixer, rapport) |
-| Remplacement prévu | Mistral via OVHcloud AI Endpoints (phase B) |
 
 ### T11 — Liste d'attente Boîte Noire ✅
 
@@ -192,6 +191,17 @@ Légende de l'état : ✅ en service · 🟡 construit, pas encore en service ·
 
 Publication de messages de prévention sur la page Facebook de mon50ccetmoi (`functions/api/social.js`). Aucune donnée
 d'utilisateur publiée. Hors périmètre des données personnelles des pilotes.
+
+### T16 — Espace garage et carnet d'entretien ✅ (fiche ajoutée le 20/12/2026)
+
+| | |
+| :--- | :--- |
+| Finalité | Carte des garages du réseau, demande de rendez-vous, carnet d'entretien du véhicule |
+| Base légale | Exécution du contrat ; consentement du pilote pour l'accès du garage (code à 6 chiffres, retirable) |
+| Données | Garage : nom, adresse, téléphone, e-mail, position. Pilote : pseudo, marque, modèle, kilométrage, interventions |
+| Où | API souveraine : `garage_profiles`, `garage_access_codes`, `garage_clients`, `maintenance_logs` ; interventions d'un garage scellées dans le coffre des preuves. Une demande de rendez-vous part du téléphone du pilote vers le garage : rien sur le serveur |
+| Destinataires | Fiche du garage : publique. Carnet : le pilote et les garages qu'il a autorisés |
+| Durée | Fiche et accords : vie du compte. Intervention d'un garage : 5 ans, même après l'effacement du compte (preuve, art. 17.3.e) |
 
 ## Droits des personnes — où ils s'exercent
 

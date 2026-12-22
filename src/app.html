@@ -300,7 +300,7 @@
     }
 
     /* Guidage en cours : seuls restent la consigne, la carte, les boutons utiles et la barre du bas */
-    body.guidage :is(#hud-side-buttons, .insurer-quick-link, #weather-hud, #weather-assistant-card) {
+    body.guidage :is(#hud-side-buttons, .insurer-quick-link, #weather-hud, #weather-assistant-card, #hud) {
       display: none !important;
     }
 
@@ -314,6 +314,20 @@
 
       #speed-hud-modern > :first-child {
         display: none !important;
+      }
+
+      /* En guidage, de bas en haut sans se recouvrir : menu, arrivée/distance/temps, vitesse, bouton de chute */
+      body.guidage #nav-info-bar {
+        bottom: 160px !important;
+      }
+
+      body.guidage #speed-hud-modern {
+        top: auto !important;
+        bottom: 246px !important;
+      }
+
+      body.guidage #btn-fall-permission {
+        bottom: 346px !important;
       }
 
       #gamification-hud {
@@ -540,8 +554,7 @@
           margin-bottom: 10px;
           font-weight: bold;
         ">
-      <i class="fa-solid fa-building-columns"></i> Source: Data Gouv.fr &amp;
-      Communauté
+      <i class="fa-solid fa-building-columns"></i> Source : data.economie.gouv.fr
     </div>
 
     <div id="gas-stations-list" style="
@@ -632,24 +645,6 @@
       color: #ff0055;
     }
 
-    .gas-footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding-top: 8px;
-      text-align: center;
-    }
-
-    .btn-update-price {
-      background: transparent;
-      border: none;
-      color: #5ce6ff;
-      font-size: 0.75rem;
-      cursor: pointer;
-      transition: color 0.2s;
-    }
-
-    .btn-update-price:hover {
-      color: #fff;
-    }
   </style>
 
   <!-- ORACLE LISTENING OVERLAY -->
@@ -725,9 +720,6 @@
       }
     }
   </style>
-
-  <!-- AI PREDICTIVE DASHBOARD SCREEN -->
-  <!-- LAZY LOADED: ai-diagnostic-modal -->
 
   <!-- CORE APP (chargé en premier, sans defer) -->
   <script type="module" src="/js/auth.js" charset="utf-8"></script>

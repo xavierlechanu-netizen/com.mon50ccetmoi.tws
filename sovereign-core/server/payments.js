@@ -33,7 +33,7 @@ const { ORDER_ID_RE } = require("./revolut-merchant");
 const DELIVERABLE_CATEGORIES = new Set([CATEGORIES.GARAGE, CATEGORIES.POINTS, CATEGORIES.GOLD]);
 // Charte des garages partenaires (src/charte-garages.html) : acceptée avant le droit d'entrée,
 // sa version est gardée avec la commande (migration 010). Nouvelle version : changer les deux.
-const GARAGE_CHARTER_VERSION = "2026-11-25";
+const GARAGE_CHARTER_VERSION = "2026-12-20";
 // Après paiement sur la page Revolut (Revolut Pay, carte, Apple Pay, Google Pay), le garage revient ici
 const GARAGE_RETURN_PAGE = "https://mon50ccetmoi.com/garage-dashboard.html";
 const GOLD_RETURN_PAGE = "https://mon50ccetmoi.com/app.html";
@@ -140,7 +140,25 @@ function createPaymentsService({ store, revolut, audit, openProducts = DEFAULT_O
         return "PENDING";
     }
 
+    /**
+     * Revérifie les commandes restées en attente : sans ça, un webhook perdu et une page fermée
+     * laissent un paiement jamais livré.
+     */
+    async function settlePending(uid, product) {
+        if (!revolut) return;
+        for (const order of await store.listPendingPaymentOrders(uid, product)) {
+            if (now() - (lastRemoteCheck.get(order.revolutOrderId) || 0) < REMOTE_CHECK_EVERY_MS) continue;
+            lastRemoteCheck.set(order.revolutOrderId, now());
+            try {
+                await confirmWithRevolut(order);
+            } catch (e) {
+                console.warn("[Paiements] Relecture Revolut impossible :", e.message);
+            }
+        }
+    }
+
     return {
+        settlePending,
         get configured() {
             return Boolean(revolut);
         },
@@ -157,6 +175,7 @@ function createPaymentsService({ store, revolut, audit, openProducts = DEFAULT_O
             const item = getCatalogItem(product);
             if (!item || !open.has(product)) throw new PaymentError(400, "Ce produit n'est pas en vente pour le moment.");
 
+            await settlePending(authUser.uid, product); // déjà payé ? alors on ne fait pas payer deux fois
             const user = await store.findUserById(authUser.uid);
             if (!user) throw new PaymentError(401, "Compte introuvable. Reconnectez-vous.");
             if (user.isBanned) throw new PaymentError(403, "Ce compte est suspendu. Écrivez à contact@mon50ccetmoi.com.");

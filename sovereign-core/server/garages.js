@@ -23,6 +23,14 @@ const CODE_RE = /^\d{6}$/;
 // eslint-disable-next-line no-control-regex -- les caractères de contrôle sont justement ceux qu'on refuse
 const LINE_RE = /^[^\u0000-\u001f\u007f<>]*$/;
 const PHONE_RE = /^[0-9 +.]{6,20}$/;
+// Stricte : l'adresse finit dans un lien « mailto: » chez les pilotes (ni « ? », ni « , », ni retour à la ligne)
+const EMAIL_RE = /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
+
+/** Champ facultatif : null s'il est vide, undefined s'il est invalide. */
+const optional = (value, re, max) => {
+    const s = String(value || "").trim();
+    return s === "" ? null : s.length <= max && re.test(s) ? s : undefined;
+};
 
 class GarageError extends Error {
     constructor(status, message) {
@@ -48,12 +56,13 @@ const hashCode = (code) => crypto.createHash("sha256").update(`garage-code:${cod
 function profileFromBody(body) {
     const name = text(body.name, 2, 80);
     const address = text(body.address, 5, 160);
-    const phone = body.phone ? (PHONE_RE.test(String(body.phone).trim()) ? String(body.phone).trim() : undefined) : null;
+    const phone = optional(body.phone, PHONE_RE, 20);
+    const email = optional(body.email, EMAIL_RE, 254);
     const lat = Number(body.lat);
     const lng = Number(body.lng);
-    if (!name || !address || phone === undefined || !Number.isFinite(lat) || !Number.isFinite(lng)
+    if (!name || !address || phone === undefined || email === undefined || !Number.isFinite(lat) || !Number.isFinite(lng)
         || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-    return { name, address, phone, lat, lng };
+    return { name, address, phone, email, lat, lng };
 }
 
 function logFromBody(body) {
@@ -101,7 +110,7 @@ function createGaragesService({ store, wormVault, now = () => Date.now() }) {
         async saveProfile(authUser, body = {}) {
             const garage = await certifiedGarage(authUser);
             const profile = profileFromBody(body);
-            if (!profile) throw new GarageError(400, "Fiche incomplète : nom, adresse trouvée sur la carte, téléphone valide.");
+            if (!profile) throw new GarageError(400, "Fiche incomplète : nom, adresse trouvée sur la carte, téléphone et e-mail valides.");
             await store.saveGarageProfile(garage.uid, profile);
             return { profile };
         },

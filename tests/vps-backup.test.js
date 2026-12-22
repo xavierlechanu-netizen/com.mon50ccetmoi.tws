@@ -54,7 +54,9 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
     PG_LIST_CMD: `${pg("pg_restore")} --list`,
   });
   const restoreEnv = () => ({
-    PG_RESTORE_CMD: `${pg("pg_restore")} ${connStr()} -d mon50ccetmoi --clean --if-exists --no-owner --single-transaction --exit-on-error`,
+    ...dumpEnv(),
+    PG_RESTORE_CMD: `${pg("pg_restore")} --clean --if-exists --no-owner -f -`,
+    PG_SQL_CMD: `${pg("psql")} ${connStr()} -d mon50ccetmoi -X -q -v ON_ERROR_STOP=1`,
   });
 
   beforeAll(() => {
@@ -128,6 +130,9 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
           SELECT uid, 'AWARD', 'TEST', 'après sauvegarde', 5, 5, 0, 5 FROM users WHERE username = 'bob'`);
     expect(psql("SELECT count(*) FROM users")).toBe("2");
 
+    // Une mise à jour de la base est passée depuis : table inconnue de la sauvegarde, liée à users.
+    psql("CREATE TABLE plus_recente (uid UUID REFERENCES users(uid)); INSERT INTO plus_recente SELECT uid FROM users");
+
     const sansConfirmation = run("restore.sh", [file], restoreEnv());
     expect(sansConfirmation.status).not.toBe(0);
     expect(sansConfirmation.stderr).toMatch(/--yes/);
@@ -138,8 +143,22 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
     expect(r.status).toBe(0);
     expect(psql("SELECT string_agg(username, ',' ORDER BY username) FROM users")).toBe("alice");
     expect(psql("SELECT string_agg(description, ',') FROM points_ledger")).toBe("avant sauvegarde");
+    expect(psql("SELECT to_regclass('plus_recente') IS NULL")).toBe("t");
     // L'immuabilité est rétablie après restauration.
     expect(() => psql("DELETE FROM points_ledger")).toThrow(/IMMUABLE|immuable|INTÉGRITÉ/i);
+
+    // L'état remplacé avait été sauvegardé juste avant : bob n'est pas perdu.
+    const copie = path.join(backupDir, fs.readdirSync(backupDir).filter((f) => S3.NAME_RE.test(f)).sort().pop());
+    // Lecture coupée en route : tout est annulé, la base ne bouge pas.
+    const coupee = run("restore.sh", [copie, "--yes", "--sans-copie"], { ...restoreEnv(),
+      PG_RESTORE_CMD: `${restoreEnv().PG_RESTORE_CMD} | head -n 40; exit 1` });
+    expect(coupee.status).not.toBe(0);
+    expect(coupee.stderr).toMatch(/restée comme avant/);
+    expect(psql("SELECT string_agg(username, ',' ORDER BY username) FROM users")).toBe("alice");
+
+    expect(run("restore.sh", [copie, "--yes", "--sans-copie"], restoreEnv()).status).toBe(0);
+    expect(psql("SELECT string_agg(username, ',' ORDER BY username) FROM users")).toBe("alice,bob");
+    psql("DROP TABLE plus_recente");
   }, 60000);
 
   test("une mauvaise phrase de chiffrement est refusée sans toucher à la base", () => {
@@ -152,7 +171,7 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
     });
     expect(r.status).not.toBe(0);
     expect(r.stderr).toMatch(/déchiffrement impossible/);
-    expect(psql("SELECT count(*) FROM users")).toBe("1");
+    expect(psql("SELECT count(*) FROM users")).toBe("2");
   }, 30000);
 
   test("pas de sauvegarde sans phrase de chiffrement suffisante", () => {
@@ -168,6 +187,14 @@ describeIfPg("Sauvegarde et restauration de la base (VPS)", () => {
 });
 
 // Sans PostgreSQL (commandes simulées) : seul compte l'appel à la surveillance.
+describe("Sauvegarde : la table des adresses officielles est exclue", () => {
+  test("pg_dump saute les données de adresses_officielles (rechargeables, centaines de Mo), pas son schéma", () => {
+    const backup = fs.readFileSync(path.join(DEPLOY, "backup.sh"), "utf8");
+    expect(backup).toMatch(/pg_dump -U "\$DB_USER" -d mon50ccetmoi -Fc --exclude-table-data=adresses_officielles/);
+    expect(backup).not.toMatch(/--exclude-table=|--schema-only/);
+  });
+});
+
 describe("Sauvegarde réussie : la surveillance extérieure est prévenue", () => {
   const unix = (p) => p.replace(/\\/g, "/");
   const lancer = (lignes, dump = "echo contenu") => {

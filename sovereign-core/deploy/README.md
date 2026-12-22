@@ -178,6 +178,8 @@ sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom affiché> --yes
 
 Une sauvegarde jamais relue n'est pas une sauvegarde.
 
+La table des adresses officielles (Belgique, Luxembourg, Suisse) n'est pas dans les sauvegardes : ce sont des données publiques, rechargées chaque mardi. Après une restauration elle est vide : la recherche d'adresse se fait avec Photon seul, jusqu'au prochain mardi ou jusqu'à un rechargement à la main (`sudo /opt/mon50cc/sovereign-core/deploy/adresses-officielles.sh`).
+
 ## 9. SMS d'urgence (alerte SOS)
 
 Sans cette étape, le serveur fonctionne, mais l'alerte SOS ne peut pas envoyer de SMS : l'appli le
@@ -461,6 +463,33 @@ aucun email, aucun pseudo.
 sudo /opt/mon50cc/sovereign-core/deploy/backup.sh                    # sauvegarde immédiate
 sudo /opt/mon50cc/sovereign-core/deploy/restore.sh --list            # sauvegardes disponibles
 sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom> --yes       # REMPLACE la base par cette sauvegarde
+```
+
+La base actuelle est sauvegardée juste avant d'être remplacée. Si elle est trop abîmée pour l'être, ajouter `--sans-copie` à la fin.
+
+### Après une restauration : effacer à nouveau les comptes effacés (RGPD)
+
+Un compte effacé après la sauvegarde revient avec elle. Avant de restaurer, gardez la liste des comptes effacés
+(des identifiants, pas de noms) :
+
+```bash
+cd /opt/mon50cc/sovereign-core
+sudo docker compose -f docker-compose.vps.yml exec -T postgres-postgis psql -U mon50cc_admin -d mon50ccetmoi -At -c "SELECT uid FROM users WHERE deleted_at IS NOT NULL" > ~/comptes-effaces.txt
+wc -l ~/comptes-effaces.txt
+```
+
+Après la restauration, effacez-les à nouveau (ceux qui le sont déjà sont ignorés), puis supprimez la liste :
+
+```bash
+sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node -e '
+const s = require("./server/store-pg").createPgStore({ connectionString: process.env.DATABASE_URL });
+(async () => {
+  let n = 0;
+  for (const uid of require("fs").readFileSync(0, "utf8").split(/\s+/).filter(Boolean)) if (await s.anonymizeUser(uid)) n++;
+  console.log(n + " compte(s) effacé(s) à nouveau");
+  await s.close();
+})()' < ~/comptes-effaces.txt
+rm ~/comptes-effaces.txt
 ```
 
 ### Une fois par mois : une copie hors du serveur

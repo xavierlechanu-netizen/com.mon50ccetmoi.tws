@@ -46,7 +46,16 @@
   100% { transform: translateX(-100%); }
 }
 
+/* La colonne de boutons est transparente sur toute la largeur : le doigt doit passer à travers */
+div#control-row {
+  pointer-events: none;
+}
+div#control-row > * {
+  pointer-events: auto;
+}
+
 /* Écran ouvert (ScreenManager) : ces boutons de la carte ont une couche plus haute que certains écrans (chat Nexus) */
+body.screen-open #btn-recenter,
 body.screen-open #control-row,
 body.screen-open #search-container {
   visibility: hidden;

@@ -25,9 +25,11 @@ export BACKUP_PASSPHRASE
 DB_USER="$(env_get DB_USER)"; DB_USER="${DB_USER:-mon50cc_admin}"
 
 # Points d'entrée remplaçables par les tests (base PostgreSQL locale au lieu de Docker).
+# adresses_officielles : données publiques rechargées chaque mardi (adresses-officielles.sh), pas sauvegardées ;
+# le schéma reste dans le dump, la table est vide après une restauration.
 dump_db() {
     if [ -n "${PG_DUMP_CMD:-}" ]; then bash -c "$PG_DUMP_CMD"; return; fi
-    compose exec -T postgres-postgis pg_dump -U "$DB_USER" -d mon50ccetmoi -Fc
+    compose exec -T postgres-postgis pg_dump -U "$DB_USER" -d mon50ccetmoi -Fc --exclude-table-data=adresses_officielles
 }
 list_dump() {
     if [ -n "${PG_LIST_CMD:-}" ]; then bash -c "$PG_LIST_CMD"; return; fi
