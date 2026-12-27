@@ -1,6 +1,7 @@
 import { NexusSemanticAnalyzer } from './nexus-semantic-analyzer.js';
 import { sovereignSession } from './sovereign.js';
 import { createNexusBrainLocal } from './nexus-brain-local.js';
+import { reponseArretes } from './arretes-fetes.js';
 
 /**
  * Nexus Atlas — point d'entrée unique de ses réponses (chat, voix, lecteur de documents).
@@ -46,6 +47,7 @@ class NexusAtlasGemini {
 
     brainDeps() {
         return {
+            arretes: reponseArretes,
             loadLegal: async () => {
                 if (!window.LegalDatabase) await import('./legal-database.js');
                 return window.LegalDatabase || null;
