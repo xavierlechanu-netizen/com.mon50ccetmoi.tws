@@ -119,10 +119,11 @@ export function legalAnswer(text, legalDb) {
  *   localEngine: {processQuery: Function, executeAction?: Function}|null,  // window.NexusAtlasEngine
  *   loadLegal: () => Promise<object|null>,                                  // base Légifrance (chargée à la demande)
  *   askServer: (q: {question: string, driving: boolean}) => Promise<{source: string, reply: string, action: string}>,
+ *   arretes?: (question: string) => string|null,                            // arrêtés des fêtes (arretes-fetes.js)
  *   log?: object,
  * }} deps
  */
-export function createNexusBrainLocal({ localEngine, loadLegal, askServer, log = console }) {
+export function createNexusBrainLocal({ localEngine, loadLegal, askServer, arretes = () => null, log = console }) {
   return {
     /**
      * @param {string} question
@@ -136,6 +137,10 @@ export function createNexusBrainLocal({ localEngine, loadLegal, askServer, log =
 
       // 1. Urgence : jamais Mistral
       if (isEmergency(text)) return emergencyReply(text);
+
+      // Arrêtés des fêtes : avant les commandes, sinon « où acheter de l'essence en bidon » ouvre les stations
+      const arrete = arretes(text);
+      if (arrete) return { reply: arrete, action: "CHAT", source: "arrete" };
 
       // 2. Commandes et réponses intégrées de Nexus Atlas
       if (localEngine && typeof localEngine.processQuery === "function") {
