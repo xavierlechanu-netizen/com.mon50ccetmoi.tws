@@ -13,7 +13,7 @@ const CONTRATS = [
     icon: "fa-helmet-safety",
     label: "Port du casque homologué",
     description: "Je m'engage à toujours porter mon casque attaché ET mes gants homologués CE, même pour un trajet de 2 minutes.",
-    loi: "Casque homologué et attaché (art. R431-1) : 135 € d'amende forfaitaire et 3 points en moins (service-public.gouv.fr)."
+    loi: "Casque homologué et attaché (art. R431-1) : 135 € d'amende forfaitaire (service-public.gouv.fr)."
   },
   {
     id: "alcool",
@@ -21,7 +21,7 @@ const CONTRATS = [
     label: "Tolérance zéro alcool au guidon",
     description: "Je m'engage à ne jamais conduire après avoir consommé de l'alcool. Même une bière, c'est non.",
     // Service-Public, fiche F2881 (vérifiée le 27/08/2026), lue le 11/12/2026
-    loi: "Interdit dès 0,5 g/L de sang, dès 0,2 g/L en permis probatoire ou en conduite accompagnée : 135 € d'amende forfaitaire (750 € au plus) et 6 points en moins. À partir de 0,8 g/L, c'est un délit (service-public.gouv.fr)."
+    loi: "Interdit dès 0,5 g/L de sang, dès 0,2 g/L en permis probatoire ou en conduite accompagnée : 135 € d'amende forfaitaire (750 € au plus). À partir de 0,8 g/L, c'est un délit (service-public.gouv.fr)."
   },
   {
     id: "angles-morts",

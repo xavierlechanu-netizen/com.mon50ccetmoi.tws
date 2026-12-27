@@ -60,10 +60,13 @@ function updateHoloVehicle(type) {
       `);
     } else {
       if (specTitle) specTitle.textContent = "Réglementation Cyclomoteur 50cc";
+      // Montants : Service-Public F18509 (4e et 3e classe) ; points : securite-routiere.gouv.fr, permis AM (lus le 27/12/2026)
       setSafeHTML(specBody, `
         • Vitesse max constructeur : <strong>45 km/h</strong> (Art. R311-1)<br>
         • Voies express &amp; autoroutes : <strong>Strictement interdites</strong> (Art. R421-2)<br>
-        • Équipement : Casque attaché obligatoire (sans casque : retrait de 3 points) et gants certifiés CE obligatoires (sans gants : 68 € et retrait d’1 point).
+        • Casque attaché obligatoire, sinon <strong>135 € d’amende</strong> (90 € si payé sous 15 jours, 375 € en retard)<br>
+        • Gants certifiés CE obligatoires, sinon <strong>68 € d’amende</strong> (45 € si payé sous 15 jours, 180 € en retard)<br>
+        • Pas de retrait de points en cyclomoteur (securite-routiere.gouv.fr).
       `);
     }
   }
