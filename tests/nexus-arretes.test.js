@@ -28,7 +28,7 @@ test.each([
   ["un lot de pétards dans l'Aube", "Aube (10)"],
   ["pétards dans le Cher", "Cher (18)"],
   ["pétards le 31 décembre dans la Sarthe", "Sarthe (72)"],
-])("« %s » parle du bon département", (q, debut) => expect(nexus(q)).toMatch(new RegExp(`^${debut.replace(/[()]/g, "\\$&")}`)));
+])("« %s » parle du bon département", (q, debut) => expect(nexus(q).slice(0, debut.length)).toBe(debut));
 
 test("répond sur l'essence seule, ou sur les pétards seuls", () => {
   expect(nexus("bidon d'essence en Haute-Loire")).toMatch(/Essence en bidon/);
