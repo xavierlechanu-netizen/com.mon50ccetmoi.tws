@@ -528,11 +528,12 @@ const getDistance = distanceMeters;
 function checkNightMode() {
   const isNight = isNightHour(new Date().getHours());
   if (isNight && !nightModeActive) {
-    document.body.classList.add("night-theme");
+    // Sur <html> et pas <body> : un filtre sur <body> y rattache les éléments « fixed » (boutons du bas hors écran)
+    document.documentElement.classList.add("night-theme");
     nightModeActive = true;
     speak("Mode nuit activé.");
   } else if (!isNight && nightModeActive) {
-    document.body.classList.remove("night-theme");
+    document.documentElement.classList.remove("night-theme");
     nightModeActive = false;
   }
 }
