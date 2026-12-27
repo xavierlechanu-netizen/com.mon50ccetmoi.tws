@@ -7,8 +7,9 @@
  *   garages et peut retirer l'accord à tout moment (les interventions déjà notées restent à lui).
  * - Une intervention notée par un garage est une PREUVE : scellée dans le coffre des preuves
  *   (Object Lock 5 ans, comme la Boîte Noire) avant d'être enregistrée, puis jamais modifiée ni
- *   effacée, même avec le compte (migration 009, RGPD art. 17.3.e). La table accepte aussi des
- *   entretiens notés par le pilote (garage_uid NULL), sans écran pour l'instant.
+ *   effacée, même avec le compte (migration 009, RGPD art. 17.3.e).
+ * - Carnet amateur (27/12/2026) : ce que le pilote note lui-même (garage_uid NULL). Lui seul l'écrit et
+ *   l'efface ; les garages qui ont son accord le lisent, tant qu'il ne le retire pas.
  */
 "use strict";
 
@@ -99,12 +100,13 @@ function createGaragesService({ store, wormVault, now = () => Date.now() }) {
 
         async dashboard(authUser) {
             const garage = await certifiedGarage(authUser);
-            const [profile, clients, logs] = await Promise.all([
+            const [profile, clients, logs, notes] = await Promise.all([
                 store.getGarageProfile(garage.uid),
                 store.listGarageClients(garage.uid),
                 store.listMaintenanceByGarage(garage.uid, 200),
+                store.listClientNotes(garage.uid, 200),
             ]);
-            return { profile, clients, logs };
+            return { profile, clients, logs, notes };
         },
 
         async saveProfile(authUser, body = {}) {
@@ -161,11 +163,27 @@ function createGaragesService({ store, wormVault, now = () => Date.now() }) {
         async pilotCarnet(authUser) {
             const pilot = await connectedUser(authUser);
             const [logs, garages] = await Promise.all([
-                store.listMaintenanceByPilot(pilot.uid, 100),
+                store.listMaintenanceByPilot(pilot.uid, 500),
                 store.listPilotGarages(pilot.uid),
             ]);
             return { logs, garages };
-        },/** Code d'accord à montrer au garage (remplace le précédent). */
+        },
+
+        /** Carnet amateur : entretien noté par le pilote lui-même. */
+        async addPilotNote(authUser, body = {}) {
+            const pilot = await connectedUser(authUser);
+            const log = logFromBody(body);
+            if (!log) throw new GarageError(400, "Entretien invalide : 300 caractères au plus, sans « < » ni « > ».");
+            return { log: await store.addMaintenanceLog({ pilotUid: pilot.uid, ...log }) };
+        },
+
+        async deletePilotNote(authUser, id) {
+            const pilot = await connectedUser(authUser);
+            if (!(await store.deletePilotNote(pilot.uid, Number(id)))) throw new GarageError(404, "Entretien introuvable dans votre carnet.");
+            return { deleted: true };
+        },
+
+        /** Code d'accord à montrer au garage (remplace le précédent). */
         async createCode(authUser, body = {}) {
             const pilot = await connectedUser(authUser);
             const kilometres = km(body.km);

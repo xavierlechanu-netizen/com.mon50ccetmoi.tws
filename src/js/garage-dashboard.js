@@ -3,7 +3,6 @@ import { comptes } from './comptes.js';
 import { sovereignRequest } from './sovereign.js';
 import { authFetch } from './api-client.js';
 import { geocodeAddress } from './map-engine.js';
-import { escapeHtml } from './html-escape.js';
 
 /**
  * Tableau de bord du garage (serveur souverain, sovereign-core/server/garages.js, 25/11/2026).
@@ -12,7 +11,7 @@ import { escapeHtml } from './html-escape.js';
  *   montre (son accord), interventions scellées dans leur carnet.
  */
 
-let state = { profile: null, clients: [], logs: [] };
+let state = { profile: null, clients: [], logs: [], notes: [] };
 // Version de la charte des garages partenaires (charte-garages.html), la même que le serveur (payments.js)
 const CHARTE_GARAGES = "2026-12-20";
 
@@ -48,7 +47,7 @@ async function loadGarageData() {
 }
 
 function render() {
-  const { profile, clients, logs } = state;
+  const { profile, clients, logs, notes = [] } = state; // notes : absentes tant que l'API n'est pas à jour
   $("garage-name").textContent = profile ? `Bienvenue, ${profile.name}` : "Remplissez votre fiche pour apparaître sur la carte des pilotes.";
   $("profile-name").value = profile?.name || "";
   $("profile-address").value = profile?.address || "";
@@ -67,26 +66,28 @@ function render() {
   }));
   $("maint-form").hidden = clients.length === 0;
 
-  renderLogs(logs);
+  renderLogs("logs-tbody", logs.slice(0, 20), "Aucune intervention scellée pour le moment.");
+  // shortcut: tous les clients mélangés, 200 entretiens au plus ; trier par client quand un garage en aura beaucoup
+  renderLogs("notes-tbody", notes, "Aucun entretien noté par vos clients pour le moment.");
 }
 
-function renderLogs(logs) {
-  const tbody = $("logs-tbody");
+/** Cases créées une à une : dom-security.js retire les <td> d'un innerHTML posé sur une ligne seule. */
+function renderLogs(tbodyId, logs, emptyText) {
+  const tbody = $(tbodyId);
   tbody.replaceChildren();
   if (logs.length === 0) {
-    // eslint-disable-next-line no-restricted-syntax
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Aucune intervention scellée pour le moment.</td></tr>`;
-    return;
+    const cell = tbody.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = emptyText;
   }
-  for (const log of logs.slice(0, 20)) {
-    const tr = document.createElement("tr");
-    // eslint-disable-next-line no-restricted-syntax
-    tr.innerHTML = `
-      <td>${escapeHtml(new Date(log.createdAt).toLocaleDateString("fr-FR"))}</td>
-      <td><strong>${escapeHtml(log.clientName)}</strong></td>
-      <td>${escapeHtml(log.category)}${log.description ? " - " + escapeHtml(log.description) : ""}</td>
-      <td>${log.km === null ? "—" : escapeHtml(log.km.toLocaleString("fr-FR") + " km")}</td>`;
-    tbody.appendChild(tr);
+  for (const log of logs) {
+    const row = tbody.insertRow();
+    for (const value of [
+      new Date(log.createdAt).toLocaleDateString("fr-FR"),
+      log.clientName,
+      [log.category, log.description].filter(Boolean).join(" - "),
+      log.km === null ? "—" : `${log.km.toLocaleString("fr-FR")} km`,
+    ]) row.insertCell().textContent = value;
   }
 }
 

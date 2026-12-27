@@ -408,6 +408,26 @@ function createPgStore({ connectionString, pool } = {}) {
                 description: r.description, km: r.km, createdAt: iso(r.created_at) }));
         },
 
+        /** Carnet amateur des pilotes qui ont donné leur accord à ce garage (et ne l'ont pas retiré). */
+        async listClientNotes(garageUid, limit = 200) {
+            const { rows } = await db.query(
+                `SELECT m.id, u.username, m.category, m.description, m.km, m.created_at
+                   FROM garage_clients c JOIN maintenance_logs m ON m.pilot_uid = c.pilot_uid AND m.garage_uid IS NULL
+                   JOIN users u ON u.uid = c.pilot_uid
+                  WHERE c.garage_uid = $1 AND u.deleted_at IS NULL ORDER BY m.created_at DESC, m.id DESC LIMIT $2`,
+                [garageUid, limit]
+            );
+            return rows.map((r) => ({ id: Number(r.id), clientName: r.username, category: r.category,
+                description: r.description, km: r.km, createdAt: iso(r.created_at) }));
+        },
+
+        async deletePilotNote(pilotUid, id) {
+            if (!Number.isSafeInteger(id)) return false;
+            const { rowCount } = await db.query(
+                "DELETE FROM maintenance_logs WHERE id = $1 AND pilot_uid = $2 AND garage_uid IS NULL", [id, pilotUid]);
+            return rowCount === 1;
+        },
+
         /** Badge personnel, avec un trajet déclaré facultatif. Faux s'il était déjà attribué. */
         async grantAchievement({ uid, code, emoji, title, trip = null }) {
             const { rowCount } = await db.query(

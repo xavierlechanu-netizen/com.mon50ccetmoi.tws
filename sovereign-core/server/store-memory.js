@@ -283,6 +283,19 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                     category: m.category, description: m.description, km: m.km, createdAt: m.createdAt }));
         },
 
+        async listClientNotes(garageUid, limit = 200) {
+            return maintenance.filter((m) => !m.garageUid && garageClients.has(`${garageUid}|${m.pilotUid}`) && activeUser(m.pilotUid))
+                .reverse().slice(0, limit)
+                .map((m) => ({ id: m.id, clientName: activeUser(m.pilotUid).username,
+                    category: m.category, description: m.description, km: m.km, createdAt: m.createdAt }));
+        },
+
+        async deletePilotNote(pilotUid, id) {
+            const i = maintenance.findIndex((m) => m.id === id && m.pilotUid === pilotUid && !m.garageUid);
+            if (i >= 0) maintenance.splice(i, 1);
+            return i >= 0;
+        },
+
         async saveProfile(uid, { brand = null, model = null, department = null, ghostMode = false, registeredAt = null }) {
             profiles.set(uid, { brand, model, department, ghostMode: Boolean(ghostMode), registeredAt });
         },

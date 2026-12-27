@@ -143,6 +143,46 @@ describe("Espace garage", () => {
     expect((await call(app, "GET", "/api/v1/maintenance", { uid: PILOTE })).body.logs).toHaveLength(1);
   });
 
+  test("carnet amateur : le pilote l'écrit et l'efface, le garage autorisé le lit, plus rien une fois l'accès retiré", async () => {
+    const { app, vault } = setup();
+    const note = (body, uid = PILOTE) => call(app, "POST", "/api/v1/maintenance", { uid, body });
+    const vuParLeGarage = async () => (await call(app, "GET", "/api/v1/garage/dashboard", { uid: GARAGE })).body.notes;
+    expect((await note({ category: "Huile moteur", km: 5000 }, null)).status).toBe(401);
+    expect((await note({ category: "", km: 5000 })).status).toBe(400);
+    expect((await note({ category: "Autre", description: "<img src=x>", km: 5000 })).status).toBe(400);
+
+    // Un garageUid glissé dans la demande ne fait pas passer une note pour une intervention de garage
+    const huile = await note({ category: "Huile moteur", km: 5000, garageUid: GARAGE, certified: true });
+    expect(huile.body.log).toMatchObject({ category: "Huile moteur", km: 5000, certified: false });
+    expect(vault.sealed).toHaveLength(0);
+    expect(await vuParLeGarage()).toEqual([]); // pas encore d'accord
+
+    await lier(app);
+    await note({ category: "Autre", description: "Batterie", km: 5100 }, AUTRE); // pilote sans accord : jamais visible
+    expect(await vuParLeGarage()).toEqual([expect.objectContaining({ clientName: "Pilote", category: "Huile moteur", km: 5000 })]);
+
+    // Ni un autre pilote ni le garage n'effacent la note ; le pilote n'efface pas une intervention scellée
+    const effacer = (id, uid) => call(app, "DELETE", `/api/v1/maintenance?id=${id}`, { uid });
+    const scellee = await call(app, "POST", "/api/v1/garage/maintenance", { uid: GARAGE, body: { pilotUid: PILOTE, category: "Pneus", km: 5200 } });
+    expect((await effacer(huile.body.log.id, AUTRE)).status).toBe(404);
+    expect((await effacer(huile.body.log.id, GARAGE)).status).toBe(404);
+    expect((await effacer(scellee.body.log.id, PILOTE)).status).toBe(404);
+    expect((await effacer("1 OR 1=1", PILOTE)).status).toBe(404);
+
+    await call(app, "DELETE", `/api/v1/maintenance/garages?garage=${GARAGE}`, { uid: PILOTE });
+    expect(await vuParLeGarage()).toEqual([]);
+    expect((await effacer(huile.body.log.id, PILOTE)).status).toBe(200);
+    expect((await call(app, "GET", "/api/v1/maintenance", { uid: PILOTE })).body.logs.map((l) => l.category)).toEqual(["Pneus"]);
+  });
+
+  test("carnet amateur : 30 entretiens par heure au plus", async () => {
+    const { app } = setup();
+    const status = [];
+    for (let i = 0; i < 31; i++) status.push((await call(app, "POST", "/api/v1/maintenance", { uid: PILOTE, body: { category: "Bougie", km: 5000 } })).status);
+    expect(status.filter((s) => s === 200)).toHaveLength(30);
+    expect(status[30]).toBe(429);
+  });
+
   test("code expiré refusé", async () => {
     const { app, store } = setup();
     const c = await call(app, "POST", "/api/v1/maintenance/code", { uid: PILOTE, body: {} });

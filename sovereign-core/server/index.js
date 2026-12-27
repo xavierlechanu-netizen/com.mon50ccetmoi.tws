@@ -271,6 +271,7 @@ function createSovereignApp(options = {}) {
     const uploadLimit = { maxAttempts: 20, windowMs: 3600 * 1000, hits: new Map() };
     // Espace assureur : dossiers créés par un pilote, vérifications SIREN, recherches de code
     const litigationLimit = { maxAttempts: 10, windowMs: 24 * 3600 * 1000, hits: new Map() };
+    const noteLimit = { maxAttempts: 30, windowMs: 3600 * 1000, hits: new Map() };
     const insurerLimit = { maxAttempts: 30, windowMs: 10 * 60 * 1000, hits: new Map() };
     const hazardLimit = { maxAttempts: HAZARDS_PER_DAY, windowMs: 24 * 3600 * 1000, hits: new Map() };
     // shortcut: verrou en mémoire (un seul processus API) ; index unique en base s'il y en a plusieurs
@@ -332,7 +333,13 @@ function createSovereignApp(options = {}) {
         "PATCH /api/v1/garage/profile": (u, body) => garages.saveProfile(u, body),
         "POST /api/v1/garage/clients": (u, body) => garages.linkClient(u, body),
         "POST /api/v1/garage/maintenance": (u, body) => garages.addGarageLog(u, body),
-        "GET /api/v1/maintenance": (u) => garages.pilotCarnet(u),"POST /api/v1/maintenance/code": (u, body) => garages.createCode(u, body),
+        "GET /api/v1/maintenance": (u) => garages.pilotCarnet(u),
+        "POST /api/v1/maintenance": (u, body) => {
+            if (u && isRateLimited(u.uid, noteLimit)) throw new GarageError(429, "Trop d'entretiens notés en une heure. Réessayez plus tard.");
+            return garages.addPilotNote(u, body);
+        },
+        "DELETE /api/v1/maintenance": (u, body, url) => garages.deletePilotNote(u, url.searchParams.get("id")),
+        "POST /api/v1/maintenance/code": (u, body) => garages.createCode(u, body),
         "DELETE /api/v1/maintenance/garages": (u, body, url) => garages.revokeGarage(u, url.searchParams.get("garage")),
         // Boutique des points (shop.js)
         "GET /api/v1/shop": (u) => shop.catalog(u),
