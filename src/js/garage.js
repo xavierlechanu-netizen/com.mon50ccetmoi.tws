@@ -7,16 +7,34 @@ import { sovereignRequest } from './sovereign.js';
  * Suivi d'entretien et état des pièces en fonction du kilométrage.
  */
 
+const PARTS = {
+  oil: { name: "Huile moteur", color: "#ff9f1c" },
+  gearOil: { name: "Huile de transmission", color: "#b388ff" },
+  airFilter: { name: "Filtre à air", color: "#80cbc4" },
+  plug: { name: "Bougie", color: "#ffe066" },
+  belt: { name: "Courroie", color: "#00e676" },
+  rollers: { name: "Galets", color: "#00d2ff" },
+  tires: { name: "Pneus", color: "#ffb703" },
+  brakes: { name: "Plaquettes", color: "#ff4d4d" },
+};
+
+/** Manuel du Jordon Jog 50 modèle 2026, corrections acceptées par Baotian France le 09/12/2026. Jamais de chiffre sans source. */
+const JOG_MANUAL = {
+  oil: { km: 2000, text: "à changer à 500 km, puis tous les 2 000 km" },
+  gearOil: { km: 12000, text: "à changer à 12 000 km" },
+  airFilter: { km: 5000, text: "à remplacer tous les 5 000 km" },
+  plug: { km: 6000, text: "à remplacer tous les 6 000 km" },
+  belt: { km: 12000, text: "à remplacer à 12 000 km" },
+  tires: { text: "à vérifier à chaque révision" },
+  brakes: { text: "freins à vérifier à chaque révision" },
+};
+
+const formatKm = (km) => Math.floor(km).toLocaleString("fr-FR");
+
 window.VirtualGarage = {
   data: {
     model: "Mon 50cc",
     initialKm: 0,
-    parts: {
-      belt: { name: "Courroie", maxLife: 10000, color: "#00e676" },
-      rollers: { name: "Galets", maxLife: 5000, color: "#00d2ff" },
-      tires: { name: "Pneus", maxLife: 12000, color: "#ffb703" },
-      brakes: { name: "Plaquettes", maxLife: 8000, color: "#ff4d4d" },
-    },
   },
 
   init: function () {
@@ -70,32 +88,59 @@ window.VirtualGarage = {
     this.renderUI();
   },
 
-  resetPart: function (partKey) {
-    if (!this.data.partsOffsets) this.data.partsOffsets = {};
-    this.data.partsOffsets[partKey] = this.getTotalKm();
+  /** Carnet amateur : gardé sur le compte, lu par les garages autorisés ; une copie reste ici pour les endroits sans réseau */
+  loadLogs: async function () {
+    let logs;
+    try {
+      logs = (await sovereignRequest("/maintenance", { method: "GET" })).logs.filter((log) => !log.certified);
+    } catch (e) {
+      if (e?.status !== 401) return;
+      logs = []; // déconnecté : ne pas laisser le carnet d'un autre compte
+    }
+    const ids = (list) => (list || []).map((log) => log.id).join();
+    if (ids(logs) === ids(this.data.logs)) return; // rien de neuf : ne pas effacer ce qui est en train d'être tapé
+    this.data.logs = logs;
     this.saveData();
     this.renderUI();
-    if (typeof speak === "function")
-      speak(`Entretien enregistré pour : ${this.data.parts[partKey].name}.`);
   },
 
-  getPartWear: function (partKey) {
-    const part = this.data.parts[partKey];
-    if (!this.data.partsOffsets) this.data.partsOffsets = {};
-    const offset = this.data.partsOffsets[partKey] || 0;
-    const currentKm = this.getTotalKm();
+  addLog: async function (category, description = "") {
+    const km = Math.floor(this.getTotalKm());
+    if (!km) return alert("Entrez d'abord le kilométrage de votre compteur, puis Enregistrer."); // noté à 0 km, le suivi serait faux
+    try {
+      await sovereignRequest("/maintenance", { method: "POST", body: { category, description, km } });
+    } catch (e) {
+      return alert(e?.status ? e.message : "Pas de réseau : entretien non enregistré. Réessayez plus tard.");
+    }
+    if (typeof speak === "function") speak(`Entretien enregistré pour : ${description || category}.`);
+    await this.loadLogs();
+  },
 
-    let distanceSinceChange = currentKm - offset;
-    if (distanceSinceChange < 0) distanceSinceChange = 0;
+  resetPart: function (partKey) {
+    return this.addLog(PARTS[partKey].name);
+  },
 
-    let percentage = (distanceSinceChange / part.maxLife) * 100;
-    if (percentage > 100) percentage = 100;
+  addOther: async function () {
+    const what = document.getElementById("garage-other").value.trim();
+    if (what) await this.addLog("Autre", what);
+  },
 
-    return {
-      distance: distanceSinceChange,
-      percentage: percentage,
-      isCritical: percentage >= 90,
-    };
+  deleteLog: async function (id) {
+    if (!confirm("Effacer cet entretien de votre carnet ?")) return;
+    try {
+      await sovereignRequest(`/maintenance?id=${id}`, { method: "DELETE" });
+    } catch (e) {
+      alert(e?.status ? e.message : "Pas de réseau : entretien non effacé. Réessayez plus tard.");
+    }
+    await this.loadLogs();
+  },
+
+  /** Usure depuis le dernier changement noté, ou null s'il n'y en a pas (partsOffsets : notés avant le carnet) */
+  getPartWear: function (partKey, limit) {
+    const lastKm = this.data.logs?.find((log) => log.category === PARTS[partKey].name)?.km ?? this.data.partsOffsets?.[partKey];
+    if (!lastKm) return null;
+    const distance = Math.max(0, this.getTotalKm() - lastKm);
+    return { distance, percentage: limit ? Math.min(100, (distance / limit) * 100) : 0, isOver: limit !== undefined && distance >= limit };
   },
 
   openUI: function () {
@@ -115,9 +160,7 @@ window.VirtualGarage = {
       overlay.style.display = "flex";
     }
     this.renderUI();
-    if (window.GarageClient) {
-      window.GarageClient.loadMaintenanceLogs();
-    }
+    this.loadLogs();
   },
 
   closeUI: function () {
@@ -129,29 +172,41 @@ window.VirtualGarage = {
     const overlay = document.getElementById("garage-overlay");
     if (!overlay) return;
 
-    const currentKm = Math.floor(this.getTotalKm());
+    const manual = /\bjordon\b.*\bjog\b/i.test(this.getModel()) ? JOG_MANUAL : null;
 
     let partsHTML = "";
-    for (const key in this.data.parts) {
-      const part = this.data.parts[key];
-      const wear = this.getPartWear(key);
+    for (const key in PARTS) {
+      const part = PARTS[key];
+      const advice = manual?.[key];
+      const limit = advice?.km;
+      const wear = this.getPartWear(key, limit);
 
       partsHTML += `
                 <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 15px; margin-bottom: 15px; border-left: 4px solid ${part.color};">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <div style="display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
                         <strong style="color: #fff;"><i class="fa-solid fa-wrench" style="color: #777; margin-right: 5px;"></i> ${escapeHtml(part.name)}</strong>
-                        <span style="color: ${wear.isCritical ? "#ff4d4d" : "#ccc"};">${Math.floor(wear.distance)} / ${part.maxLife} km</span>
+                        <span style="color: ${wear?.isOver ? "#ff4d4d" : "#ccc"};">${wear ? `${formatKm(wear.distance)}${limit ? ` / ${formatKm(limit)}` : ""} km` : "Pas encore noté"}</span>
                     </div>
-                    <div style="width: 100%; background: #333; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 10px;">
-                        <div style="width: ${wear.percentage}%; height: 100%; background: ${wear.isCritical ? "#ff4d4d" : part.color}; transition: width 0.5s;"></div>
-                    </div>
+                    ${wear && limit ? `<div style="width: 100%; background: #333; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 10px;">
+                        <div style="width: ${wear.percentage}%; height: 100%; background: ${wear.isOver ? "#ff4d4d" : part.color}; transition: width 0.5s;"></div>
+                    </div>` : ""}
+                    ${advice ? `<p style="color: #aaa; font-size: 0.8rem; margin: 0 0 10px;">Manuel : ${escapeHtml(advice.text)}</p>` : ""}
                     <button data-action="VirtualGarage.resetPart('${key}')" style="background: transparent; border: 1px solid ${part.color}; color: ${part.color}; padding: 5px 15px; border-radius: 15px; font-size: 0.8rem; cursor: pointer;">
                         <i class="fa-solid fa-rotate"></i> Remplacé
                     </button>
-                    ${wear.isCritical ? '<p style="color: #ff4d4d; font-size: 0.8rem; margin: 10px 0 0 0;"><i class="fa-solid fa-triangle-exclamation"></i> Remplacement urgent !</p>' : ""}
+                    ${wear?.isOver ? '<p style="color: #ff4d4d; font-size: 0.8rem; margin: 10px 0 0 0;"><i class="fa-solid fa-triangle-exclamation"></i> Limite du manuel atteinte : à remplacer.</p>' : ""}
                 </div>
             `;
     }
+
+    const logsHTML = (this.data.logs || []).map((log) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 12px 15px; border-radius: 10px; margin-top: 10px;">
+                    <div style="min-width: 0; overflow-wrap: anywhere;">
+                        <div style="color: #aaa; font-size: 0.8rem;">${escapeHtml(new Date(log.createdAt).toLocaleDateString("fr-FR"))} | ${escapeHtml(formatKm(log.km))} km</div>
+                        <strong style="color: #fff;">${escapeHtml(log.description || log.category)}</strong>
+                    </div>
+                    <button data-action="VirtualGarage.deleteLog(${Number(log.id)})" aria-label="Effacer cet entretien" style="background: none; border: none; color: #ff4d4d; font-size: 1rem; padding: 10px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+                </div>`).join("");
 
     // eslint-disable-next-line no-restricted-syntax
 overlay.innerHTML = `
@@ -180,10 +235,20 @@ overlay.innerHTML = `
             
             <div style="width: 90%; max-width: 500px; padding-bottom: 30px;">
                 <h3 style="color: #fff; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; display: flex; justify-content: space-between;">
-                    <span>Pièces d'usure</span>
-                    <span style="color: #00d2ff;">${currentKm} km</span>
+                    <span>Entretien</span>
+                    <span style="color: #00d2ff;">${formatKm(this.getTotalKm())} km</span>
                 </h3>
                 ${partsHTML}
+                <p style="color: #aaa; font-size: 0.8rem;">${manual ? "Kilométrages du manuel du Jordon Jog 50, modèle 2026. Pour une autre année, suivez votre notice." : "Le bon kilométrage dépend du véhicule : suivez votre notice."}</p>
+
+                <h3 style="color: #fff; margin: 30px 0 10px; border-bottom: 1px solid #333; padding-bottom: 10px;">Mon carnet amateur</h3>
+                <p style="color: #aaa; font-size: 0.8rem;">Ce que vous notez vous-même. Un garage ne le voit que si vous lui donnez accès, et il ne peut pas le modifier. L'accès des garages et le carnet qu'ils remplissent sont dans « Mon Véhicule ».</p>
+                <label for="garage-other" style="font-size: 0.8rem; color: #aaa;">Autre entretien fait</label>
+                <div style="display: flex; gap: 10px; margin-top: 5px;">
+                    <input type="text" id="garage-other" maxlength="100" placeholder="Batterie, ampoule…" data-enter-action="VirtualGarage.addOther()" style="flex: 1; min-width: 0; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; font-size: 16px;">
+                    <button data-action="VirtualGarage.addOther()" style="background: #00d2ff; color: #000; font-weight: bold; padding: 10px 15px; border: none; border-radius: 10px; cursor: pointer;">Ajouter</button>
+                </div>
+                ${logsHTML}
             </div>
         `;
   },
@@ -229,13 +294,14 @@ window.GarageClient = {
         </div>`;
     }
 
-    if (data.logs.length === 0) {
-      html += card("Aucun entretien noté pour l'instant.");
+    const logs = data.logs.filter((log) => log.certified); // les notes du pilote sont dans « Mon Garage »
+    if (logs.length === 0) {
+      html += card("Aucun entretien noté par un garage pour l'instant. Ceux que vous faites vous-même se notent dans « Garage Virtuel ».");
     }
-    for (const log of data.logs) {
+    for (const log of logs) {
       html += `
-          <div style="background: rgba(255,255,255,0.05); border: 1px solid ${log.certified ? '#00ff88' : '#333'}; border-radius: 10px; padding: 15px; position:relative;">
-            ${log.certified ? `<div style="position:absolute; top:-10px; right:10px; background:#00ff88; color:#000; font-weight:bold; font-size:0.6rem; padding:3px 8px; border-radius:10px; text-transform:uppercase;"><i class="fa-solid fa-check-circle"></i> ${escapeHtml(log.garageName)}</div>` : ''}
+          <div style="background: rgba(255,255,255,0.05); border: 1px solid #00ff88; border-radius: 10px; padding: 15px; position:relative;">
+            <div style="position:absolute; top:-10px; right:10px; background:#00ff88; color:#000; font-weight:bold; font-size:0.6rem; padding:3px 8px; border-radius:10px; text-transform:uppercase;"><i class="fa-solid fa-check-circle"></i> ${escapeHtml(log.garageName)}</div>
             <div style="color: #aaa; font-size: 0.8rem; margin-bottom: 5px;">
               <i class="fa-regular fa-calendar"></i> ${escapeHtml(new Date(log.createdAt).toLocaleDateString('fr-FR'))}
               ${log.km === null ? '' : `&nbsp;|&nbsp; <i class="fa-solid fa-gauge-high"></i> ${escapeHtml(log.km.toLocaleString('fr-FR'))} km`}
@@ -250,7 +316,7 @@ window.GarageClient = {
 
   /** Code à montrer au garage ; il voit le kilométrage saisi. */
   giveAccess: async function () {
-    const answer = prompt("Votre garage pourra noter ses interventions dans votre carnet. Chacune est gardée 5 ans comme preuve : elle ne pourra plus être modifiée ni effacée, même si vous supprimez votre compte.\n\nKilométrage au compteur (facultatif, visible par ce garage) :", "");
+    const answer = prompt("Votre garage verra les entretiens que vous notez vous-même, sans pouvoir les modifier. Il pourra aussi noter ses interventions. Chacune est gardée 5 ans comme preuve : elle ne pourra plus être modifiée ni effacée, même si vous supprimez votre compte.\n\nKilométrage au compteur (facultatif, visible par ce garage) :", "");
     if (answer === null) return;
     const km = answer.replace(/\s/g, "");
     try {
@@ -265,7 +331,7 @@ window.GarageClient = {
   },
 
   revoke: async function (garageId) {
-    if (!confirm("Retirer l'accès de ce garage à votre carnet ? Les interventions déjà notées restent dans votre carnet.")) return;
+    if (!confirm("Retirer l'accès de ce garage à votre carnet ? Il ne verra plus les entretiens que vous notez vous-même. Les interventions qu'il a déjà notées restent dans votre carnet.")) return;
     try {
       await sovereignRequest(`/maintenance/garages?garage=${encodeURIComponent(garageId)}`, { method: 'DELETE' });
     } catch (e) {

@@ -705,12 +705,21 @@ describe("Serveur souverain sur PostgreSQL", () => {
       .toMatchObject({ pilotUid: pilote, username: "CarnetPG", km: 5000 });
     expect((await call(app, "POST", "/api/v1/garage/clients", { code }, auth(garage))).status).toBe(404);
     expect((await call(app, "POST", "/api/v1/garage/maintenance",
-      { pilotUid: pilote, category: "Pneus", description: "Avant", km: 5200 }, auth(garage))).status).toBe(200);    await createPgStore({ pool }).addMaintenanceLog({ pilotUid: pilote, category: "Vidange", km: 5300 });
-const carnet = (await call(app, "GET", "/api/v1/maintenance", null, auth(pilote))).body;
+      { pilotUid: pilote, category: "Pneus", description: "Avant", km: 5200 }, auth(garage))).status).toBe(200);
+    const note = (category) => call(app, "POST", "/api/v1/maintenance", { category, km: 5300 }, auth(pilote));
+    expect((await note("Vidange")).body.log).toMatchObject({ category: "Vidange", certified: false });
+    const erreur = (await note("Bougie")).body.log.id;
+    const effacer = (id) => call(app, "DELETE", `/api/v1/maintenance?id=${id}`, null, auth(pilote));
+    expect((await effacer(erreur)).status).toBe(200);
+    expect((await effacer(erreur)).status).toBe(404);
+    expect((await effacer("99999999999999999999")).status).toBe(404);
+    const carnet = (await call(app, "GET", "/api/v1/maintenance", null, auth(pilote))).body;
     expect(carnet.logs.map((l) => [l.category, l.certified, l.garageName])).toEqual([["Vidange", false, null], ["Pneus", true, "Garage PG"]]);
     const tableau = (await call(app, "GET", "/api/v1/garage/dashboard", null, auth(garage))).body;
     expect(tableau.clients[0].km).toBe(5200);
     expect(tableau.logs).toHaveLength(1);
+    expect(tableau.notes).toEqual([expect.objectContaining({ clientName: "CarnetPG", category: "Vidange", km: 5300 })]);
+    expect((await effacer(carnet.logs[1].id)).status).toBe(404); // intervention scellée par le garage
 
     const store = createPgStore({ pool });
     expect((await store.exportUserData(pilote)).maintenance).toHaveLength(2);
