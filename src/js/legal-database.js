@@ -37,7 +37,7 @@ window.LegalDatabase = {
       keywords: ["casque","helmet"],
       title: "🇫🇷 Port du casque — Art. R431-1 Code de la route",
       content:
-        "Conducteur et passager d'un cyclomoteur doivent porter un <strong>casque de type homologué, attaché</strong>.<br><strong>Sanction :</strong> amende de la <strong>quatrième classe</strong> ; pour le conducteur, <strong>3 points</strong> en moins sur le permis. Le scooter peut être immobilisé.",
+        "Conducteur et passager d'un cyclomoteur doivent porter un <strong>casque de type homologué, attaché</strong>.<br><strong>Sanction :</strong> amende de la <strong>quatrième classe</strong>. En cyclomoteur, pas de retrait de points (Sécurité routière). Le scooter peut être immobilisé.",
       source: "Légifrance — Art. R431-1 du Code de la route",
       url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000006842331",
     },
@@ -65,7 +65,7 @@ window.LegalDatabase = {
       keywords: ["alcool","boire","ivre","alcoolémie"],
       title: "🇫🇷 Alcool au guidon — Art. R234-1 et L234-1",
       content:
-        "À partir de <strong>0,20 g/L</strong> de sang (0,10 mg/L d'air expiré) pour un permis probatoire ou en apprentissage, et de <strong>0,50 g/L</strong> (0,25 mg/L) pour les autres conducteurs : amende de la quatrième classe, immobilisation possible (R234-1).<br>À partir de <strong>0,80 g/L</strong> (0,40 mg/L) : délit, <strong>3 ans de prison et 9 000 € d'amende</strong>, et la moitié des points du permis en moins (L234-1).",
+        "À partir de <strong>0,20 g/L</strong> de sang (0,10 mg/L d'air expiré) pour un permis probatoire ou en apprentissage, et de <strong>0,50 g/L</strong> (0,25 mg/L) pour les autres conducteurs : amende de la quatrième classe, immobilisation possible (R234-1).<br>À partir de <strong>0,80 g/L</strong> (0,40 mg/L) : délit, <strong>3 ans de prison et 9 000 € d'amende</strong> (L234-1).",
       source: "Légifrance — Art. R234-1 et L234-1 du Code de la route (L234-1 en vigueur depuis le 20/08/2026)",
       url: "legifrance.gouv.fr/codes/article_lc/LEGIARTI000054724895",
     },
