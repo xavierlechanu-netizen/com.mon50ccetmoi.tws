@@ -42,3 +42,21 @@ for (const [titre, { fenetre, cle, autre, refus }] of Object.entries(DEMANDES)) 
     });
   }
 }
+
+// 27/12/2026 : sur un téléphone à 4 cœurs ou moins, une fenêtre « Mode Éco » (retirée depuis, vue aussi sur GitHub)
+// s'ouvrait en plein écran par-dessus la demande de localisation. Rien ne doit couvrir une demande, ni l'appli ensuite.
+test("téléphone à 4 cœurs : chaque demande d'accord reste touchable, puis l'appli est libre", async ({ page, context }) => {
+  page.on("dialog", (d) => d.dismiss().catch(() => {}));
+  await fakeIgnTiles(context);
+  await page.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", { value: 4 }));
+  await page.goto("/app.html", { waitUntil: "load" });
+  await expect(page.locator("#location-disclosure-modal")).toBeVisible();
+  await page.waitForTimeout(2500); // le temps que toutes les fenêtres du démarrage s'ouvrent
+
+  for (const [fenetre, reponse] of [["#cookie-consent-banner", "Tout refuser"], ["#rgpd-banner", "J'accepte"], ["#location-disclosure-modal", "J'accepte"]]) {
+    await page.locator(fenetre).getByRole("button", { name: reponse }).click({ timeout: 5000 });
+    await expect(page.locator(fenetre)).toHaveCount(0);
+  }
+  await page.locator("#route-search").click({ timeout: 5000 });
+  await page.locator("#btn-hazard-quick").click({ timeout: 5000 });
+});

@@ -25,13 +25,9 @@ Conformément aux exigences du **RGESN** (Référentiel Général d'Éco-concept
 - **Télémétrie Frugale :** Contrairement aux systèmes GPS ou boîtes noires classiques qui streament en permanence des coordonnées GPS et des accélérations vers des serveurs distants, le calcul de force G (`guardian-angel.js`, `blackbox.js`) est réalisé **100% en local (Edge Computing)** sur le terminal utilisateur (ou le boîtier ESP32).
 - **Gain Réseau & Carbone :** Économie estimée de plus de **95% de la bande passante** par trajet (~2 Mo évités par heure de route), réduisant considérablement la sollicitation des serveurs et des antennes relais 4G/5G.
 
-### 2.2. Mode Éco Sobriété & Gestion Énergétique Mobile
-- **Surveillance Proactive de la Batterie :** Intégration de l'API `navigator.getBattery()`. Dès que le niveau de batterie descend sous les 20% (hors charge), l'application bascule automatiquement en **Mode Éco** (`.lite-mode`).
-- **Détection Save-Data :** Respect du header / paramètre système `navigator.connection.saveData`.
-- **Allègement GPU & CPU :**
-  - Suppression automatique des filtres lourds `backdrop-filter: blur()`.
-  - Désactivation des canvas de particules 3D et des styles de carte Google Maps WebGL consommateurs de mémoire.
-  - Réduction de l'échauffement thermique des smartphones fixés sur guidon.
+### 2.2. Batterie & Économie de Données
+- **Mesure de la Batterie :** Niveau lu par `navigator.getBattery()` pour les indicateurs de session ; il ne change pas l'affichage (Mode Éco retiré le 27/12/2026).
+- **Détection Save-Data :** Si `navigator.connection.saveData` est actif, les tuiles de la carte ne sont pas téléchargées d'avance le long du trajet (`offline-route.js`).
 
 ### 2.3. Green AI (Frugalité de l'Intelligence Artificielle)
 - **Cache d'Inférence Local (LRU / SessionStorage) :** Les requêtes conversationnelles posées à Nexus Atlas (Gemini 1.5 Flash) portant sur des questions récurrentes (Code de la route, législation débridage, vignette Crit'Air, démarches d'assurance) sont mises en cache côté client.
@@ -47,13 +43,13 @@ Le **RGESN** (publié par la DINUM, l'ARCEP, l'Ademe et le CGDD en 2024) constit
 | Critère RGESN | Intitulé | Implémentation mon 50cc et moi |
 | :--- | :--- | :--- |
 | **4.5** | Optimiser les contenus multimédias | Les images d'interface utilisent les formats compressés (WebP via build Vite), les icônes sont vectorielles (FontAwesome SVG). Le Service Worker assure le cache local pour éviter le re-téléchargement. |
-| **4.8** | Utiliser le chargement différé des contenus | Les scripts non-critiques sont chargés en `defer`. Les modules lourds (cartographie 3D, particules WebGL) ne s'initialisent pas en Mode Éco. |
+| **4.8** | Utiliser le chargement différé des contenus | Les scripts non-critiques sont chargés en `defer`. |
 | **5.1** | Limiter le nombre de requêtes réseau | Le post-build regroupe 58 scripts JS en un seul bundle (`mon50cc-bundle.js`). Le cache d'inférence IA (sessionStorage) évite les appels Cloud redondants. |
 | **5.4** | Réduire le volume de données transféré | Edge Computing pour la télémétrie (calcul G-force local), compression gzip des assets statiques (Firebase Hosting), stratégie Stale-While-Revalidate du Service Worker. |
-| **5.6** | Adapter le service au contexte réseau | Détection de `navigator.connection.saveData` et bascule automatique en Mode Éco pour les connexions lentes ou économes. |
+| **5.6** | Adapter le service au contexte réseau | Si `navigator.connection.saveData` est actif, pas de téléchargement anticipé des tuiles du trajet (`offline-route.js`). |
 | **7.1** | Mettre en place une stratégie de cache HTTP | Cache statique PWA (`sw.js`) avec versioning des assets. Headers HTTP `Cache-Control` configurés via `firebase.json` pour les fichiers statiques. |
 | **7.3** | Utiliser un cache applicatif | Cache d'inférence Gemini (sessionStorage), cache Firestore local (`enablePersistence`), cache de géocodage Google Maps. |
-| **8.1** | S'assurer de la frugalité du terminal | Surveillance de la batterie (`navigator.getBattery()`), désactivation automatique des effets GPU lourds, throttling adaptatif des capteurs DeviceMotion à l'arrêt. |
+| **8.1** | S'assurer de la frugalité du terminal | Mesure de la batterie (`navigator.getBattery()`), throttling adaptatif des capteurs DeviceMotion à l'arrêt. |
 
 ---
 

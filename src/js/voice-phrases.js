@@ -54,9 +54,6 @@ export const PHRASES = {
   "Profil Voiture Sans Permis configuré. Voies rapides interdites.": { en: "Microcar profile set. Expressways excluded.", es: "Perfil de coche sin carné configurado. Vías rápidas excluidas." },
   "Profil véhicule sauvegardé. Prêt pour le départ.": { en: "Vehicle profile saved. Ready to go.", es: "Perfil del vehículo guardado. Listo para salir." },
   "Alerte Verglas et adhérence réduite détectée. Grip en dessous de 50 pour cent.": { en: "Black ice and reduced grip detected. Grip below 50 percent.", es: "Hielo y adherencia reducida detectados. Agarre por debajo del 50 por ciento." },
-  "Mode Éco activé pour des performances optimales.": { en: "Eco mode on for optimal performance.", es: "Modo eco activado para un rendimiento óptimo." },
-  "Mode Éco Performances activé.": { en: "Eco performance mode on.", es: "Modo eco rendimiento activado." },
-  "Mode Performances Maximales activé.": { en: "Maximum performance mode on.", es: "Modo de máximo rendimiento activado." },
 
   // --- Sécurité, Ange Gardien, SOS ---
   "SOS manuel activé. Annulez si vous allez bien.": { en: "Manual SOS on. Cancel if you are okay.", es: "SOS manual activado. Cancele si está bien." },

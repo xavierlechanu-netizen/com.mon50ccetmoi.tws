@@ -5,7 +5,7 @@ import { registerAction } from './actionRegistry.js';
  * ============================================================
  * ESG TELEMETRY & SOBRIETY MANAGER — mon50ccetmoi
  * Aligné sur les critères de performance durable Fruggr (ESG IT)
- * - Pilier E : Détection batterie basse, Data-Saver, calcul CO2e évité
+ * - Pilier E : Mesure de la batterie, calcul CO2e évité
  * - Pilier S : Statut d'accessibilité RGAA 4.1.2
  * - Pilier G : Frugalité IA et traçabilité Edge Computing
  * ============================================================
@@ -27,13 +27,10 @@ import { registerAction } from './actionRegistry.js';
         bytesSavedEstimate: 0,
         co2SavedGrams: 0,    // Estimation gCO2e basée sur 1 request = ~0.06g CO2e
         batteryLevel: null,
-        isCharging: null,
-        autoEcoTriggered: false
+        isCharging: null
       };
 
       this.initBatteryMonitoring();
-      this.initNetworkMonitoring();
-      this.bindEcoState();
       
       console.log(`[ESG-IT / Fruggr] Gestionnaire de Sobriété Numérique initialisé (v${this.version})`);
     }
@@ -60,65 +57,10 @@ import { registerAction } from './actionRegistry.js';
     updateBatteryStatus(battery) {
       this.metrics.batteryLevel = Math.round(battery.level * 100);
       this.metrics.isCharging = battery.charging;
-
-      // Déclenchement automatique du Mode Éco si batterie <= 20% et non en charge
-      if (battery.level <= 0.20 && !battery.charging && !this.metrics.autoEcoTriggered) {
-        if (!window.isLiteMode) {
-          console.warn('[ESG-IT] Batterie faible (<=20%) : Activation automatique du Mode Éco Sobriété.');
-          this.metrics.autoEcoTriggered = true;
-          this.setEcoMode(true, true);
-        }
-      }
     }
 
     /**
-     * 2. Surveillance du Réseau & Mode Économie de Données
-     */
-    initNetworkMonitoring() {
-      // Détection Save-Data (HTTP Client Hint / Navigator Connection)
-      if (navigator.connection && navigator.connection.saveData) {
-        console.info('[ESG-IT] Paramètre Save-Data détecté : Passage en mode frugal.');
-        if (!window.isLiteMode) {
-          this.setEcoMode(true, false);
-        }
-      }
-    }
-
-    /**
-     * 3. Contrôle du Mode Éco
-     */
-    bindEcoState() {
-      // Synchronisation initiale
-      if (typeof window.isLiteMode === 'undefined') {
-        window.isLiteMode = localStorage.getItem('liteMode') === 'true';
-      }
-      if (window.isLiteMode) {
-        document.body?.classList.add('lite-mode');
-      }
-    }
-
-    setEcoMode(enable, isAuto = false) {
-      window.isLiteMode = !!enable;
-      localStorage.setItem('liteMode', window.isLiteMode ? 'true' : 'false');
-
-      if (document.body) {
-        if (window.isLiteMode) {
-          document.body.classList.add('lite-mode');
-        } else {
-          document.body.classList.remove('lite-mode');
-        }
-      }
-
-      // Notifier les composants d'interface
-      window.dispatchEvent(new CustomEvent('esg-mode-change', {
-        detail: { isLiteMode: window.isLiteMode, isAuto }
-      }));
-
-      console.info(`[ESG-IT] Mode Éco ${window.isLiteMode ? 'ACTIVÉ' : 'DÉSACTIVÉ'} ${isAuto ? '(Automatique)' : ''}`);
-    }
-
-    /**
-     * 4. Enregistrement des gains de sobriété (Green IT & Edge)
+     * 2. Enregistrement des gains de sobriété (Green IT & Edge)
      */
     logCacheHit(estimatedBytes = 15000) {
       this.metrics.cacheHits++;
@@ -145,7 +87,7 @@ import { registerAction } from './actionRegistry.js';
     }
 
     /**
-     * 5. Rapport d'Indicateurs Fruggr-ready
+     * 3. Rapport d'Indicateurs Fruggr-ready
      */
     getMetrics() {
       const totalOps = this.metrics.networkRequests + this.metrics.cacheHits + this.metrics.edgeComputations;
