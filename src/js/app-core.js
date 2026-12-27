@@ -30,7 +30,6 @@ try {
   console.warn("[app-core] Synchronous session restore failed:", e);
 }
 
-import './lite-mode.js';
 import './menu-navigation.js';
 import './i18n.js';
 import './pwa-install.js';
@@ -111,11 +110,10 @@ window.initMapController = async function () {
       center: { lat: 48.8566, lng: 2.3522 },
       zoom: 16,
       mapId: (typeof CONFIG !== 'undefined' && CONFIG?.MAPS?.MAP_ID) ? CONFIG.MAPS.MAP_ID : "DEMO_MAP_ID",
-      styles: window.isLiteMode ? [] : DARK_MAP_STYLE, // Retirer style lourd en lite
+      styles: DARK_MAP_STYLE,
       disableDefaultUI: true,
       zoomControl: false,
-      tilt: window.isLiteMode ? 0 : 45, // Pas de 3D en lite
-      mapTypeId: window.isLiteMode ? "roadmap" : undefined,
+      tilt: 45,
       gestureHandling: "greedy",
     });
 

@@ -301,7 +301,6 @@ for (const [url, champ] of [["/app.html", "#route-search"], ["/radar-danger.html
   await page.setViewportSize({ width: 375, height: 812 });
   // Le GPS simulé de Playwright ne donne pas de vitesse : on l'ajoute à chaque relevé
   await page.addInitScript(({ latitude, longitude }) => {
-    localStorage.setItem("liteMode", "false"); // sinon « Mode Éco ? » couvre l'écran sur une petite machine (GitHub)
     window.testSpeed = 30 / 3.6; // 30 km/h
     const fix = () => ({ coords: { latitude, longitude, accuracy: 5, speed: window.testSpeed, heading: 0, altitude: null }, timestamp: Date.now() });
     navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok(fix()), 50);

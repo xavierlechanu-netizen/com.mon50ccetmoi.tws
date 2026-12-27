@@ -10,7 +10,6 @@ describe('ESGTelemetryManager (Fruggr & ESG IT)', () => {
     // Réinitialiser le DOM et l'état global avant chaque test
     document.body.innerHTML = '';
     window.ESGManager = undefined;
-    window.isLiteMode = undefined;
     localStorage.clear();
     
     // Injecter le script dans le JSDOM
@@ -55,18 +54,6 @@ describe('ESGTelemetryManager (Fruggr & ESG IT)', () => {
     expect(manager.metrics.aiRequestsSaved).toBe(5);
     expect(manager.metrics.bytesSavedEstimate).toBe(25000); // 5 * 5000
     expect(manager.metrics.co2SavedGrams).toBeCloseTo(2.25, 3);
-  });
-
-  test('Doit basculer en Mode Éco manuellement et mettre à jour localStorage', () => {
-    const manager = window.ESGManager;
-    
-    expect(window.isLiteMode).toBeFalsy();
-    
-    manager.setEcoMode(true);
-    
-    expect(window.isLiteMode).toBe(true);
-    expect(localStorage.getItem('liteMode')).toBe('true');
-    expect(document.body.classList.contains('lite-mode')).toBe(true);
   });
 
   test('Doit inclure les normes de la famille ISO/IEC 27000 dans le rapport', () => {

@@ -130,7 +130,6 @@ window.exportMyData = async function () {
       preferences: {
         theme: localStorage.getItem("theme"),
         language: localStorage.getItem("language"),
-        lite_mode: localStorage.getItem("lite_mode"),
         mic_consent: localStorage.getItem("cnil_mic"),
         cam_consent: localStorage.getItem("cnil_cam"),
       },
