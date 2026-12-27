@@ -15,7 +15,7 @@ function loadModule(file, names) {
   return new Function(`${code}; return { ${names.join(", ")} };`)();
 }
 
-const S = loadModule("src/js/sovereign-session.js", ["tokenTimes", "createSovereignSession", "SOS_TOKEN_KEY", "withSovereignProfile"]);
+const S = loadModule("src/js/sovereign-session.js", ["tokenTimes", "createSovereignSession", "SOS_TOKEN_KEY", "withSovereignProfile", "withPhoneSettings"]);
 const { SovereignClient } = loadModule("sovereign-core/client/sovereign-sdk.js", ["SovereignClient"]);
 
 const NOW = 1_800_000_000_000;
@@ -211,4 +211,14 @@ test("session : le serveur fait foi, la date d'inscription la plus ancienne gagn
   expect(withSovereignProfile({ registrationDate: 0 }, p).registrationDate).toBe(Date.parse("2026-01-02"));
   expect(withSovereignProfile({ registrationDate: Date.parse("2025-07-01") }, p).registrationDate).toBe(Date.parse("2025-07-01"));
   expect(withSovereignProfile({ a: 1 }, null)).toEqual({ a: 1 });
+});
+
+// 27/12/2026 : se reconnecter, ou ouvrir une console d'administration, remettait le véhicule sur « 2T »
+test("réglages du téléphone repris pour le même compte, jamais pour un autre", () => {
+  const cached = { uid: "u1", motor: "vsp", crewMode: "solo", critAir: { classe: 1 }, totalDistance: 42, role: "admin", isGold: true };
+  expect(S.withPhoneSettings({ uid: "u1", role: "user" }, cached))
+    .toEqual({ uid: "u1", role: "user", motor: "vsp", crewMode: "solo", critAir: { classe: 1 }, totalDistance: 42 });
+  expect(S.withPhoneSettings({ uid: "u2" }, cached)).toEqual({ uid: "u2" });
+  expect(S.withPhoneSettings({ uid: "u1" }, null)).toEqual({ uid: "u1" });
+  expect(S.withPhoneSettings({ uid: undefined }, { motor: "vsp" })).toEqual({ uid: undefined });
 });

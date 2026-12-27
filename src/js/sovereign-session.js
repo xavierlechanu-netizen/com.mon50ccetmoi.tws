@@ -41,6 +41,20 @@ export function withSovereignProfile(session, p) {
   return out;
 }
 
+/**
+ * Réglages connus de ce téléphone seulement (le serveur ne les a pas) : repris si c'est le même compte.
+ * Jamais le rôle ni le GOLD, que seul le serveur décide.
+ */
+export function withPhoneSettings(session, cached) {
+  const uid = session.sovereignUid || session.uid;
+  if (!uid || !cached || (cached.sovereignUid || cached.uid) !== uid) return session;
+  const out = { ...session };
+  for (const k of ["motor", "crewMode", "critAir", "totalDistance"]) {
+    if (out[k] === undefined && cached[k] !== undefined) out[k] = cached[k];
+  }
+  return out;
+}
+
 export function tokenTimes(token) {
   try {
     const part = String(token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
