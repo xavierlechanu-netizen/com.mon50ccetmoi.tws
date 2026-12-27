@@ -2,7 +2,7 @@ import { db, auth, CONFIG, secureGetItem, secureSetItem, firebase } from './conf
 import { registerAction } from './actionRegistry.js';
 import { comptes, onAuthChange, comptesErrorMessage, deconnecterCeTelephone } from './comptes.js';
 import { sovereignProfile } from './sovereign.js';
-import { withSovereignProfile } from './sovereign-session.js';
+import { withSovereignProfile, withPhoneSettings } from './sovereign-session.js';
 import { getReferralCode } from './referral.js';
 
 // Comptes : Firebase ou serveur souverain selon CONFIG.BACKEND_MODE.comptes (comptes-core.js).
@@ -47,6 +47,15 @@ window.cacheGetItem = function (key) {
     return raw;
   }
 };
+
+/** Session gardée sur ce téléphone, ou null (absente ou illisible) */
+function cachedSession() {
+  try {
+    return JSON.parse(window.cacheGetItem("session"));
+  } catch {
+    return null;
+  }
+}
 
 // IMPORTANT : secureSetItem / secureGetItem sont déjà définis dans config.js
 // (couche hybride IndexedDB + RAM Cache). NE PAS les écraser ici.
@@ -193,7 +202,7 @@ window.login = async function (username, password) {
 
     if (!user) {
       // Session souveraine sans pont Firebase : profil réduit venu du serveur souverain
-      const session = { ...sessionFromSovereign(compte), lastSeen: Date.now() };
+      const session = { ...withPhoneSettings(sessionFromSovereign(compte), cachedSession()), lastSeen: Date.now() };
       cacheSetItem("session", JSON.stringify(session));
       window.session = session;
       window.location.href = session.role === "admin" ? "admin-nexus.html" : "app.html";
@@ -375,6 +384,7 @@ window.checkAuth = function (requireAdmin = false) {
           if (compte) session.sovereignUid = compte.uid;
         }
 
+        session = withPhoneSettings(session, cachedSession());
         if (comptes.mode === "SOVEREIGN") session = withSovereignProfile(session, await sovereignProfile());
 
         if (requireAdmin && session.role !== "admin") {
@@ -414,12 +424,7 @@ if (comptes.mode === "SOVEREIGN") {
     const profile = await sovereignProfile();
     const compte = comptes.compteSouverain();
     if (!profile || !compte) return; // hors réseau : on garde la session telle quelle
-    let cached = window.session;
-    try {
-      cached = cached || JSON.parse(window.cacheGetItem("session"));
-    } catch {
-      /* cache illisible : on repart du compte */
-    }
+    const cached = window.session || cachedSession(); // cache illisible : on repart du compte
     const base = cached && (cached.sovereignUid || cached.uid) === compte.uid ? cached : sessionFromSovereign(compte);
     window.session = withSovereignProfile(base, profile);
     cacheSetItem("session", JSON.stringify(window.session));

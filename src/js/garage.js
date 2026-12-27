@@ -36,6 +36,17 @@ window.VirtualGarage = {
     localStorage.setItem("virtual_garage", JSON.stringify(this.data));
   },
 
+  /** Véhicule enregistré dans le profil (marque et modèle) */
+  getProfileModel: function () {
+    return [window.session?.brand, window.session?.model].filter(Boolean).join(" ");
+  },
+
+  /** Modèle affiché : celui saisi ici, sinon le véhicule du profil (« Mon 50cc » = rien n'a été saisi) */
+  getModel: function () {
+    const typed = this.data.model;
+    return (typed && typed !== "Mon 50cc" ? typed : this.getProfileModel()) || "Mon 50cc";
+  },
+
   getAppDistance: function () {
     return window.session?.totalDistance || 0; // odomètre de l'appli (app-features.js)
   },
@@ -51,7 +62,8 @@ window.VirtualGarage = {
 
   updateVehicle: function () {
     // Les champs sont lus ici : un data-action ne sait pas passer leur valeur
-    this.data.model = document.getElementById("garage-model").value.trim();
+    const typed = document.getElementById("garage-model").value.trim();
+    this.data.model = typed === this.getProfileModel() ? "" : typed; // même véhicule : le profil reste la référence
     this.data.initialKm = parseFloat(document.getElementById("garage-initial-km").value) || 0;
     this.data.appKmBase = this.getAppDistance();
     this.saveData();
@@ -152,7 +164,7 @@ overlay.innerHTML = `
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                     <div style="flex: 1;">
                         <label for="garage-model" style="font-size: 0.8rem; color: #777;">Modèle du scooter</label>
-                        <input type="text" id="garage-model" value="${escapeHtml(this.data.model || "")}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
+                        <input type="text" id="garage-model" value="${escapeHtml(this.getModel())}" style="width: 100%; background: #222; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 10px; box-sizing: border-box; margin-top: 5px; outline: none;">
                     </div>
                 </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">

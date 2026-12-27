@@ -35,3 +35,27 @@ test("garage : compteur saisi + seulement les km roulés ensuite", () => {
     window.session.totalDistance = 42;
     expect(window.VirtualGarage.getTotalKm()).toBe(5012);
 });
+
+// 27/12/2026 : « Mon Garage » affichait toujours « Mon 50cc », même avec un véhicule enregistré dans le profil
+test("garage : reprend le véhicule du profil tant que rien d'autre n'est saisi", () => {
+    load("garage.js");
+    const G = window.VirtualGarage;
+    window.session = {};
+    expect(G.getModel()).toBe("Mon 50cc");
+    window.session = { brand: "Baotian", model: "BT49" };
+    G.openUI();
+    expect(document.getElementById("garage-model").value).toBe("Baotian BT49");
+
+    // Kilométrage enregistré sans toucher au modèle : un changement dans le profil suit toujours
+    document.getElementById("garage-initial-km").value = "1200";
+    G.updateVehicle();
+    window.session.model = "BT50";
+    expect(G.getModel()).toBe("Baotian BT50");
+    expect(G.data.initialKm).toBe(1200);
+
+    // Modèle saisi ici : il est gardé
+    document.getElementById("garage-model").value = "Mon Jog bleu";
+    G.updateVehicle();
+    G.loadData();
+    expect(G.getModel()).toBe("Mon Jog bleu");
+});
