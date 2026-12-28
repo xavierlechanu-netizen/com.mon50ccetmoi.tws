@@ -34,7 +34,7 @@ export const isGold = () => window.session?.isGold === true;
 export function openGoldOffer(feature = "Cette option") {
   const base = `« ${feature} » fait partie du compte GOLD.
 
-Gratuit pour tous : GPS sans autoroute, SOS, détection de chute, dangers signalés.`;
+Gratuit pour tous : GPS sans autoroute, SOS, détection de chute, dangers signalés, Pit Stop.`;
   alert(isPlayStoreApp() ? base : `${base}
 
 GOLD n'est pas encore en vente.`);

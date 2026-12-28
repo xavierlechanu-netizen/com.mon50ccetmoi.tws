@@ -328,7 +328,7 @@ for (const [url, champ] of [["/app.html", "#route-search"], ["/radar-danger.html
 
 // Serveur simulé pour un pilote connecté : aucun point réel ne bouge, aucun danger n'est vraiment signalé.
 // Renvoie la liste des gains demandés : [motif, preuve].
-async function fakePointsServer(page) {
+async function fakePointsServer(page, balance = 100) {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   const token = `${b64({ alg: "ES256" })}.${b64({ uid: "e2e", iat: now, exp: now + 86400 })}.x`;
@@ -344,7 +344,7 @@ async function fakePointsServer(page) {
       gains.push([reason, metadata]);
       return json({ success: true, balance: 125, delta: 25 });
     }
-    if (pathname.endsWith("/points")) return json({ balance: 100, history: [] });
+    if (pathname.endsWith("/points")) return json({ balance, history: [] });
     if (pathname.endsWith("/hazards")) return json({ hazards: [] });
     return r.abort();
   });
@@ -354,6 +354,24 @@ async function fakePointsServer(page) {
   }, token);
   return gains;
 }
+
+test("Marketplace : elle lit les vrais points et dit qu'il n'y a pas encore d'annonce", async ({ page }) => {
+  await fakePointsServer(page);
+  await openApp(page);
+  await page.evaluate(() => window.openMarketplaceCheck());
+  await expect(page).toHaveURL(/marketplace/);
+  await expect(page.locator("#user-bvc-balance")).toHaveText("100 Pts mon50cc");
+  await expect(page.locator("#exchange-listings-container")).toContainText("Pas encore d'annonce");
+  await expect(page.locator("button:disabled", { hasText: "Publier" })).toBeVisible();
+});
+
+test("Marketplace : refusée sous 5 points, avec le vrai solde", async ({ page }) => {
+  await fakePointsServer(page, 3);
+  await openApp(page);
+  const message = page.waitForEvent("dialog", (d) => /Marketplace/.test(d.message()));
+  await page.evaluate(() => { window.openMarketplaceCheck(); });
+  expect((await message).message()).toContain("Vous avez actuellement : 3 point(s)");
+});
 
 test("points : le palier de 50 km et le plein sont demandés au serveur", async ({ page }) => {
   const gains = await fakePointsServer(page);
@@ -365,6 +383,38 @@ test("points : le palier de 50 km et le plein sont demandés au serveur", async 
     return window.PitStopSystem.declareFill();
   });
   expect(gains.map(([reason]) => reason)).toContain("FUEL_DECLARED");
+});
+
+test("Pit Stop : les km roulés depuis le plein sont comptés", async ({ page }) => {
+  await fakePointsServer(page);
+  await page.clock.install();
+  await openApp(page);
+  await page.clock.runFor(5000);
+  await page.evaluate(() => {
+    window.PitStopSystem.showModal();
+    document.getElementById("pitstop-range").value = "100";
+    return window.PitStopSystem.declareFill();
+  });
+  // environ 330 m vers le nord toutes les 30 s (40 km/h)
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate((i) => { window.isRiding = true; window.currentPosition = { lat: 45.36 + i * 0.003, lng: 4.19 }; }, i);
+    await page.clock.runFor(30_000);
+  }
+  expect(await page.evaluate(() => window.PitStopSystem.fuelStatusText())).toMatch(/^1 km depuis/);
+});
+
+test("Pit Stop : ouvert sans compte GOLD, aucun bouton de la carte ne recouvre sa fenêtre", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem("rgpd_gps_consent", "true"));
+  await openApp(page);
+  await page.locator("#cookie-consent-banner button").first().click({ timeout: 5000 });
+  await page.locator("#pitstop-hud-btn").click();
+  for (const bouton of [".insurer-quick-link", "#apple-smart-dock"]) {
+    expect(await page.evaluate((sel) => {
+      const { left, top, width, height } = document.querySelector(sel).getBoundingClientRect();
+      return Boolean(document.elementFromPoint(left + width / 2, top + height / 2)?.closest("#pitstop-modal"));
+    }, bouton), bouton).toBe(true);
+  }
 });
 
 test("page Radar : la case « Où vas-tu ? » et le panneau Signaler sont devant la carte", async ({ page }) => {
