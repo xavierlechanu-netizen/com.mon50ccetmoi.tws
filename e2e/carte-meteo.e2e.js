@@ -1,28 +1,21 @@
-// Téléphone (28/12/2026) : « Espace Assureur » passait sur la carte météo, température et rafales illisibles.
-import { test, expect } from "@playwright/test";
+// « Espace Assureur » : sur ordinateur seulement (Xavier, 28/12/2026). Sur téléphone il passait sur la carte météo.
+import { test, expect, devices } from "@playwright/test";
 import { fakeIgnTiles } from "./helpers.js";
 
-test.use({ permissions: ["geolocation"], geolocation: { latitude: 48.8471, longitude: 2.419 }, serviceWorkers: "block" });
+const { defaultBrowserType: _, ...tablette } = devices["Galaxy Tab S4 landscape"];
+const { defaultBrowserType: __, ...telephone } = devices["Pixel 5"];
 
-for (const width of [320, 375]) test(`carte météo lisible à ${width} px, lien assureur de retour une fois fermée`, async ({ page, context }) => {
-  await page.setViewportSize({ width, height: 764 });
-  page.on("dialog", (d) => d.dismiss().catch(() => {}));
+for (const [nom, options, visible] of [
+  ["téléphone 320 px", { ...telephone, viewport: { width: 320, height: 640 } }, false],
+  ["téléphone 375 px", { ...telephone, viewport: { width: 375, height: 764 } }, false],
+  ["tablette", tablette, false],
+  ["ordinateur", { viewport: { width: 1280, height: 800 } }, true],
+]) test(`lien assureur, ${nom} : ${visible ? "affiché" : "masqué"}`, async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ ...options, baseURL, serviceWorkers: "block" });
   await fakeIgnTiles(context);
-  await context.route("**/api/v1/meteo/point**", (r) =>
-    r.fulfill({ json: { temp: 7, rafales: 38, issues: [] }, headers: { "Access-Control-Allow-Origin": "*" } }),
-  );
-  await page.addInitScript(() => localStorage.setItem("location_consent_accepted", "true"));
+  const page = await context.newPage();
+  page.on("dialog", (d) => d.dismiss().catch(() => {}));
   await page.goto("/app.html", { waitUntil: "load" });
-
-  const carte = page.locator("#weather-assistant-card");
-  const lien = page.locator(".insurer-quick-link");
-  await expect(carte).toContainText("rafales 38 km/h");
-  await expect(lien).toBeHidden();
-
-  // Les bandeaux du bas recouvrent la carte sur un petit écran : on les ferme avant de la toucher
-  await page.locator("#cookie-consent-banner").getByRole("button", { name: "Tout refuser" }).click();
-  await page.addStyleTag({ content: "#rgpd-banner { display: none !important; }" });
-  await carte.click();
-  await expect(carte).toBeHidden();
-  await expect(lien).toBeVisible();
+  await expect(page.locator(".insurer-quick-link")).toBeVisible({ visible });
+  await context.close();
 });
