@@ -23,7 +23,8 @@ test("la page Sources donne les liens officiels et dit que l'appli est indépend
 });
 
 test("la page Sources est accessible depuis l'accueil, la connexion et le profil", () => {
-  for (const f of ["src/index.html", "src/login.html", "src/profile.html"]) expect(read(f)).toContain("sources.html");
+  expect(read("src/index.html")).toContain('href="/sources"');
+  for (const f of ["src/login.html", "src/profile.html"]) expect(read(f)).toContain("sources.html");
   expect(read("src/public/sitemap.xml")).toContain("https://mon50ccetmoi.com/sources<");
 });
 
