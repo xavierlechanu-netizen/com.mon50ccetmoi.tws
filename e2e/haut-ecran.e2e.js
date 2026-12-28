@@ -16,4 +16,8 @@ for (const width of [320, 375]) test(`haut de l'écran à ${width} px : la vites
   const bouton = await page.locator("#btn-roadbook-record").boundingBox();
   expect(bouton.y).toBeGreaterThanOrEqual(vitesse.y + vitesse.height);
   await expect(page.locator("#radar-hud")).toBeHidden();
+
+  // Carte météo ouverte (même classe que weather-assistant.js) : le bouton ne dépasse pas derrière
+  await page.evaluate(() => document.body.classList.add("carte-meteo"));
+  await expect(page.locator("#btn-roadbook-record")).toBeHidden();
 });
