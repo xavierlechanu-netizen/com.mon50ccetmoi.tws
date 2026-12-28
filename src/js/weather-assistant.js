@@ -48,6 +48,9 @@ window.WeatherAssistant = {
         const bubble = document.getElementById("weather-hud");
         if (bubble) bubble.style.visibility = "hidden";
 
+        // Permet au CSS de masquer ce qui passerait sur la carte ouverte (PR 316)
+        document.body.classList.add("carte-meteo");
+
         // Show card with a small animation
         card.style.display = "flex";
         card.animate([
@@ -61,6 +64,7 @@ window.WeatherAssistant = {
         if (card) {
             const finish = () => {
                 card.style.display = "none";
+                document.body.classList.remove("carte-meteo");
                 const bubble = document.getElementById("weather-hud");
                 if (bubble) bubble.style.visibility = "visible";
             };
