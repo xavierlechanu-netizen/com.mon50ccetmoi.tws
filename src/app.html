@@ -339,13 +339,24 @@
         font-size: 12px !important;
       }
 
+      /* Radar (bord rouge, « SCANNING... ») : caché sous la recherche, seul son bas dépassait */
+      #radar-hud {
+        display: none !important;
+      }
+
       /* Carte météo : sous la vitesse, qui cachait le début du texte */
       #weather-assistant-card {
         top: 172px !important;
       }
 
+      /* Carte météo ouverte : le cadre du bouton dépassait derrière elle */
+      body.carte-meteo #hud-side-buttons {
+        visibility: hidden;
+      }
+
+      /* Sous la vitesse (elle finit à 164 px), qui cachait le début du bouton */
       #hud-side-buttons {
-        top: 136px !important;
+        top: 172px !important;
         right: 12px !important;
       }
     }
