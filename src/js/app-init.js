@@ -1,5 +1,6 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
+import { pointsSouverains } from './points.js';
 
 /**
  * app-init.js — Scripts extraits de app.html (Phase 3 Refactorisation)
@@ -13,21 +14,14 @@ import { registerAction } from './actionRegistry.js';
   // 1. MARKETPLACE ACCESS CHECK (Zero Trust)
   // =====================================================================
   window.openMarketplaceCheck = async function () {
-    // Ne jamais faire confiance à window.session.uid. Utiliser l'état Firebase Auth vérifié.
-    const user = typeof firebase !== 'undefined' ? firebase.auth().currentUser : null;
-    if (!user) {
+    // Le solde vient du serveur, jamais de window.session
+    if (!pointsSouverains?.possible()) {
       alert("Vous devez être connecté.");
       return;
     }
-    
+
     try {
-      const doc = await firebase
-        .firestore()
-        .collection("users")
-        .doc(user.uid)
-        .get();
-        
-      const userPoints = doc.exists ? doc.data().bvcPoints || 0 : 0;
+      const { balance: userPoints } = await pointsSouverains.soldeEtHistorique(1);
 
       if (userPoints >= 5) {
         window.location.href = "marketplace.html";

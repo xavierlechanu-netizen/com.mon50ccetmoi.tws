@@ -1,6 +1,7 @@
 import { db, auth, CONFIG, secureGetItem, secureSetItem } from './config.js';
 import { registerAction } from './actionRegistry.js';
-import { onAuthChange } from './comptes.js';
+import { sovereignSession } from './sovereign.js';
+import { createPointsSouverains } from './points-core.js';
 import { escapeHtml, safeId, safeActionText, safeNumber, safeImageUrl } from './html-escape.js';
 
 /**
@@ -12,8 +13,6 @@ import { escapeHtml, safeId, safeActionText, safeNumber, safeImageUrl } from './
 window.ExchangeMarket = {
   listings: [],
   filteredListings: [],
-  firestoreUnsubscribe: null,
-  userUnsubscribe: null,
   currentCategory: "all",
   searchQuery: "",
   priceTypeFilter: "all",
@@ -23,93 +22,28 @@ window.ExchangeMarket = {
   userBvc: 0,
 
   init: function () {
-    this.listenToUserBvc();
-    this.listenToListings();
+    this.lireSolde();
+    this.applyFiltersAndRender();
     this.setupUIListeners();
   },
 
-  /**
-   * Écoute en temps réel le solde BVC de l'utilisateur connecté via Firestore.
-   */
-  listenToUserBvc: function () {
-    if (this.userUnsubscribe) this.userUnsubscribe();
-
-    const checkUser = () => {
-      if (!window.db) return;
-      const user = firebase.auth().currentUser;
-      if (user) {
-        this.userUnsubscribe = window.db
-          .collection("users")
-          .doc(user.uid)
-          .onSnapshot((doc) => {
-            if (doc.exists) {
-              const data = doc.data();
-              this.userBvc = data.bvc_points || data.bvcPoints || data.bvc || 0;
-              if (window.session) {
-                window.session.vehicleModel = data.vehicleModel || "universel";
-              }
-              localStorage.setItem("bvc_points", this.userBvc);
-              this.updateBvcDisplay(this.userBvc);
-              this.applyFiltersAndRender(); // Re-render in case vehicleModel changed
-            }
-          });
-      } else {
-        const localBvc = parseInt(localStorage.getItem("bvc_points")) || 0;
-        this.userBvc = localBvc;
-        this.updateBvcDisplay(localBvc);
-      }
-    };
-
-    if (window.firebase && firebase.auth()) {
-      onAuthChange(() => {
-        checkUser();
-        // Le premier essai part souvent avant que la session soit retrouvée : Firestore le refuse
-        this.listenToListings();
-      });
-    } else {
-      checkUser();
+  lireSolde: async function () {
+    const points = createPointsSouverains({ sovereign: sovereignSession }); // pas points.js : il charge la carte
+    if (!points.possible()) return;
+    try {
+      const { balance } = await points.soldeEtHistorique(1);
+      this.userBvc = balance;
+      this.updateBvcDisplay(balance);
+    } catch (e) {
+      console.warn("[ExchangeMarket] Solde indisponible :", e && e.message);
     }
   },
 
   updateBvcDisplay: function (amount) {
     const el = document.getElementById("user-bvc-balance");
     if (el) {
-      el.textContent = `${amount.toLocaleString("fr-FR")} mon50cc`;
+      el.textContent = `${amount.toLocaleString("fr-FR")} Pts mon50cc`;
     }
-  },
-
-  /**
-   * Écoute en temps réel les annonces de la communauté dans Firestore.
-   * Limite à 50 annonces pour éviter la surcharge (A11 OWASP - DoS).
-   */
-  listenToListings: function () {
-    if (!window.db) {
-      console.warn("[ExchangeMarket] Firestore non disponible. Nouvelle tentative dans 1s...");
-      setTimeout(() => this.listenToListings(), 1000);
-      return;
-    }
-
-    if (this.firestoreUnsubscribe) this.firestoreUnsubscribe();
-
-    this.firestoreUnsubscribe = window.db
-      .collection("exchange_listings")
-      .orderBy("createdAt", "desc")
-      .limit(50)
-      .onSnapshot((snapshot) => {
-        this.listings = [];
-        snapshot.forEach((doc) => {
-          this.listings.push({ id: doc.id, ...doc.data() });
-        });
-        this.applyFiltersAndRender();
-      }, (error) => {
-        console.error("[ExchangeMarket] Erreur d'écoute Firestore:", error);
-        const container = document.getElementById("exchange-listings-container");
-        if (container) {
-          container.textContent = firebase.auth().currentUser
-            ? "Impossible de charger les annonces pour le moment. Réessayez dans un instant."
-            : "Connectez-vous pour voir les annonces.";
-        }
-      });
   },
 
   setupUIListeners: function () {
@@ -485,8 +419,8 @@ window.ExchangeMarket = {
 container.innerHTML = `
         <div style="grid-column: 1 / -1; text-align:center; padding:50px 20px; background:rgba(15,20,30,0.5); border-radius:15px; border:1px dashed rgba(0,242,255,0.2);">
           <i class="fa-solid fa-box-open" style="font-size:3rem; color:#00f2ff; margin-bottom:15px; opacity:0.6;"></i>
-          <h3 style="color:#fff; margin-bottom:8px;">Aucune annonce trouvée</h3>
-          <p style="color:#888; font-size:0.9rem;">Modifiez vos filtres ou soyez le premier à publier une annonce dans cette catégorie !</p>
+          <h3 style="color:#fff; margin-bottom:8px;">Pas encore d'annonce</h3>
+          <p style="color:#888; font-size:0.9rem;">Les annonces des pilotes s'afficheront ici.</p>
         </div>
       `;
       return;
@@ -693,3 +627,5 @@ form.innerHTML = `
     if (form) form.style.display = "none";
   },
 };
+
+window.ExchangeMarket.init();

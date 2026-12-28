@@ -48,8 +48,8 @@ import { stoppedOnly } from './riding-lock.js';
    * « Bientôt disponible » au lieu d'ouvrir la fonction.
    */
   // Freemium : gratuits pour toujours, la sécurité et le compte. Tout le reste demande GOLD (gold-gate.js).
-  // Parrainer reste gratuit : inviter des amis fait venir du monde.
-  const FREE_BUTTONS = new Set(['sos', 'sos-hud-btn', 'profile', 'security', 'privacy-settings-btn', 'ghost-mode-btn', 'referral']);
+  // Parrainer reste gratuit : inviter des amis fait venir du monde. Pit Stop aussi (27/12/2026).
+  const FREE_BUTTONS = new Set(['sos', 'sos-hud-btn', 'profile', 'security', 'privacy-settings-btn', 'ghost-mode-btn', 'referral', 'pitstop-hud-btn']);
 
   // Seuls boutons qui s'ouvrent même en roulant (riding-lock.js)
   const SOS_BUTTONS = new Set(['sos', 'sos-hud-btn']);

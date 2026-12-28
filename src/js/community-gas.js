@@ -22,26 +22,20 @@ window.CommunityGas = {
         "Connexion au flux Open Data du gouvernement et récupération des prix en temps réel.",
       );
 
-    const withoutGps = () => {
-      const pos = window.currentPosition;
-      if (pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lng)) this.fetchGovData(pos.lat, pos.lng);
-      else tell("Position GPS indisponible : impossible de chercher les pompes autour de vous.");
-    };
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) =>
-          this.fetchGovData(
-            position.coords.latitude,
-            position.coords.longitude,
-          ),
-        (error) => {
-          console.warn("Erreur GPS:", error);
-          withoutGps();
-        },
-      );
-    } else {
-      withoutGps();
-    }
+    // Position déjà suivie par l'appli : une 2e demande au téléphone peut rester sans réponse
+    const pos = window.currentPosition;
+    if (pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lng)) return this.fetchGovData(pos.lat, pos.lng);
+
+    const withoutGps = () => tell("Position GPS indisponible : impossible de chercher les pompes autour de vous.");
+    if (!navigator.geolocation) return withoutGps();
+    navigator.geolocation.getCurrentPosition(
+      (position) => this.fetchGovData(position.coords.latitude, position.coords.longitude),
+      (error) => {
+        console.warn("Erreur GPS:", error);
+        withoutGps();
+      },
+      { timeout: 10000 },
+    );
   },
 
   fetchGovData: async function (lat, lon) {
@@ -165,7 +159,7 @@ window.CommunityGas = {
     }
 
     if (warningStation) {
-      voiceMessage += `Je déconseille la station à ${warningStation.distance.toFixed(1)} kilomètres qui ne propose que du E 10, ce qui est très nocif pour les moteurs de 50 cc. `;
+      voiceMessage += `La station à ${warningStation.distance.toFixed(1)} kilomètres affiche du E 10, pas de Sans Plomb 98 : vérifiez dans votre manuel que votre moteur accepte le E 10. `;
     }
 
     if (typeof speak === "function" && voiceMessage !== "") speak(voiceMessage);
@@ -190,8 +184,8 @@ listContainer.innerHTML = "";
           : "--";
       const fuelName = hasSP98 ? "SP98" : "E10";
       const statusClass = hasSP98 ? "gas-safe" : "gas-danger";
-      const statusIcon = hasSP98 ? "fa-check-circle" : "fa-skull-crossbones";
-      const statusText = hasSP98 ? "Recommandé 50cc" : "DANGER E10";
+      const statusIcon = hasSP98 ? "fa-check-circle" : "fa-circle-info";
+      const statusText = hasSP98 ? "SP98 affiché" : "Voir votre manuel";
 
       const card = document.createElement("div");
       card.className = `gas-station-card ${statusClass}`;
@@ -213,6 +207,15 @@ card.innerHTML = `
             `;
       listContainer.appendChild(card);
     });
+
+    // Les prix viennent de l'État : un prix faux se signale chez lui. DOMPurify retire target, donc pas d'innerHTML
+    const report = document.createElement("a");
+    report.href = "https://www.prix-carburants.gouv.fr/contact/";
+    report.target = "_blank";
+    report.rel = "noopener";
+    report.style.cssText = "display:block;padding:10px;text-align:center;color:#ffb703;";
+    report.textContent = "Prix différent à la pompe ? Signale-le sur le site de l'État";
+    listContainer.appendChild(report);
 
     hud.classList.remove("hidden");
   },
