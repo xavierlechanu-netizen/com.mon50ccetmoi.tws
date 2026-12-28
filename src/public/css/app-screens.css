@@ -30,6 +30,12 @@
   color: #fff;
   border-color: #5ce6ff;
 }
+/* Ordinateur seulement (Xavier, 28/12/2026) : ni téléphone ni tablette */
+@media (max-width: 600px), (hover: none) {
+  .insurer-quick-link {
+    display: none;
+  }
+}
 @keyframes pulseNeon {
   0% {
     box-shadow: 0 0 15px rgba(92, 230, 255, 0.2);
