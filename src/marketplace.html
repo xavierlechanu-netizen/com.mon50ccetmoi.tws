@@ -405,16 +405,11 @@
           <h2 class="heading-3 text-gradient-cyan">
             <i class="fa-solid fa-arrows-rotate"></i> Annonces Communautaires
           </h2>
-          <button class="btn btn-primary" data-action="if (window.ExchangeMarket) ExchangeMarket.openPublishForm();">
-            <i class="fa-solid fa-plus"></i> Publier
+          <button class="btn btn-primary" style="cursor: not-allowed; opacity: 0.5;" disabled>
+            <i class="fa-solid fa-plus"></i> Publier : bientôt
           </button>
         </div>
-        <div class="grid-3" id="exchange-listings-container">
-          <div style="grid-column: 1 / -1; text-align: center; padding: var(--space-4xl); color: var(--text-muted);">
-            <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: var(--space-sm);"></i>
-            <p>Chargement des annonces en temps réel…</p>
-          </div>
-        </div>
+        <div class="grid-3" id="exchange-listings-container"></div>
       </div>
 
       <div class="divider"></div>

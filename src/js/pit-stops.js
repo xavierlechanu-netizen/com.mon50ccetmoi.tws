@@ -96,7 +96,7 @@ window.PitStopSystem = {
       modal = document.createElement("div");
       modal.id = "pitstop-modal";
       modal.style.cssText =
-        "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(5px);";
+        "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:35000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(5px);";
       document.body.appendChild(modal);
     }
 

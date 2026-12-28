@@ -244,10 +244,6 @@ window.startApp = function () {
   if (typeof loadHazards === "function") loadHazards();
   // L'utilisateur devra l'activer manuellement
   
-  if (window.ExchangeMarket) {
-    window.ExchangeMarket.init();
-  }
-
   // Check Parameters
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has("shortcut")) {

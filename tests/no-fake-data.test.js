@@ -41,6 +41,10 @@ describe("Aucune fausse donnée présentée comme réelle", () => {
     expect(html).not.toMatch(/<div hidden class="animate-fade-in-up delay-5"/);
   });
 
+  test("Pompes : aucun avis sur l'E10 sans source, il dépend du moteur (manuel du véhicule)", () => {
+    expect(read("community-gas.js")).not.toMatch(/nocif|DANGER E10|Recommandé 50cc|déconseille/);
+  });
+
   test("Bourse : réserver ne retire jamais de points tant que la réservation n'est pas sûre", () => {
     const code = read("exchange.js");
     const fn = code.slice(code.indexOf("reserveListing: async function"), code.indexOf("deleteListing: async function"));
