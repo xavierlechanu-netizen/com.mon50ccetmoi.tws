@@ -48,7 +48,7 @@ window.WeatherAssistant = {
         const bubble = document.getElementById("weather-hud");
         if (bubble) bubble.style.visibility = "hidden";
 
-        // Téléphone : « Espace Assureur » passait sur le texte (CSS de app.html)
+        // Permet au CSS de masquer ce qui passerait sur la carte ouverte (PR 316)
         document.body.classList.add("carte-meteo");
 
         // Show card with a small animation

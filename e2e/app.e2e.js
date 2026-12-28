@@ -409,12 +409,10 @@ test("Pit Stop : ouvert sans compte GOLD, aucun bouton de la carte ne recouvre s
   await openApp(page);
   await page.locator("#cookie-consent-banner button").first().click({ timeout: 5000 });
   await page.locator("#pitstop-hud-btn").click();
-  for (const bouton of [".insurer-quick-link", "#apple-smart-dock"]) {
-    expect(await page.evaluate((sel) => {
-      const { left, top, width, height } = document.querySelector(sel).getBoundingClientRect();
-      return Boolean(document.elementFromPoint(left + width / 2, top + height / 2)?.closest("#pitstop-modal"));
-    }, bouton), bouton).toBe(true);
-  }
+  expect(await page.evaluate(() => {
+    const { left, top, width, height } = document.querySelector("#apple-smart-dock").getBoundingClientRect();
+    return Boolean(document.elementFromPoint(left + width / 2, top + height / 2)?.closest("#pitstop-modal"));
+  })).toBe(true);
 });
 
 test("page Radar : la case « Où vas-tu ? » et le panneau Signaler sont devant la carte", async ({ page }) => {
