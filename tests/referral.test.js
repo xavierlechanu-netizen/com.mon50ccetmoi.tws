@@ -29,6 +29,7 @@ test("le bouton Parrainer est actif et gratuit", () => {
   const dock = read("js/dock.js");
   expect(dock).toMatch(/\{ id: 'referral', icon:/);
   expect(dock).toMatch(/FREE_BUTTONS = new Set\(\[[^\]]*'referral'/);
+  expect(dock).toMatch(/FREE_BUTTONS = new Set\(\[[^\]]*'garage'/); // Mon Garage gratuit (28/12/2026)
 });
 
 test("plus aucune écriture dans la collection en pause referral_rewards", () => {
