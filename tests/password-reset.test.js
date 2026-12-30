@@ -12,7 +12,7 @@ const { createResetLink, newPasswordError } = require("../sovereign-core/server/
 const UID = "00000000-0000-4000-8000-0000000000a1";
 const BANNED = "00000000-0000-4000-8000-0000000000a2";
 const EMAIL = "pilote@mon50cc.internal";
-const OLD = "ancien12"; // trop simple pour la nouvelle règle : doit rester accepté à la connexion
+const OLD = "azerty12"; // trop simple pour la nouvelle règle : doit rester accepté à la connexion
 const NEW = "Abcdefgh!?";
 
 let app, baseUrl, store;
@@ -37,16 +37,33 @@ afterAll(() => new Promise((resolve) => app.server.close(resolve)));
 
 describe("Règle des nouveaux mots de passe", () => {
   test.each([
-    ["Abcdefgh!?", true],
-    ["Aéèàùîôç!?", true], // les accents comptent comme des minuscules
-    ["abcdefgh!?", false], // pas de majuscule
-    ["Abcdefg!?", false], // 6 minuscules
-    ["Abcdefgh!", false], // 1 caractère spécial
-    ["Abcdefgh1 ", false], // ni chiffre ni espace ne comptent comme spéciaux
-    [`A${"b".repeat(260)}!?`, false], // au-delà de la limite du hachage
+    ["mon chat dort", true], // une phrase, sans majuscule ni symbole
+    ["Scooter2026!", true],
+    ["vkzpqrtm", true], // 8 caractères
+    ["vkzpqrt", false], // 7
+    ["12345678", false], // suites
+    ["azertyuiop", false],
+    ["aaaaaaaaaa", false], // presque toujours le même caractère
+    ["12121212", false],
+    ["MotDePasse", false], // trop connus, même avec majuscule, accent, chiffres ou symbole final
+    ["Soleil2026!", false],
+    ["Chérie1234", false],
+    ["mon50ccetmoi", false],
+    [`mon chat dort ${"b".repeat(260)}`, false], // au-delà de la limite du hachage
     [null, false],
   ])("%s", (password, ok) => {
     expect(newPasswordError(password) === null).toBe(ok);
+  });
+
+  test("son pseudo ou son e-mail, même suivi de chiffres, est refusé à l'inscription", async () => {
+    const inscrire = (password) => post("/auth/register", { email: "zebulon.vert@example.com", username: "Zébulon43", password });
+    for (const mdp of ["zebulon43", "Zebulon43!", "zebulon.vert", "zebulon.vert@example.com"]) {
+      const r = await inscrire(mdp);
+      expect(r.status).toBe(400);
+      expect(r.body.error).toMatch(/trop facile à deviner/);
+    }
+    expect((await inscrire("zebulon")).body.error).toMatch(/au moins 8 caractères/);
+    expect((await inscrire("zebulon aime la pluie")).status).toBe(201);
   });
 });
 
@@ -75,7 +92,7 @@ describe("Lien de mot de passe oublié", () => {
 
   test("un mot de passe refusé ne fait pas perdre le lien ; il sert ensuite une seule fois", async () => {
     const token = tokenOf(await createResetLink(store, "PILOTE"));
-    expect((await post("/auth/reset-password", { token, password: "trop simple" })).status).toBe(400);
+    expect((await post("/auth/reset-password", { token, password: "court" })).status).toBe(400);
     expect((await post("/auth/reset-password", { token, password: NEW })).status).toBe(200);
     expect((await post("/auth/reset-password", { token, password: "Zyxwvuts!?" })).status).toBe(400);
     expect((await post("/auth/login", { email: EMAIL, password: NEW })).status).toBe(200);

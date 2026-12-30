@@ -230,7 +230,7 @@ describe("Comptes de l'appli", () => {
     expect(C.comptesErrorMessage(pris)).toBe("Ce pseudo est déjà utilisé. Choisissez-en un autre.");
     const faible = await comptes.creerCompte({ email: "court@mon50cc.internal", username: "court", password: "abc123" }).catch((e) => e);
     expect(faible.status).toBe(400);
-    expect(C.comptesErrorMessage(faible)).toMatch(/1 majuscule/);
+    expect(C.comptesErrorMessage(faible)).toMatch(/au moins 8 caractères/);
   });
 
   test("messages d'erreur : serveur injoignable, trop de tentatives", () => {

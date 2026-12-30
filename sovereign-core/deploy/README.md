@@ -631,5 +631,5 @@ sudo docker compose -f docker-compose.vps.yml exec -T sovereign-api node scripts
 ```
 
 Le lien sert une seule fois et reste valable une heure. Un nouveau lien annule le précédent. Le nouveau mot de
-passe doit contenir au moins 1 majuscule, 7 minuscules et 2 caractères spéciaux. Il ne change que sur le VPS :
+passe doit contenir au moins 8 caractères et ne pas être trop courant. Il ne change que sur le VPS :
 tant que des données sont dans Firestore, ce pilote a un profil réduit (le pont Firebase garde l'ancien).
