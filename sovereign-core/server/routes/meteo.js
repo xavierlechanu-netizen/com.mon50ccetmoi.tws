@@ -23,8 +23,22 @@ module.exports = function createMeteoRoutes({ options, store, vigilance, clientI
     const ADRESSES_RECHERCHES_MAX = 4;
     let adressesEnCours = 0;
     const adressesLimit = { maxAttempts: 600, windowMs: 10 * 60 * 1000, hits: new Map() };
+    // BRouter, Valhalla et Photon n'ont pas de limite à eux : Caddy demande ici l'accord avant chaque calcul (Caddyfile)
+    const carteLimits = {
+        itineraire: { maxAttempts: 120, windowMs: 10 * 60 * 1000, hits: new Map() },
+        recherche: { maxAttempts: 600, windowMs: 10 * 60 * 1000, hits: new Map() }, // une par frappe, comme les adresses
+    };
 
     return async function handle(req, res, { url, pathname }) {
+        const carte = req.method === "GET" && pathname.match(/^\/api\/v1\/limite\/(itineraire|recherche)$/);
+        if (carte) {
+            const limit = carteLimits[carte[1]];
+            if (isRateLimited(clientIp(req), limit)) return rejectTooManyAttempts(res, limit);
+            res.statusCode = 204;
+            res.end();
+            return;
+        }
+
         // 4f. VIGILANCE MÉTÉO-FRANCE : information publique de sécurité, sans compte (visiteurs compris).
         // La clé Météo-France reste sur le serveur ; carte gardée 10 min (meteo-vigilance.js).
         if (req.method === "GET" && pathname === "/api/v1/meteo/vigilance") {

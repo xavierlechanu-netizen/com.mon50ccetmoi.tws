@@ -38,7 +38,8 @@ DB_USER="$(env_get DB_USER)"; DB_USER="${DB_USER:-mon50cc_admin}"
 # Points d'entrée remplaçables par les tests (base PostgreSQL locale au lieu de Docker).
 dump_to_sql() {
     if [ -n "${PG_RESTORE_CMD:-}" ]; then bash -c "$PG_RESTORE_CMD"; return; fi
-    compose exec -T postgres-postgis pg_restore --clean --if-exists --no-owner -f -
+    # --no-acl : les droits de mon50cc_api viennent de la base (scripts/migrer.js), pas de la sauvegarde
+    compose exec -T postgres-postgis pg_restore --clean --if-exists --no-owner --no-acl -f -
 }
 run_sql() {
     if [ -n "${PG_SQL_CMD:-}" ]; then bash -c "$PG_SQL_CMD"; return; fi

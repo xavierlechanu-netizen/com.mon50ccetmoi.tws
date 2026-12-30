@@ -296,6 +296,7 @@ describe("Création du fichier .env du VPS (make-env.sh)", () => {
         return lines[0].slice(n.length + 1).replace(/^'|'$/g, "");
       };
       expect(get("DB_PASSWORD")).toMatch(/^[0-9a-f]{48}$/);
+      expect(get("DB_API_PASSWORD")).toMatch(/^[0-9a-f]{48}$/);
       expect(get("BACKUP_PASSPHRASE").length).toBeGreaterThanOrEqual(40);
       expect(r.stdout).toContain(get("BACKUP_PASSPHRASE"));
 

@@ -58,6 +58,24 @@ services:
       timeout: 5s
       retries: 5
 
+  # Migrations et compte limité de l'API (scripts/migrer.js) : seul à recevoir le mot de passe administrateur,
+  # il s'arrête une fois fini. S'il échoue, la nouvelle API ne démarre pas.
+  migrations:
+    logging: *journaux
+    build:
+      context: ..
+      dockerfile: sovereign-core/Dockerfile
+    command: ["node", "scripts/migrer.js"]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgres://${DB_USER:-mon50cc_admin}:${DB_PASSWORD}@postgres-postgis:5432/mon50ccetmoi
+      DB_API_PASSWORD: ${DB_API_PASSWORD:-}
+    networks:
+      - backend
+    depends_on:
+      postgres-postgis:
+        condition: service_healthy
+
   sovereign-api:
     logging: *journaux
     build:
@@ -69,7 +87,10 @@ services:
       NODE_ENV: production
       PORT: 8080
       SOVEREIGN_CORS_ORIGIN: ${CORS_ORIGIN:-https://mon50ccetmoi.com}
-      DATABASE_URL: postgres://${DB_USER:-mon50cc_admin}:${DB_PASSWORD}@postgres-postgis:5432/mon50ccetmoi
+      # Compte limité mon50cc_api si DB_API_PASSWORD est rempli, sinon l'administrateur comme avant. Pas « :? » :
+      # la variable manquante bloquerait toutes les commandes compose, sauvegardes de nuit comprises.
+      DATABASE_URL: postgres://${DB_API_PASSWORD:+mon50cc_api:}${DB_API_PASSWORD:-${DB_USER:-mon50cc_admin}:${DB_PASSWORD}}@postgres-postgis:5432/mon50ccetmoi
+      SOVEREIGN_MIGRATIONS: "0" # déjà faites par le service « migrations »
       SOVEREIGN_JWT_PRIVATE_KEY: ${SOVEREIGN_JWT_PRIVATE_KEY:?Cle JWT requise (deploy/install.sh la genere)}
       SOVEREIGN_JWT_PUBLIC_KEY: ${SOVEREIGN_JWT_PUBLIC_KEY:?Cle JWT requise}
       # Derrière Caddy : l'adresse du client arrive dans X-Forwarded-For.
@@ -116,6 +137,8 @@ services:
     depends_on:
       postgres-postgis:
         condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
 
   # Cerveau de Nexus Atlas : Mistral 7B (libre, français) avec Ollama, sur ce VPS, sans service extérieur.
   # Bornes mesurées à l'essai du 19/11/2026 : 5 Go de mémoire au plus et 3 processeurs, une seule
@@ -208,7 +231,7 @@ services:
 
   caddy:
     logging: *journaux
-    image: caddy:2.8-alpine
+    image: caddy:2.11.9-alpine
     restart: unless-stopped
     environment:
       API_DOMAIN: ${API_DOMAIN:?Nom de domaine de l API requis (ex. api.mon50ccetmoi.com)}

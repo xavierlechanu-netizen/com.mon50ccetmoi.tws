@@ -375,9 +375,10 @@ if (require.main === module) {
         console.log(`[SovereignCore] Paiements Revolut (${process.env.REVOLUT_ENV === "sandbox" ? "SANDBOX, essais" : "production"}) : ${payments.openProducts.join(", ") || "aucun produit ouvert"}.`);
     }
     // Un coffre S3 sans Object Lock ne protège rien : le serveur refuse de démarrer.
-    // Puis les migrations de la base (db/migrations, rejouables) avant d'accepter des requêtes.
+    // Puis les migrations de la base (db/migrations, rejouables) avant d'accepter des requêtes ; sur le VPS,
+    // le service « migrations » les a déjà faites : le compte de l'API n'en a pas le droit.
     const ready = (typeof wormVault.assertBucketLocked === "function" ? wormVault.assertBucketLocked() : Promise.resolve())
-        .then(() => store.migrate());
+        .then(() => (process.env.SOVEREIGN_MIGRATIONS === "0" ? null : store.migrate()));
     ready.catch((err) => {
         console.error("[SovereignCore] Démarrage refusé :", err.message);
         process.exit(1);

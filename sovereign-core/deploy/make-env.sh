@@ -31,11 +31,13 @@ secret() { openssl rand "$@" | tr -d '\r\n'; }
 # « -v » interpréterait les « \n » et casserait les clés.
 umask 077
 MK_DBPASS="$(secret -hex 24)" \
+MK_APIPASS="$(secret -hex 24)" \
 MK_PRIV="$(oneline "$tmpdir/priv.pem")" \
 MK_PUB="$(oneline "$tmpdir/pub.pem")" \
 MK_PASSPHRASE="$(secret -base64 33)" \
 awk '
     /^DB_PASSWORD=/               { print "DB_PASSWORD=" ENVIRON["MK_DBPASS"]; next }
+    /^DB_API_PASSWORD=/           { print "DB_API_PASSWORD=" ENVIRON["MK_APIPASS"]; next }
     /^SOVEREIGN_JWT_PRIVATE_KEY=/ { print "SOVEREIGN_JWT_PRIVATE_KEY=\047" ENVIRON["MK_PRIV"] "\047"; next }
     /^SOVEREIGN_JWT_PUBLIC_KEY=/  { print "SOVEREIGN_JWT_PUBLIC_KEY=\047" ENVIRON["MK_PUB"] "\047"; next }
     /^BACKUP_PASSPHRASE=/         { print "BACKUP_PASSPHRASE=" ENVIRON["MK_PASSPHRASE"]; next }
@@ -43,7 +45,7 @@ awk '
 ' "$CORE_DIR/deploy/env.vps.example" > "$tmpdir/env"
 
 # Contrôle : chaque secret est bien sur une seule ligne et rempli.
-for v in DB_PASSWORD SOVEREIGN_JWT_PRIVATE_KEY SOVEREIGN_JWT_PUBLIC_KEY BACKUP_PASSPHRASE; do
+for v in DB_PASSWORD DB_API_PASSWORD SOVEREIGN_JWT_PRIVATE_KEY SOVEREIGN_JWT_PUBLIC_KEY BACKUP_PASSPHRASE; do
     [ "$(grep -c "^$v=" "$tmpdir/env")" -eq 1 ] || die "génération de $v ratée"
     [ -n "$(ENV_FILE="$tmpdir/env" env_get "$v")" ] || die "$v vide"
 done

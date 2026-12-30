@@ -66,6 +66,13 @@ test("limite générale par compte et par adresse ; le SOS passe toujours", asyn
     expect((await call("GET", "/api/v1/garages", { xff: "203.0.113.2" })).status).toBe(200);
 });
 
+test("itinéraires : 120 accords par adresse en 10 min, puis 429 ; la recherche a son propre compte", async () => {
+    const r = await statuses(121, "GET", "/api/v1/limite/itineraire");
+    expect([r.indexOf(204), r.indexOf(429)]).toEqual([0, 120]);
+    expect((await call("GET", "/api/v1/limite/recherche")).status).toBe(204);
+    expect((await call("GET", "/api/v1/limite/itineraire", { xff: "203.0.113.9" })).status).toBe(204);
+});
+
 test("santé demandée en rafale : une seule question à la base", async () => {
     let pings = 0;
     app.store.ping = async () => { pings++; await new Promise((r) => setTimeout(r, 20)); };
