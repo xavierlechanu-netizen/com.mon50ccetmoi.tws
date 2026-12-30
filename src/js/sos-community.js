@@ -199,13 +199,13 @@ this.div.innerHTML = `
     const action = data.mine
       ? `<button data-action="window.SosSystem.resolveAlert('${safeId(alertId)}')" style="background:green; color:white; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold; margin-top:10px;">Problème Résolu</button>`
       : data.approx === false
-        ? `<p style="margin:5px 0; color:#000;">Position exacte. Le pilote sait que vous arrivez.</p>`
-        : `${data.approx ? `<p style="margin:5px 0; color:#000;">Position à 1 km près. Elle devient exacte si vous venez aider ; le pilote verra votre pseudo.</p>` : ""}
+        ? `<p style="margin:5px 0; color:#fff;">Position exacte. Le pilote sait que vous arrivez.</p>`
+        : `${data.approx ? `<p style="margin:5px 0; color:#fff;">Position à 1 km près. Elle devient exacte si vous venez aider ; le pilote verra votre pseudo.</p>` : ""}
            <button data-action="window.SosSystem.volunteerToHelp('${safeId(alertId)}')" style="background:#00d2ff; color:black; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold; margin-top:10px;">J'arrive pour aider !</button>`;
     return `<div style="color:red; font-family:'Outfit', sans-serif; text-align:center; padding:10px;">
                         <h3 style="margin:0; font-size:1.2rem;">🚨 S.O.S</h3>
                         <p style="margin:5px 0;"><b>Pilote :</b> ${escapeHtml(data.author)}</p>
-                        <p style="margin:5px 0; color:#000;"><b>Problème :</b> ${escapeHtml(data.type)}</p>
+                        <p style="margin:5px 0; color:#fff;"><b>Problème :</b> ${escapeHtml(data.type)}</p>
                         ${action}
                       </div>`;
   },
