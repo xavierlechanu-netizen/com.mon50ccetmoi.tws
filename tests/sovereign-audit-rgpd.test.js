@@ -58,7 +58,7 @@ describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain",
 
   beforeEach(() => {
     wormDir = fs.mkdtempSync(path.join(os.tmpdir(), "mon50cc-audit-"));
-    app = createSovereignApp({ wormDir });
+    app = createSovereignApp({ wormDir, users: [{ uid: "admin-audit", role: "admin" }] });
   });
   afterEach(() => fs.rmSync(wormDir, { recursive: true, force: true }));
 

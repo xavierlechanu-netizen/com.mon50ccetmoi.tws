@@ -32,6 +32,8 @@
 		max_size 64KB
 	}
 
+	# forward_auth : l'API compte les demandes par adresse IP et répond 429 au-delà (server/routes/meteo.js).
+	# L'API doit donc être reconstruite AVANT de recharger ce fichier, sinon plus aucun itinéraire.
 	# Itinéraires 50 cc (BRouter) : lecture seule, l'envoi de profils (/brouter/profile) reste fermé.
 	@itineraire {
 		path /brouter
@@ -40,6 +42,9 @@
 	handle @itineraire {
 		# RGPD : pas de journal pour les itinéraires (l'adresse demandée contient départ et arrivée)
 		log_skip
+		forward_auth sovereign-api:8080 {
+			uri /api/v1/limite/itineraire
+		}
 		reverse_proxy brouter:17777
 	}
 
@@ -51,6 +56,9 @@
 	handle @valhalla {
 		# RGPD : pas de journal (l'adresse demandée contient départ et arrivée)
 		log_skip
+		forward_auth sovereign-api:8080 {
+			uri /api/v1/limite/itineraire
+		}
 		rewrite * /route
 		reverse_proxy valhalla-{re.valhalla.1}:8002
 	}
@@ -76,6 +84,9 @@
 	handle @photon {
 		# RGPD : ce qu'on cherche et où on se trouve ne sont pas journalisés
 		log_skip
+		forward_auth sovereign-api:8080 {
+			uri /api/v1/limite/recherche
+		}
 		rewrite * /{re.photon.2}
 		reverse_proxy photon-{re.photon.1}:2322 {
 			header_down Access-Control-Allow-Origin "https://mon50ccetmoi.com"

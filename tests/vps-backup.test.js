@@ -296,6 +296,7 @@ describe("Création du fichier .env du VPS (make-env.sh)", () => {
         return lines[0].slice(n.length + 1).replace(/^'|'$/g, "");
       };
       expect(get("DB_PASSWORD")).toMatch(/^[0-9a-f]{48}$/);
+      expect(get("DB_API_PASSWORD")).toMatch(/^[0-9a-f]{48}$/);
       expect(get("BACKUP_PASSPHRASE").length).toBeGreaterThanOrEqual(40);
       expect(r.stdout).toContain(get("BACKUP_PASSPHRASE"));
 
@@ -312,4 +313,10 @@ describe("Création du fichier .env du VPS (make-env.sh)", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+// L'API ne fait plus les migrations à son démarrage : une vieille sauvegarde rapporterait un ancien schéma.
+test("restore.sh relance les migrations avant de redémarrer l'API", () => {
+  const sh = fs.readFileSync(path.join(DEPLOY, "restore.sh"), "utf8");
+  expect(sh).toMatch(/compose run [^\n]* migrations[^\n]*\r?\n\s*compose start sovereign-api/);
 });

@@ -12,6 +12,8 @@ module.exports = function createRgpdRoutes({ store, isRateLimited, rejectTooMany
     // Export RGPD : 8 requêtes à la fois sur le pool que le SOS partage. Un seul export en cours, 5 par heure et par compte.
     const exportLimit = { maxAttempts: 5, windowMs: 3600 * 1000, hits: new Map() };
     let exportEnCours = false;
+    // Chaque rectification s'écrit au journal d'audit, qui ne s'efface pas avant un an
+    const rectifyLimit = { maxAttempts: 20, windowMs: 3600 * 1000, hits: new Map() };
 
     return async function handle(req, res, { url, pathname, body }) {
         // 6. DROITS DES PERSONNES (RGPD) sur /api/v1/rgpd/account, avec un jeton de session :
@@ -66,6 +68,7 @@ module.exports = function createRgpdRoutes({ store, isRateLimited, rejectTooMany
             }
 
             if (req.method === "PATCH") {
+                if (isRateLimited(user.uid, rectifyLimit)) return rejectTooManyAttempts(res, rectifyLimit);
                 const changes = {};
                 const fields = [];
                 if (body.username !== undefined || body.email !== undefined) {

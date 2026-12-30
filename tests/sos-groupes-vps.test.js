@@ -43,12 +43,18 @@ test("SOS : lancé, vu à 10 km seulement, aide annoncée, clos par son auteur",
   const proche = await call("GET", `/sos-communaute?lat=${PUY.lat + 0.02}&lng=${PUY.lng}`, B);
   expect(proche.body.alerts).toEqual([expect.objectContaining({ id: sos.body.id, type: "Crevaison", author: A, mine: false })]);
   expect(proche.body.alerts[0].helpers).toBeUndefined();
+  // Avant « J'arrive » : position arrondie, et la distance ne trahit pas la vraie
+  expect(proche.body.alerts[0]).toMatchObject({ lat: 45.04, lng: 3.88, approx: true });
+  expect((await call("GET", "/sos-communaute?lat=45.04&lng=3.88", B)).body.alerts[0].distanceM).toBe(0);
   expect((await call("GET", `/sos-communaute?lat=${LYON.lat}&lng=${LYON.lng}`, C)).body.alerts).toEqual([]);
 
   expect((await call("POST", `/sos-communaute/${sos.body.id}/aide`, B)).status).toBe(200);
+  // Celui qui vient voit la position exacte, même parti de loin ; les autres toujours pas
+  expect((await call("GET", `/sos-communaute?lat=${LYON.lat}&lng=${LYON.lng}`, B)).body.alerts[0]).toMatchObject({ ...PUY, approx: false });
+  expect((await call("GET", `/sos-communaute?lat=${PUY.lat}&lng=${PUY.lng}`, C)).body.alerts[0]).toMatchObject({ lat: 45.04, approx: true });
   expect((await call("POST", `/sos-communaute/${sos.body.id}/aide`, A)).status).toBe(404); // pas soi-même
   const mienne = await call("GET", `/sos-communaute?lat=${LYON.lat}&lng=${LYON.lng}`, A);
-  expect(mienne.body.alerts[0]).toMatchObject({ mine: true, helpers: [B] });
+  expect(mienne.body.alerts[0]).toMatchObject({ mine: true, ...PUY, helpers: [B] });
 
   expect((await call("POST", `/sos-communaute/${sos.body.id}/fin`, B)).status).toBe(404); // pas l'auteur
   expect((await call("POST", `/sos-communaute/${sos.body.id}/fin`, A)).status).toBe(200);

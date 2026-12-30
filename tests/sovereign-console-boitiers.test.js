@@ -22,7 +22,7 @@ const pilote = { Authorization: `Bearer ${signSovereignJwt({ uid: "u1", role: "u
 const U = "/api/v1/admin/blackbox/units";
 
 async function appAvecBoitier() {
-    const app = createSovereignApp();
+    const app = createSovereignApp({ users: [{ uid: "admin-01", role: "admin" }] });
     const pub = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" }).publicKey
         .export({ type: "spki", format: "der" }).subarray(-65).toString("hex");
     await app.store.createBlackboxUnit({ serial: "BB50V1-A01", ecdsaPublicKey: pub });

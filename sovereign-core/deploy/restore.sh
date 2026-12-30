@@ -38,7 +38,8 @@ DB_USER="$(env_get DB_USER)"; DB_USER="${DB_USER:-mon50cc_admin}"
 # Points d'entrée remplaçables par les tests (base PostgreSQL locale au lieu de Docker).
 dump_to_sql() {
     if [ -n "${PG_RESTORE_CMD:-}" ]; then bash -c "$PG_RESTORE_CMD"; return; fi
-    compose exec -T postgres-postgis pg_restore --clean --if-exists --no-owner -f -
+    # --no-acl : les droits de mon50cc_api viennent de la base (scripts/migrer.js), pas de la sauvegarde
+    compose exec -T postgres-postgis pg_restore --clean --if-exists --no-owner --no-acl -f -
 }
 run_sql() {
     if [ -n "${PG_SQL_CMD:-}" ]; then bash -c "$PG_SQL_CMD"; return; fi
@@ -67,7 +68,12 @@ SQL
     } | run_sql > /dev/null
 }
 stop_api()  { [ -n "${PG_RESTORE_CMD:-}" ] || compose stop sovereign-api; }
-start_api() { [ -n "${PG_RESTORE_CMD:-}" ] || compose start sovereign-api; }
+# Une sauvegarde ancienne rapporte un ancien schéma, et l'API ne fait plus les migrations à son démarrage.
+start_api() {
+    [ -n "${PG_RESTORE_CMD:-}" ] && return
+    compose run --rm --no-deps -T migrations </dev/null || log "❌ migrations échouées : connexions et SOS peut-être en panne, à corriger avant tout"
+    compose start sovereign-api
+}
 
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 if [ -f "$source_arg" ]; then
