@@ -12,6 +12,9 @@ const { createPgStore } = require("../server/store-pg");
 async function migrer(pool, motDePasse) {
     await createPgStore({ pool }).migrate();
     if (!motDePasse) return false; // DB_API_PASSWORD pas encore dans .env : l'API garde l'ancien compte
+    // Protection par ligne : mon50cc_api ne verrait aucun compte, sans erreur. Arrêt avant que l'API ne change de compte.
+    const { rows } = await pool.query("SELECT relname FROM pg_class WHERE relrowsecurity AND relnamespace = 'public'::regnamespace");
+    if (rows.length) throw new Error(`protection par ligne active (${rows.map((r) => r.relname).join(", ")}) : le compte limité n'y verrait rien`);
     // ALTER ROLE n'accepte pas de paramètre $1 : hexadécimal seulement (openssl rand -hex 24), rien à échapper
     if (!/^[0-9a-f]{32,}$/.test(motDePasse)) throw new Error("DB_API_PASSWORD : 32 caractères hexadécimaux au moins (openssl rand -hex 24)");
     await pool.query(`

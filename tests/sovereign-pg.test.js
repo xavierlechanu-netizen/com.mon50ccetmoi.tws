@@ -68,6 +68,9 @@ beforeAll(async () => {
   pool = new Pool({ host: "127.0.0.1", port: PORT, user: "postgres", password: "test", database: "mon50cc_test" });
   pool.on("error", () => {}); // connexion inactive coupée : le pool en rouvre une à la requête suivante
   await pool.query(schemaWithoutPostgis());
+  // Vestige de la base du VPS : le premier schéma activait la protection par ligne sans règle (retirée du dépôt depuis).
+  // Sans la migration, le compte limité voit zéro compte : plus aucune connexion (panne du 30/12/2026).
+  for (const t of ["users", "points_ledger", "telemetry_sessions"]) await pool.query(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
   // Comme sur le VPS : migrations en administrateur (deux fois : elles doivent être rejouables), puis tout le reste
   // de cette suite avec le compte limité de l'API
   await migrer(pool, "ab".repeat(24));
@@ -103,6 +106,9 @@ describe("Serveur souverain sur PostgreSQL", () => {
     await apiPool.query("INSERT INTO recreee (x) VALUES (1)");
     await pool.query("DROP TABLE recreee");
     await expect(migrer(pool, "court'; --")).rejects.toThrow(/hexad/);
+    await pool.query("ALTER TABLE hazards ENABLE ROW LEVEL SECURITY");
+    await expect(migrer(pool, API_PASSWORD)).rejects.toThrow(/protection par ligne active \(hazards\)/);
+    await pool.query("ALTER TABLE hazards DISABLE ROW LEVEL SECURITY");
   });
 
   test("inscription, connexion et doublons (email ou pseudo déjà pris → 409)", async () => {
