@@ -586,6 +586,21 @@ sudo /opt/mon50cc/sovereign-core/deploy/publish-site.sh
 sudo /opt/mon50cc/sovereign-core/deploy/check.sh
 ```
 
+### Compte limité de la base (une seule fois, sur un VPS déjà installé)
+
+L'API se connecte avec `mon50cc_api`, qui lit et écrit les données mais ne peut pas couper les protections du
+journal d'audit et des preuves. Une installation neuve l'a d'office. Sinon, créer son mot de passe (il ne s'affiche pas),
+puis reconstruire l'API : le service `migrations` crée le compte juste avant.
+
+```bash
+cd /opt/mon50cc/sovereign-core
+sudo grep -q '^DB_API_PASSWORD=.' .env || echo "DB_API_PASSWORD=$(openssl rand -hex 24)" | sudo tee -a .env > /dev/null
+sudo docker compose -f docker-compose.vps.yml up -d --build
+sudo deploy/check.sh
+```
+
+En cas de problème : vider `DB_API_PASSWORD=` dans `.env`, puis `up -d` : l'API reprend l'ancien compte.
+
 ### Redémarrage du serveur
 
 Les mises à jour de sécurité s'installent seules, mais le serveur ne redémarre pas tout seul.

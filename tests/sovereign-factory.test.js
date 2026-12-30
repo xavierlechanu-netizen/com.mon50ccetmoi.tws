@@ -96,7 +96,7 @@ describe("Mise en service en usine", () => {
     });
 
     test("une clé déjà liée à un numéro ne peut pas être enregistrée sous un autre (même par un admin)", async () => {
-        const app = createSovereignApp();
+        const app = createSovereignApp({ users: [{ uid: "admin", role: "admin" }] });
         const dev = device();
         await register(app, dev);
         const admin = { Authorization: `Bearer ${signSovereignJwt({ uid: "admin", role: "admin", username: "A" })}` };

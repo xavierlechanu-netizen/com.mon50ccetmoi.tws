@@ -21,11 +21,14 @@ const { importPoints } = require("../sovereign-core/scripts/import-firebase-poin
 const { signSovereignJwt } = require("../sovereign-core/server/crypto-auth");
 const { createSovereignApp } = require("../sovereign-core/server/index");
 const { createPgStore } = require("../sovereign-core/server/store-pg");
+const { migrer } = require("../sovereign-core/scripts/migrer");
 const blackboxCore = require("../functions/api/blackbox-core");
 
 const PORT = 54330 + Math.floor(Math.random() * 500);
 let pgProcess;
 let pool;
+let apiPool;
+const API_PASSWORD = "cd".repeat(24);
 let wormDir;
 
 function schemaWithoutPostgis() {
@@ -65,13 +68,18 @@ beforeAll(async () => {
   pool = new Pool({ host: "127.0.0.1", port: PORT, user: "postgres", password: "test", database: "mon50cc_test" });
   pool.on("error", () => {}); // connexion inactive coupée : le pool en rouvre une à la requête suivante
   await pool.query(schemaWithoutPostgis());
-  // Comme au démarrage du serveur : migrations db/migrations (deux fois : elles doivent être rejouables)
-  await createPgStore({ pool }).migrate();
+  // Comme sur le VPS : migrations en administrateur (deux fois : elles doivent être rejouables), puis tout le reste
+  // de cette suite avec le compte limité de l'API
+  await migrer(pool, "ab".repeat(24));
+  await migrer(pool, API_PASSWORD);
+  apiPool = new Pool({ host: "127.0.0.1", port: PORT, user: "mon50cc_api", password: API_PASSWORD, database: "mon50cc_test" });
+  apiPool.on("error", () => {});
   expect(await createPgStore({ pool }).migrate()).toContain("001-audit-rgpd.sql");
   wormDir = fs.mkdtempSync(path.join(os.tmpdir(), "mon50cc-worm-pg-"));
 }, 180000);
 
 afterAll(async () => {
+  if (apiPool) await apiPool.end();
   if (pool) await pool.end();
   if (pgProcess) {
     await new Promise((r) => { pgProcess.once("exit", r); pgProcess.stdin.end("stop"); setTimeout(r, 15000); });
@@ -82,7 +90,19 @@ afterAll(async () => {
 describe("Serveur souverain sur PostgreSQL", () => {
   let app;
   beforeAll(() => {
-    app = createSovereignApp({ store: createPgStore({ pool }), wormDir, legacyFrames: true });
+    app = createSovereignApp({ store: createPgStore({ pool: apiPool }), wormDir, legacyFrames: true });
+  });
+
+  test("compte de l'API : ne peut ni couper les protections, ni changer les tables ; tables recréées lisibles", async () => {
+    for (const sql of ["ALTER TABLE audit_log DISABLE TRIGGER ALL", "SET session_replication_role = replica", "TRUNCATE audit_log",
+      "DROP TRIGGER trg_audit_log_guard ON audit_log", "CREATE OR REPLACE FUNCTION audit_log_guard() RETURNS TRIGGER AS 'BEGIN RETURN OLD; END' LANGUAGE plpgsql",
+      "ALTER ROLE mon50cc_api SUPERUSER", "CREATE TABLE intrus (x int)"]) {
+      await expect(apiPool.query(sql)).rejects.toMatchObject({ code: "42501" }); // droits insuffisants
+    }
+    await pool.query("CREATE TABLE recreee (id BIGSERIAL PRIMARY KEY, x int)"); // comme après restore.sh
+    await apiPool.query("INSERT INTO recreee (x) VALUES (1)");
+    await pool.query("DROP TABLE recreee");
+    await expect(migrer(pool, "court'; --")).rejects.toThrow(/hexad/);
   });
 
   test("inscription, connexion et doublons (email ou pseudo déjà pris → 409)", async () => {
@@ -202,7 +222,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     const { rows } = await pool.query("SELECT email, firebase_uid, demande_le FROM rgpd_firebase_a_effacer WHERE firebase_uid = $1", [fbUid]);
     expect(rows).toHaveLength(1);
     expect(rows[0].email).toBe("efface-importe@example.com");
-    expect(await createPgStore({ pool }).listFirebaseErasures()).toEqual(expect.arrayContaining([
+    expect(await createPgStore({ pool: apiPool }).listFirebaseErasures()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: expect.any(Number), email: "efface-importe@example.com", firebaseUid: fbUid,
         requestedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) }),
     ]));
@@ -235,7 +255,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(await importPoints(pool, exportData, { apply: true })).toMatchObject({ toImport: 0, alreadyImported: 1 });
     expect(await solde()).toBe(40);
 
-    const store = createPgStore({ pool });
+    const store = createPgStore({ pool: apiPool });
     expect(await store.topPilots(50)).toEqual(expect.arrayContaining([{ username: "RepriseFbPG", points: 50 }]));
 
     // Jeton signé directement : une connexion de plus ferait dépasser la limite anti force brute du test
@@ -257,8 +277,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   // Une base déjà en service ne relit jamais schema.sql : la colonne doit venir d'une migration
   test("date de naissance : ajoutée par migration, enregistrée, effacée avec le compte", async () => {
     await pool.query("ALTER TABLE users DROP COLUMN birth_date");
-    const store = createPgStore({ pool });
-    await store.migrate();
+    const store = createPgStore({ pool: apiPool });
+    await createPgStore({ pool }).migrate();
     const uid = crypto.randomUUID();
     await store.createUser({ uid, email: "mineur@test.fr", username: "mineur", passwordHash: "!" });
     await store.setBirthDate(uid, "2011-05-04");
@@ -270,7 +290,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     // Sans passer par l'inscription : une de plus ferait dépasser la limite anti force brute du test
     const { rows: [u] } = await pool.query("INSERT INTO users (email, username, password_hash) VALUES ('badge-pg@example.com', 'BadgePG', '!') RETURNING uid");
     const reg = { body: { uid: u.uid, token: signSovereignJwt({ uid: u.uid, role: "user", username: "BadgePG" }) } };
-    const pg = createPgStore({ pool });
+    const pg = createPgStore({ pool: apiPool });
     const badge = { uid: reg.body.uid, code: "essai", emoji: "🛵", title: "Essai", trip: { route: "A → B", date: "Juillet 2025", distance: "850 km", duration: "48 h" } };
     expect(await pg.grantAchievement(badge)).toBe(true);
     expect(await pg.grantAchievement(badge)).toBe(false);
@@ -284,7 +304,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   test("mot de passe oublié : lien à usage unique, empreinte seule en base, effacé avec le compte", async () => {
     const { createResetLink, hashResetToken } = require("../sovereign-core/server/password-reset");
     const { rows: [u] } = await pool.query("INSERT INTO users (email, username, password_hash) VALUES ('oublipg@mon50cc.internal', 'OubliPG', '!') RETURNING uid");
-    const pg = createPgStore({ pool });
+    const pg = createPgStore({ pool: apiPool });
     const token = (await createResetLink(pg, "OubliPG")).url.split("#token=")[1];
     expect((await pool.query("SELECT token_hash FROM password_reset_tokens WHERE user_uid = $1", [u.uid])).rows[0].token_hash).toBe(hashResetToken(token));
     expect(await pg.consumePasswordReset(hashResetToken(token), "nouvelle-empreinte")).toBe(u.uid);
@@ -299,7 +319,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
 
   test("profil repris de Firebase : relance sans doublon, dans l'export, effacé avec le compte", async () => {
     const { rows: [u] } = await pool.query("INSERT INTO users (email, username, password_hash) VALUES ('profil-pg@mon50cc.internal', 'ProfilPG', '!') RETURNING uid");
-    const pg = createPgStore({ pool });
+    const pg = createPgStore({ pool: apiPool });
     const profil = { brand: "Peugeot", model: "Kisbee", department: "43", ghostMode: true, registeredAt: "2026-01-02T03:04:05.000Z" };
     await pg.saveProfile(u.uid, { ...profil, model: "Ancien" });
     await pg.saveProfile(u.uid, profil);
@@ -311,7 +331,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("liste d'attente de la Boîte Noire : une ligne par adresse", async () => {
-    const pg = createPgStore({ pool });
+    const pg = createPgStore({ pool: apiPool });
     expect(await pg.addToWaitlist("attente-pg@exemple.fr")).toBe(true);
     expect(await pg.addToWaitlist("attente-pg@exemple.fr")).toBe(false);
     expect((await pool.query("SELECT count(*)::int AS n FROM blackbox_waitlist WHERE email = 'attente-pg@exemple.fr'")).rows[0].n).toBe(1);
@@ -349,7 +369,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   test("boîtier + télémétrie signée : enregistrée en base, puis immuable", async () => {
     const reg = await call(app, "POST", "/api/v1/auth/register", { email: "rider@example.com", username: "RiderPG", password: "MotDePasse2026!?" });
     const userJwt = reg.body.token;
-    const adminJwt = signSovereignJwt({ uid: crypto.randomUUID(), role: "admin", username: "Admin" });
+    const { rows: [a] } = await pool.query("INSERT INTO users (email, username, password_hash, role) VALUES ('admin1-pg@example.com', 'Admin1PG', '!', 'admin') RETURNING uid");
+    const adminJwt = signSovereignJwt({ uid: a.uid, role: "admin", username: "Admin" });
 
     const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
     const pubHex = publicKey.export({ type: "spki", format: "der" }).subarray(-65).toString("hex");
@@ -432,7 +453,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect((await vote("resolve", auth)).body).toEqual({ votes: -2, active: false });
     const here = await call(app, "GET", "/api/v1/hazards?lat=47.1&lng=2.1&radiusKm=1", null, auth);
     expect(here.body.hazards).toEqual([]);
-    const pg = createPgStore({ pool });
+    const pg = createPgStore({ pool: apiPool });
     expect((await pg.findHazardsNear({ lat: 48.8566, lng: 2.3522, radiusM: 5000 }))[0].appType).toBeNull();
     // Deux pilotes au même endroit : gardé après les 24 h ; un seul pilote ou la police : non
     const old = { lat: 44.1, lng: 1.1, radiusM: 500, sinceMs: Date.now() + 60000, confirmedSinceMs: 0 };
@@ -557,7 +578,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("journal d'audit en SQL : chaîne valide, ni UPDATE, ni DELETE récent, ni TRUNCATE", async () => {
-    const admin = { Authorization: `Bearer ${signSovereignJwt({ uid: "admin-pg", role: "admin", username: "Admin" })}` };
+    const { rows: [a] } = await pool.query("INSERT INTO users (email, username, password_hash, role) VALUES ('admin2-pg@example.com', 'Admin2PG', '!', 'admin') RETURNING uid");
+    const admin = { Authorization: `Bearer ${signSovereignJwt({ uid: a.uid, role: "admin", username: "Admin" })}` };
     const v = await call(app, "GET", "/api/v1/admin/audit/verify", null, admin);
     expect(v.status).toBe(200);
     expect(v.body.valid).toBe(true);
@@ -566,7 +588,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     await expect(pool.query("UPDATE audit_log SET outcome = 'failure' WHERE seq = 1")).rejects.toThrow(/INTÉGRITÉ/);
     await expect(pool.query("DELETE FROM audit_log WHERE seq = 1")).rejects.toThrow(/INTÉGRITÉ/);
     await expect(pool.query("TRUNCATE audit_log")).rejects.toThrow(/INTÉGRITÉ/);
-    expect(await createPgStore({ pool }).purgeAudit()).toBe(0); // rien n'a plus d'un an
+    expect(await createPgStore({ pool: apiPool }).purgeAudit()).toBe(0); // rien n'a plus d'un an
 
     const { rows } = await pool.query("SELECT details::text AS d, actor_uid, target_id FROM audit_log");
     expect(rows.map((r) => r.d).join(" ")).not.toContain("@");
@@ -587,11 +609,11 @@ describe("Serveur souverain sur PostgreSQL", () => {
       }
       return reply(200, remote.get(decodeURIComponent(url.split("/orders/")[1])));
     };
-    const store = createPgStore({ pool });
+    const store = createPgStore({ pool: apiPool });
     // Base du VPS créée avant la migration 002 : grand livre sans « PURCHASE ». La migration l'ajoute.
     await pool.query(`ALTER TABLE points_ledger DROP CONSTRAINT points_ledger_action_check;
       ALTER TABLE points_ledger ADD CONSTRAINT points_ledger_action_check CHECK (action IN ('AWARD', 'DEDUCT'))`);
-    expect(await store.migrate()).toContain("002-paiements-revolut.sql");
+    expect(await createPgStore({ pool }).migrate()).toContain("002-paiements-revolut.sql");
     const check = await pool.query(`SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'points_ledger_action_check'`);
     expect(check.rows[0].d).toContain("PURCHASE");
     const payApp = createSovereignApp({ store, wormDir, revolut: createRevolutClient({ secretKey: "sk_test", fetchImpl }),
@@ -639,8 +661,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
 
   test("carnet de Nexus Atlas : une ligne par question, validées seules répétées, statut contrôlé par la base", async () => {
     const { normalizeQuestion } = require("../sovereign-core/server/nexus-brain");
-    const store = createPgStore({ pool });
-    expect(await store.migrate()).toContain("003-nexus-carnet.sql");
+    const store = createPgStore({ pool: apiPool });
+    expect(await createPgStore({ pool }).migrate()).toContain("003-nexus-carnet.sql");
     const q = "Comment bien entretenir la chaîne de mon scooter ?";
     const a = await store.recordNexusAnswer({ questionNorm: normalizeQuestion(q), question: q, answer: "Graissez-la." });
     const b = await store.recordNexusAnswer({ questionNorm: normalizeQuestion(q), question: q, answer: "autre" });
@@ -688,7 +710,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
   test("espace garage et carnet d'entretien : accord du pilote, carte, effacement RGPD", async () => {
     // Comptes créés en base (la route d'inscription est limitée par adresse IP, déjà utilisée plus haut)
-    const reg = async (username) => (await createPgStore({ pool }).createUser({
+    const reg = async (username) => (await createPgStore({ pool: apiPool }).createUser({
       uid: crypto.randomUUID(), email: `${username.toLowerCase()}@example.com`, username, passwordHash: "!" })).uid;
     const pilote = await reg("CarnetPG");
     const garage = await reg("GaragePG");
@@ -721,7 +743,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect(tableau.notes).toEqual([expect.objectContaining({ clientName: "CarnetPG", category: "Vidange", km: 5300 })]);
     expect((await effacer(carnet.logs[1].id)).status).toBe(404); // intervention scellée par le garage
 
-    const store = createPgStore({ pool });
+    const store = createPgStore({ pool: apiPool });
     expect((await store.exportUserData(pilote)).maintenance).toHaveLength(2);
     // Intervention du garage = preuve : scellée dans le coffre, ni modifiable ni effaçable en SQL
     const { rows: [scellee] } = await pool.query(
@@ -738,7 +760,7 @@ describe("Serveur souverain sur PostgreSQL", () => {
     expect((await call(app, "GET", "/api/v1/garage/dashboard", null, auth(garage))).body.clients).toEqual([]);
   });
   test("preuves de plus de 5 ans : effaçables et effacées par la purge ; plus récentes toujours verrouillées", async () => {
-    const store = createPgStore({ pool });
+    const store = createPgStore({ pool: apiPool });
     const uid = (await store.createUser({ uid: crypto.randomUUID(), email: "purge@example.com", username: "PurgePG", passwordHash: "!" })).uid;
     const ins = (age) => pool.query(
       `INSERT INTO telemetry_sessions (user_uid, hardware_id, frame_count, worm_storage_path, worm_sha256_hex, created_at)
@@ -781,8 +803,8 @@ describe("Connexion coupée par PostgreSQL", () => {
 
 describe("Console des boîtiers sur PostgreSQL (migration 014)", () => {
   test("états de blackbox-core acceptés, modification et historique ensemble, onglet périmé refusé", async () => {
-    const store = createPgStore({ pool });
-    await store.migrate();
+    const store = createPgStore({ pool: apiPool });
+    await createPgStore({ pool }).migrate();
     const pub = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" }).publicKey
       .export({ type: "spki", format: "der" }).subarray(-65).toString("hex");
     await store.createBlackboxUnit({ serial: "BB50V1-A90", ecdsaPublicKey: pub });
@@ -799,8 +821,8 @@ describe("Console des boîtiers sur PostgreSQL (migration 014)", () => {
 
 describe("Espace assureur sur PostgreSQL (migration 015)", () => {
   test("dossier seulement sur un accident signé du pilote ; effacé avec le compte", async () => {
-    const store = createPgStore({ pool });
-    await store.migrate();
+    const store = createPgStore({ pool: apiPool });
+    await createPgStore({ pool }).migrate();
     const uid = crypto.randomUUID();
     const autre = crypto.randomUUID();
     await store.createUser({ uid, email: `${uid}@test.fr`, username: `p${uid.slice(0, 8)}`, passwordHash: "!" });
@@ -828,7 +850,7 @@ describe("Espace assureur sur PostgreSQL (migration 015)", () => {
 });
 
 test("compte suspendu : ses dangers sont masqués, puis reviennent (PostgreSQL)", async () => {
-    const store = createPgStore({ pool });
+    const store = createPgStore({ pool: apiPool });
     const uid = require("crypto").randomUUID();
     await store.createUser({ uid, email: "suspendu@example.com", username: "SuspenduPg", passwordHash: "!" });
     await store.createHazard({ uid, type: "police", lat: -10, lng: -10 });
@@ -854,17 +876,17 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
   const ids = (l) => l.map((r) => r.idSource);
 
   test("pg_trgm chargé par le PostgreSQL de test, migration rejouable", async () => {
-    const store = createPgStore({ pool });
-    await store.migrate();
-    await store.migrate();
+    const store = createPgStore({ pool: apiPool });
+    await createPgStore({ pool }).migrate();
+    await createPgStore({ pool }).migrate();
     const { rows } = await pool.query("SELECT similarity('wetstraat', 'wetsraat') AS s");
     expect(rows[0].s).toBeGreaterThan(0.3);
     await pool.query("DELETE FROM adresses_officielles");
   });
 
   test("recherche : fautes, accents, numéro dans la rue, %, _, pays séparés, proximité", async () => {
-    const store = createPgStore({ pool });
-    await store.migrate();
+    const store = createPgStore({ pool: apiPool });
+    await createPgStore({ pool }).migrate();
     await pool.query("DELETE FROM adresses_officielles");
     expect(await store.replaceOfficialAddresses("be", flux(BE()))).toEqual({ inserted: 3, previous: 0 });
     expect(ids(await store.searchOfficialAddresses({ pays: "be", q: "wetsraat 16" }))).toEqual(["1"]);
@@ -914,7 +936,7 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
       return c;
     } };
     const store = createPgStore({ pool: espion });
-    await store.migrate();
+    await createPgStore({ pool }).migrate();
     await pool.query("DELETE FROM adresses_officielles");
     // noms rares et variés : un mot ne correspond qu'à peu de lignes, l'index trigramme devient intéressant
     const mot = (i) => { const c = "bcdfghjklmnprstvz", v = "aeiou"; let r = ""; for (let n = i + 1000; n > 0; n = Math.floor(n / 17)) r += c[n % 17] + v[n % 5]; return r; };
@@ -963,8 +985,8 @@ describe("Adresses officielles sur PostgreSQL (migration 017)", () => {
   });
 
   test("remplacement trop petit, vide ou interrompu : TOO_SMALL, les anciennes lignes restent", async () => {
-    const store = createPgStore({ pool });
-    await store.migrate();
+    const store = createPgStore({ pool: apiPool });
+    await createPgStore({ pool }).migrate();
     await pool.query("DELETE FROM adresses_officielles");
     await store.replaceOfficialAddresses("be", flux(BE()));
     await expect(store.replaceOfficialAddresses("be", flux(BE().slice(0, 1)))).rejects.toMatchObject({ code: "TOO_SMALL" });

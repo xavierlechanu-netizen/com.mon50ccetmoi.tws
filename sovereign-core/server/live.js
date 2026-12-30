@@ -50,16 +50,23 @@ function createLive({ now = Date.now, randomInt = require("crypto").randomInt } 
             return { id };
         },
 
-        /** Alertes actives à 10 km ; le pilote en détresse voit en plus qui vient l'aider. */
+        /**
+         * Alertes actives à 10 km ; le pilote en détresse voit en plus qui vient l'aider.
+         * Position arrondie au centième de degré (moins d'1 km) tant qu'on n'a pas dit « J'arrive » : n'importe quel
+         * compte peut interroger n'importe quel point. Rayon et distance partent aussi de cette position arrondie,
+         * sinon quelques essais autour suffiraient à retrouver la vraie.
+         */
         sosNear({ uid, lat, lng }) {
             purge();
             const list = [];
             for (const a of alerts.values()) {
-                const d = distanceM({ lat, lng }, a);
-                if (d > SOS_RADIUS_M && a.uid !== uid) continue;
                 const mine = a.uid === uid;
+                const approx = !mine && !a.helpers.has(uid);
+                const pos = approx ? { lat: Number(a.lat.toFixed(2)), lng: Number(a.lng.toFixed(2)) } : { lat: a.lat, lng: a.lng };
+                const d = distanceM({ lat, lng }, pos);
+                if (approx && d > SOS_RADIUS_M) continue;
                 list.push({
-                    id: a.id, type: a.type, author: a.author, lat: a.lat, lng: a.lng,
+                    id: a.id, type: a.type, author: a.author, ...pos, approx,
                     createdAt: a.createdAt, distanceM: Math.round(d), mine,
                     ...(mine ? { helpers: [...a.helpers.values()] } : {}),
                 });

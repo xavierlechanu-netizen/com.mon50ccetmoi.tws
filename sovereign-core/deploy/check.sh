@@ -155,7 +155,12 @@ if [ "${erasures_count:-0}" -gt 0 ]; then
     fi
 fi
 
-# --- 4. La base n'est pas exposée sur Internet --------------------------------
+# --- 4. La base : compte limité pour l'API, et rien sur Internet ----------------
+if grep -q '//mon50cc_api:' <<<"$(compose exec -T sovereign-api printenv DATABASE_URL </dev/null 2>/dev/null)"; then
+    ok "l'API utilise le compte limité de la base (mon50cc_api)"
+else
+    warn "l'API est super-administrateur de la base → deploy/README.md, « Compte limité de la base »"
+fi
 if ! port_5432="$(ss -ltnH 'sport = :5432' 2>&1)"; then
     warn "impossible de vérifier le port 5432 (ss a échoué) : ${port_5432:0:120}"
 elif [ -n "$port_5432" ]; then

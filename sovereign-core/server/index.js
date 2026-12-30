@@ -116,6 +116,11 @@ function createSovereignApp(options = {}) {
     };
     // Liste d'attente (route publique) : 5 inscriptions par adresse IP et par heure
     const waitlistLimit = { maxAttempts: 5, windowMs: 60 * 60 * 1000, hits: new Map() };
+    // Toutes les routes sauf le SOS : la base n'a que 10 connexions, partagées avec lui. Par compte, sinon par adresse
+    // (plus large : un réseau mobile en partage une entre beaucoup de pilotes, et la recherche d'adresse en permet déjà 600).
+    const accountLimit = { maxAttempts: 200, windowMs: 60 * 1000, hits: new Map() };
+    const anonymousLimit = { maxAttempts: 900, windowMs: 60 * 1000, hits: new Map() };
+    let healthPing = null; // une seule question à la base à la fois, même si la santé est demandée en rafale
 
     // Paiements Revolut (payments.js) : REVOLUT_SECRET_KEY absente → « pas encore ouvert » (503)
     const revolut = options.revolut !== undefined ? options.revolut : revolutClientFromEnv();
@@ -135,7 +140,12 @@ function createSovereignApp(options = {}) {
 
     function clientIp(req) {
         if (options.trustProxy || process.env.SOVEREIGN_TRUST_PROXY === "1") {
-            const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+            // La vraie adresse du client est le DERNIER élément (celui que Caddy ajoute en bout) :
+            // le premier serait contrôlable par le client si Caddy avait un jour « trusted_proxies »,
+            // ce qui contournerait toutes les limites par IP (inscription, connexion, lectures).
+            // shortcut: suppose un seul proxy (Caddy) devant l'API ; à revoir si on ajoute un CDN.
+            const parts = String(req.headers["x-forwarded-for"] || "").split(",");
+            const fwd = parts[parts.length - 1].trim();
             if (fwd) return fwd;
         }
         return (req.socket && req.socket.remoteAddress) || "unknown";
@@ -179,7 +189,10 @@ function createSovereignApp(options = {}) {
         const claimed = extractBearerUser(req);
         if (!claimed || claimed.role === "user") return claimed;
         const account = await store.findUserById(claimed.uid);
-        return account ? { ...claimed, role: account.role } : claimed;
+        // Un poste d'usine n'a pas de compte en base (rôle absent de schema.sql) : son jeton signé suffit
+        if (!account && claimed.role === "factory") return claimed;
+        // Compte supprimé ou suspendu : son jeton vit encore jusqu'à 1 h, mais n'ouvre plus aucun droit
+        return { ...claimed, role: account && !account.isBanned ? account.role : "user" };
     }
 
     /**
@@ -251,7 +264,8 @@ function createSovereignApp(options = {}) {
             // La base est interrogée : sans elle, ni connexion ni SOS, la veille doit échouer
             let dbOk = true;
             try {
-                await store.ping();
+                healthPing ||= store.ping().finally(() => { healthPing = null; });
+                await healthPing;
             } catch (e) {
                 dbOk = false;
                 console.error("[Santé] Base injoignable :", e.message);
@@ -293,6 +307,12 @@ function createSovereignApp(options = {}) {
             res.statusCode = 200; // même réponse si l'adresse y était déjà : ne dit pas qui est inscrit
             res.end(JSON.stringify({ ok: true }));
             return;
+        }
+
+        if (pathname !== "/api/v1/sos" && pathname !== "/api/v1/auth/sos-token") {
+            const caller = extractBearerUser(req);
+            const limit = caller ? accountLimit : anonymousLimit;
+            if (isRateLimited(caller ? caller.uid : clientIp(req), limit)) return rejectTooManyAttempts(res, limit);
         }
 
         for (const route of routes) {
@@ -355,9 +375,10 @@ if (require.main === module) {
         console.log(`[SovereignCore] Paiements Revolut (${process.env.REVOLUT_ENV === "sandbox" ? "SANDBOX, essais" : "production"}) : ${payments.openProducts.join(", ") || "aucun produit ouvert"}.`);
     }
     // Un coffre S3 sans Object Lock ne protège rien : le serveur refuse de démarrer.
-    // Puis les migrations de la base (db/migrations, rejouables) avant d'accepter des requêtes.
+    // Puis les migrations de la base (db/migrations, rejouables) avant d'accepter des requêtes ; sur le VPS,
+    // le service « migrations » les a déjà faites : le compte de l'API n'en a pas le droit.
     const ready = (typeof wormVault.assertBucketLocked === "function" ? wormVault.assertBucketLocked() : Promise.resolve())
-        .then(() => store.migrate());
+        .then(() => (process.env.SOVEREIGN_MIGRATIONS === "0" ? null : store.migrate()));
     ready.catch((err) => {
         console.error("[SovereignCore] Démarrage refusé :", err.message);
         process.exit(1);

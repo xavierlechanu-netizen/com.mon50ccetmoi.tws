@@ -77,6 +77,7 @@ window.SosSystem = {
         if (a.mine) this.announceHelpers(a.id, a.helpers || []);
       });
     };
+    this.refresh = refresh;
     refresh();
     setInterval(refresh, SOS_POLL_MS);
   },
@@ -95,7 +96,8 @@ window.SosSystem = {
       sosPos,
     );
 
-    if (dist <= this.alertDistance) {
+    // approx à false : notre alerte, ou celle qu'on va aider ; elle reste à jour même au-delà de 10 km
+    if (dist <= this.alertDistance || data.approx === false) {
       this.drawAlert(alertId, data);
 
       if (!this.sosMarkers[alertId]) return; // Par sécurité si drawAlert échoue
@@ -129,6 +131,7 @@ window.SosSystem = {
         lat: data.lat,
         lng: data.lng,
       });
+      this.sosMarkers[alertId].info.setContent(this.infoHtml(alertId, data));
       return;
     }
 
@@ -181,25 +184,30 @@ this.div.innerHTML = `
     const m = new this.GyrophareOverlay(pos, alertId, this);
     m.setMap(map);
 
-    const info = new google.maps.InfoWindow({
-      content: `<div style="color:red; font-family:'Outfit', sans-serif; text-align:center; padding:10px;">
-                        <h3 style="margin:0; font-size:1.2rem;">🚨 S.O.S</h3>
-                        <p style="margin:5px 0;"><b>Pilote :</b> ${escapeHtml(data.author)}</p>
-                        <p style="margin:5px 0; color:#000;"><b>Problème :</b> ${escapeHtml(data.type)}</p>
-                        ${
-                          data.mine
-                            ? `<button data-action="window.SosSystem.resolveAlert('${safeId(alertId)}')" style="background:green; color:white; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold; margin-top:10px;">Problème Résolu</button>`
-                            : `<button data-action="window.SosSystem.volunteerToHelp('${safeId(alertId)}')" style="background:#00d2ff; color:black; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold; margin-top:10px;">J'arrive pour aider !</button>`
-                        }
-                      </div>`,
-    });
+    const info = new google.maps.InfoWindow({ content: this.infoHtml(alertId, data) });
 
     m.addListener = function (eventName, handler) {
       google.maps.event.addListener(this, eventName, handler);
     };
     m.addListener("click", () => info.open(map, m));
 
-    this.sosMarkers[alertId] = { marker: m, warned: false };
+    this.sosMarkers[alertId] = { marker: m, info, warned: false };
+  },
+
+  /** Bulle de l'alerte ; la position n'est exacte qu'après « J'arrive » (live.js). approx absent : API pas encore reconstruite. */
+  infoHtml: function (alertId, data) {
+    const action = data.mine
+      ? `<button data-action="window.SosSystem.resolveAlert('${safeId(alertId)}')" style="background:green; color:white; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold; margin-top:10px;">Problème Résolu</button>`
+      : data.approx === false
+        ? `<p style="margin:5px 0; color:#fff;">Position exacte. Le pilote sait que vous arrivez.</p>`
+        : `${data.approx ? `<p style="margin:5px 0; color:#fff;">Position à 1 km près. Elle devient exacte si vous venez aider ; le pilote verra votre pseudo.</p>` : ""}
+           <button data-action="window.SosSystem.volunteerToHelp('${safeId(alertId)}')" style="background:#00d2ff; color:black; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-weight:bold; margin-top:10px;">J'arrive pour aider !</button>`;
+    return `<div style="color:red; font-family:'Outfit', sans-serif; text-align:center; padding:10px;">
+                        <h3 style="margin:0; font-size:1.2rem;">🚨 S.O.S</h3>
+                        <p style="margin:5px 0;"><b>Pilote :</b> ${escapeHtml(data.author)}</p>
+                        <p style="margin:5px 0; color:#fff;"><b>Problème :</b> ${escapeHtml(data.type)}</p>
+                        ${action}
+                      </div>`;
   },
 
   removeAlert: function (alertId) {
@@ -285,8 +293,9 @@ modal.innerHTML = `
     if (!window.session) return;
     try {
       await sovereignRequest(`/sos-communaute/${encodeURIComponent(alertId)}/aide`, { method: "POST" });
+      if (this.refresh) await this.refresh();
       alert(
-        "Merci ! Le pilote en détresse a été prévenu que vous êtes en route.",
+        "Merci ! Le pilote en détresse a été prévenu que vous êtes en route. Sa position exacte s'affiche sur la carte.",
       );
     } catch (e) {
       console.error(e);
