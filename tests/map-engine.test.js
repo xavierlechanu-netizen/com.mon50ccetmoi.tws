@@ -402,6 +402,41 @@ describe("Services IGN (réseau simulé)", () => {
       expect(calls).toHaveLength(1);
     });
 
+    test("« Liege 4000 » : code postal étranger ou accent oublié, la ville belge passe devant les « Liège » de France", async () => {
+      const ville = { geometry: { coordinates: [5.5706, 50.6451] }, properties: { osm_id: 1, name: "Liège", type: "city", postcode: "4000", country: "Belgique" } };
+      const rues = ["Le Liège, 37460", "rue de Liège, 64000 Pau", "Rue de Liege, 54000 Nancy"];
+      const f = async (u) => ({
+        ok: true,
+        json: async () =>
+          u.includes("/photon/be/") ? { features: [ville] }
+          : u.includes("/completion") ? { results: rues.map((fulltext) => ({ fulltext, x: 1.1, y: 47.2 })) }
+          : u.includes("data.geopf.fr") && !u.includes("type=municipality") ? { features: rues.map((label) => ({ geometry: { coordinates: [1.1, 47.2] }, properties: { label, name: label, type: "street", score: 0.7 } })) }
+          : { features: [] },
+      });
+      const o = { photonUrl: "https://api.test", near: { lat: 50.72, lng: 3.16 } };
+      for (const q of ["Liege 4000", "4000 Liège", "Liege", "Liège"]) {
+        expect([q, (await E.completeAddress(q, o, f))[0].label]).toEqual([q, "Liège, 4000, Belgique"]);
+        expect([q, (await E.geocodeAddress(q, o, f))[0].name]).toEqual([q, "Liège"]);
+      }
+      // Code postal français (5 chiffres) : rien ne change
+      expect((await E.completeAddress("Liege 37460", o, f))[0].label).toBe("Le Liège, 37460");
+    });
+
+    test("« Bruxelles 1000 » : grande ville sans code postal dans Photon, retrouvée depuis la France comme en Belgique", async () => {
+      const ville = { geometry: { coordinates: [4.3517, 50.8466] }, properties: { osm_id: 1, name: "Bruxelles", type: "city", country: "Belgique" } };
+      const gare = { geometry: { coordinates: [4.357, 50.845] }, properties: { osm_id: 2, name: "Bruxelles-Central", type: "house", postcode: "1000", city: "Bruxelles" } };
+      const f = async (url) => {
+        const u = new URL(url);
+        const features = !u.pathname.startsWith("/photon/be/") ? [] : u.searchParams.get("q") === "Bruxelles" ? [ville] : [gare];
+        return { ok: true, json: async () => ({ features, results: [] }) };
+      };
+      for (const near of [{ lat: 50.72, lng: 3.16 }, bxl]) {
+        const o = { photonUrl: "https://api.test", near };
+        expect((await E.geocodeAddress("Bruxelles 1000", o, f)).map((x) => x.name)).toEqual(["Bruxelles", "Bruxelles-Central"]);
+        expect((await E.completeAddress("1000 Bruxelles", o, f))[0].label).toBe("Bruxelles, Belgique");
+      }
+    });
+
     test("Mouscron tapé depuis Tourcoing : la ville belge passe devant les rues françaises du même nom", async () => {
       const ville = { features: [{ geometry: { coordinates: [3.2142, 50.7436] }, properties: { osm_id: 1920616, name: "Mouscron - Moeskroen", type: "city", country: "Belgique", countrycode: "BE" } }] };
       const rue = { name: "Rue de Mouscron", label: "Rue de Mouscron 59200 Tourcoing", type: "street", score: 0.7 };

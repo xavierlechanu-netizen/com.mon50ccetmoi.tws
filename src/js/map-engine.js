@@ -462,6 +462,18 @@ async function rechercheLocale(opts, q, limit, fetchFn) {
   return fusionner(q, ph.status === "fulfilled" ? ph.value || [] : [], officielles).slice(0, limit);
 }
 
+/** Un appel à un Photon. « Bruxelles 1000 » : les grandes villes n'y ont pas de code postal ; si aucune ville ne sort, on redemande sans lui. */
+async function lieuxPhoton(url, params, fetchFn) {
+  const chercher = async (p) => ((await getJson(fetchFn, `${url}?${p}`)).features || []).map(photonToPlace);
+  const q = params.get("q") || "";
+  const nom = sansCodeEtranger(q);
+  const lieux = await chercher(params);
+  if (nom === q || !nomDeLieu(q) || lieux.some((x) => estVille(x, q))) return lieux;
+  const sansCode = new URLSearchParams(params);
+  sansCode.set("q", nom);
+  return [...(await chercher(sansCode).catch(() => [])).filter((x) => estVille(x, q)), ...lieux];
+}
+
 /** Recherche (ou adresse la plus proche si `reverse`) chez notre Photon, si `near` est dans un pays qu'il sert. Sinon null. */
 async function photonSearch(opts, params, reverse, fetchFn) {
   const near = readLatLng(opts.near);
@@ -471,8 +483,8 @@ async function photonSearch(opts, params, reverse, fetchFn) {
   if (!reverse) { params.set("lat", String(near.lat)); params.set("lon", String(near.lng)); }
   // Pays qui se recouvrent : le premier qui trouve quelque chose gagne
   for (const pays of candidats) {
-    const data = await getJson(fetchFn, `${opts.photonUrl}/${pays.photon}/${reverse ? "reverse" : "api"}?${params}`);
-    if ((data.features || []).length) return data.features.map(photonToPlace);
+    const lieux = await lieuxPhoton(`${opts.photonUrl}/${pays.photon}/${reverse ? "reverse" : "api"}`, params, fetchFn);
+    if (lieux.length) return lieux;
   }
   return [];
 }
@@ -485,7 +497,7 @@ async function photonPartout(opts, q, limit, fetchFn) {
   if (!opts.photonUrl) return [];
   const params = new URLSearchParams({ q, limit: String(limit), lang: "fr" });
   const parts = await Promise.all(PAYS_SERVIS.filter((x) => x.photon).map((x) =>
-    getJson(fetchFn, `${opts.photonUrl}/${x.photon}/api?${params}`).then((d) => (d.features || []).map(photonToPlace), () => [])));
+    lieuxPhoton(`${opts.photonUrl}/${x.photon}/api`, params, fetchFn).catch(() => [])));
   return parts.flat();
 }
 
@@ -504,11 +516,13 @@ async function ailleursPartout(opts, q, limit, fetchFn, faible) {
   return { off, autres: off.length ? photon.filter((x) => !x.adresse) : photon };
 }
 
-const norm = (s) => String(s || "").normalize("NFD").replace(/[^a-zA-Z0-9]+/g, " ").trim().toLowerCase();
+const norm = (s) => sans(s).replace(/[^a-z0-9]+/g, " ").trim();
+/** « Liège 4000 » → « Liège » : code postal belge, suisse ou luxembourgeois (4 chiffres ; la France en a 5). */
+const sansCodeEtranger = (q) => q.trim().replace(/^\d{4}\s+|\s+\d{4}$/g, "");
 /** « Mouscron » : un nom de lieu court (ni chiffre, ni plus de 2 mots), pas une adresse. */
-const nomDeLieu = (q) => !/\d/.test(q) && q.split(/\s+/).length <= 2;
+const nomDeLieu = (q) => !/\d/.test(sansCodeEtranger(q)) && sansCodeEtranger(q).split(/\s+/).length <= 2;
 /** Ville d'un Photon qui porte ce nom : elle passe avant les rues françaises du même nom (Mouscron, Tourcoing). */
-const estVille = (x, q) => x.type === "city" && norm(x.name).startsWith(norm(q));
+const estVille = (x, q) => x.type === "city" && norm(x.name).startsWith(norm(sansCodeEtranger(q)));
 
 // Types de manœuvre Valhalla → format Google. Les autres (départ, arrivée, tout droit…) : « straight ».
 const VALHALLA_MANEUVER = {
