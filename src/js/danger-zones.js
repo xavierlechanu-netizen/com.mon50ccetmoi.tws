@@ -18,7 +18,6 @@ window.DangerZones = {
   isMonitoring: false,
   currentPos: null,
   checkInterval: null,
-  firestoreUnsubscribe: null,
 
   TYPES: {
     POTHOLE: {
@@ -101,7 +100,6 @@ window.DangerZones = {
   stopMonitoring: function () {
     this.isMonitoring = false;
     if (this.checkInterval) clearInterval(this.checkInterval);
-    if (this.firestoreUnsubscribe) this.firestoreUnsubscribe();
     if (this.serverPoll) clearInterval(this.serverPoll);
   },
 
@@ -110,46 +108,23 @@ window.DangerZones = {
   },
 
   listenToCloudHazards: function () {
-    if (pointsSouverains) {
-      // Dangers sur le VPS : relus toutes les minutes autour du pilote
-      const refresh = async () => {
-        const pos = this.currentPos || window.currentPosition;
-        if (!pos) return;
-        const list = await dangersAutour(pos.lat, pos.lng, 25);
-        if (!list) return; // serveur muet : on garde les dangers déjà affichés
-        const ids = new Set(list.map((h) => h.id));
-        for (const id of Object.keys(this.mapMarkers)) {
-          if (!ids.has(id) && typeof map !== "undefined" && map) map.removeLayer(this.mapMarkers[id]);
-          if (!ids.has(id)) delete this.mapMarkers[id];
-        }
-        list.forEach((h) => this.renderHazardOnMap(h));
-        this.alerts = list;
-      };
-      if (this.serverPoll) clearInterval(this.serverPoll);
-      this.serverPoll = setInterval(refresh, 60000);
-      refresh();
-      return;
-    }
-    if (!window.db) return;
-
-    if (this.firestoreUnsubscribe) this.firestoreUnsubscribe();
-
-    this.firestoreUnsubscribe = window.db
-      .collection("hazards")
-      .where("status", "==", "active")
-      .limit(100)
-      .onSnapshot((snapshot) => {
-        const cloudAlerts = [];
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          const hazard = { id: doc.id, ...data };
-          cloudAlerts.push(hazard);
-          this.renderHazardOnMap(hazard);
-        });
-        this.alerts = cloudAlerts;
-      }, (err) => {
-        console.warn("[DangerZones] Firestore non disponible:", err);
-      });
+    // Dangers relus toutes les minutes autour du pilote
+    const refresh = async () => {
+      const pos = this.currentPos || window.currentPosition;
+      if (!pos) return;
+      const list = await dangersAutour(pos.lat, pos.lng, 25);
+      if (!list) return; // serveur muet : on garde les dangers déjà affichés
+      const ids = new Set(list.map((h) => h.id));
+      for (const id of Object.keys(this.mapMarkers)) {
+        if (!ids.has(id) && typeof map !== "undefined" && map) map.removeLayer(this.mapMarkers[id]);
+        if (!ids.has(id)) delete this.mapMarkers[id];
+      }
+      list.forEach((h) => this.renderHazardOnMap(h));
+      this.alerts = list;
+    };
+    if (this.serverPoll) clearInterval(this.serverPoll);
+    this.serverPoll = setInterval(refresh, 60000);
+    refresh();
   },
 
   renderHazardOnMap: function (hazard) {
@@ -196,40 +171,16 @@ window.DangerZones = {
   },
 
   voteHazard: async function (hazardId, voteType) {
-    if (pointsSouverains) {
-      try {
-        const { active } = await pointsSouverains.voterDanger(hazardId, voteType === "confirm" ? "confirm" : "resolve");
-        if (!active && this.mapMarkers[hazardId] && typeof map !== "undefined") {
-          map.removeLayer(this.mapMarkers[hazardId]);
-          delete this.mapMarkers[hazardId];
-        }
-        alert(voteType === "confirm" ? "Merci pour votre confirmation !" : "Merci, c'est noté.");
-      } catch (e) {
-        console.error("[DangerZones] Erreur de vote:", e);
-        alert(e && e.status === 403 ? e.message : "Vote non enregistré : reconnectez-vous et réessayez.");
-      }
-      return;
-    }
-    if (!window.db) return;
     try {
-      const ref = window.db.collection("hazards").doc(hazardId);
-      if (voteType === "confirm") {
-        await ref.update({
-          confirmations: firebase.firestore.FieldValue.increment(1)
-        });
-        alert("Merci pour votre confirmation !");
-      } else {
-        await ref.update({
-          status: "resolved"
-        });
-        if (this.mapMarkers[hazardId] && typeof map !== "undefined") {
-          map.removeLayer(this.mapMarkers[hazardId]);
-          delete this.mapMarkers[hazardId];
-        }
-        alert("Signalement marqué comme résolu !");
+      const { active } = await pointsSouverains.voterDanger(hazardId, voteType === "confirm" ? "confirm" : "resolve");
+      if (!active && this.mapMarkers[hazardId] && typeof map !== "undefined") {
+        map.removeLayer(this.mapMarkers[hazardId]);
+        delete this.mapMarkers[hazardId];
       }
+      alert(voteType === "confirm" ? "Merci pour votre confirmation !" : "Merci, c'est noté.");
     } catch (e) {
       console.error("[DangerZones] Erreur de vote:", e);
+      alert(e && e.status === 403 ? e.message : "Vote non enregistré : reconnectez-vous et réessayez.");
     }
   },
 

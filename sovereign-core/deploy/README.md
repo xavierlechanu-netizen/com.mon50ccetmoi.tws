@@ -20,7 +20,7 @@ Fichiers :
 
 > **Rien ne change pour les utilisateurs pendant cette installation.** L'appli et le site continuent
 > d'utiliser Firebase. Le VPS sera en ligne mais inutilisé tant que l'appli n'est pas branchée dessus
-> (phase A du plan de migration, `CONFIG.BACKEND_MODE`). On peut donc tout tester sans risque.
+> (phase A du plan de migration, faite le 23/11/2026). On peut donc tout tester sans risque.
 
 ## Avant de commencer : à avoir sous la main
 
@@ -48,16 +48,16 @@ La clé privée (`id_ed25519`, sans `.pub`) ne quitte **jamais** votre PC.
 2. **Object Storage › créer un conteneur**, API **S3**, région **GRA** (Gravelines), deux fois :
    - `mon50cc-preuves` — **activez Object Lock (verrouillage des objets) à la création**.
      Impossible de l'activer après coup : sinon, supprimer le conteneur et recommencer.
-   - `mon50cc-sauvegardes` — **sans** Object Lock (les vieilles sauvegardes doivent pouvoir être supprimées).
+   - `mon50cc-sauvegardes-verrou` — **aussi avec Object Lock**, réglé comme à l'étape « Verrouiller les sauvegardes » plus bas.
 3. **Utilisateurs S3** : créez-en deux, chacun avec des droits sur **son seul** conteneur :
    - un pour `mon50cc-preuves` : lecture et écriture ;
-   - un pour `mon50cc-sauvegardes` : lecture, écriture et suppression.
+   - un pour `mon50cc-sauvegardes-verrou` : rôle **Lecture et écriture** (surtout pas Administrateur : il pourrait purger les versions).
 
    Pour chacun, notez la **clé d'accès** et la **clé secrète** dans le gestionnaire de mots de passe :
    la clé secrète n'est affichée qu'une fois.
 
 Les noms de menus peuvent varier selon l'espace client ; l'essentiel est : S3, région GRA,
-Object Lock sur les preuves seulement, un utilisateur par conteneur.
+Object Lock sur les deux conteneurs, un utilisateur par conteneur.
 
 ## 2. DNS chez Amen.fr
 
@@ -287,10 +287,8 @@ Les étapes 10 et 11 se préparent **sans rien changer pour le public** : tant q
 `mon50ccetmoi.com` n'est pas modifié, les visiteurs voient l'ancien hébergement (GitHub Pages).
 Seule l'étape 12 fait la bascule, et elle se défait en remettant les anciens enregistrements DNS.
 
-> **À savoir.** Après la bascule du site, l'appli utilise encore Firebase pour les connexions et les
-> données : c'est la phase A (`CONFIG.BACKEND_MODE`) qui la branchera sur le VPS. L'import des
-> comptes (étape 11) prépare ce moment ; on le **refait juste avant** la phase A pour inclure les
-> derniers inscrits (le script ignore les comptes déjà importés).
+> **Étapes déjà faites** : le DNS le 18/11/2026, les comptes et les points le 23/11/2026. Firebase est fermé
+> depuis le 24/11/2026. Les étapes 10 à 14 restent pour mémoire.
 
 ## 10. Le site sur le VPS (sans toucher au DNS)
 
@@ -413,6 +411,8 @@ Tant que la ligne est dans la liste, l'import des comptes (étape 11) ne recrée
 
 ## 14. Reprise des points depuis Firebase (avant la bascule des points)
 
+> Faite. `?essai-souverain` et les réglages `comptes` / `points` de `config.js` n'existent plus (30/12/2026).
+
 Les soldes et les points gagnés (classement) sont chez Firebase. Il faut les recopier sur le serveur
 **juste avant** de passer les points sur le VPS (`points: "SOVEREIGN"` dans `src/js/config.js`), sinon
 les pilotes repartiraient de zéro. Seuls des nombres sont recopiés, rangés par identifiant Firebase :
@@ -456,7 +456,7 @@ aucun email, aucun pseudo.
 
 - Automatiques chaque nuit à 3 h 30 (journal : `/var/log/mon50cc-backup.log`).
 - Chiffrées sur le serveur avant l'envoi, vérifiées (relues) avant d'être gardées.
-- Conservées 7 jours sur le VPS et 30 jours dans l'Object Storage (`BACKUP_RETENTION_DAYS`).
+- Conservées 7 jours sur le VPS et 30 jours au plus dans l'Object Storage (`BACKUP_RETENTION_DAYS`, et le verrou ci-dessous).
 - En plus, la sauvegarde automatique Premium d'OVHcloud garde 7 jours du serveur entier.
 
 ```bash
@@ -466,6 +466,31 @@ sudo /opt/mon50cc/sovereign-core/deploy/restore.sh <nom> --yes       # REMPLACE 
 ```
 
 La base actuelle est sauvegardée juste avant d'être remplacée. Si elle est trop abîmée pour l'être, ajouter `--sans-copie` à la fin.
+
+### Verrouiller les sauvegardes (à faire une fois, dans l'espace client)
+
+Avec le verrou, une sauvegarde ne peut plus être supprimée avant la fin de son délai, même avec les clés du serveur.
+OVHcloud n'ajoute pas Object Lock à un conteneur existant : il en faut un neuf.
+
+1. **Object Storage › Créer un conteneur d'objets** : `mon50cc-sauvegardes-verrou`, région GRA, **Versioning** puis **Object Lock** activés.
+2. Dans le conteneur, **Vue d'ensemble › Sécurité › Object Lock › Modifier la rétention** : rétention par défaut,
+   mode **Conformité**, **27 jours**. Personne ne peut raccourcir ce délai ensuite, même vous.
+3. **Cycle de vie › Créer une règle**, sur tous les objets : faire expirer les versions **non courantes** après **1 jour**.
+   Puis une deuxième règle : supprimer les marqueurs de suppression d'objets expirés.
+4. Sur la ligne du conteneur, **Ajouter un utilisateur S3** : l'utilisateur des sauvegardes, rôle **Lecture et écriture**.
+5. Sur le VPS, dans `.env` : `BACKUP_S3_BUCKET=mon50cc-sauvegardes-verrou` et `BACKUP_RETENTION_DAYS=27`, puis
+   `sudo deploy/backup.sh` et `sudo deploy/restore.sh --list` : la nouvelle sauvegarde doit apparaître.
+6. Trente jours plus tard, supprimez l'ancien conteneur `mon50cc-sauvegardes`.
+
+Pourquoi 27 et non 30 : le VPS masque la sauvegarde après 27 jours, le verrou est alors fini, et la règle l'efface un à
+deux jours après. La politique de confidentialité promet 30 jours au plus.
+
+Après une attaque, une sauvegarde « effacée » n'est que masquée, mais la règle du point 3 peut la supprimer dès la fin de
+son verrou : **désactivez d'abord cette règle**, puis récupérez les versions depuis l'espace client avec votre compte.
+
+Sources (lues le 30/12/2026) : [Object Lock](https://docs.ovhcloud.com/fr/guides/storage-and-backup/object-storage/s3-managing-object-lock),
+[cycle de vie](https://docs.ovhcloud.com/fr/guides/storage-and-backup/object-storage/s3-bucket-lifecycle),
+[droits](https://docs.ovhcloud.com/fr/guides/storage-and-backup/object-storage/s3-identity-and-access-management).
 
 ### Après une restauration : effacer à nouveau les comptes effacés (RGPD)
 
@@ -546,6 +571,10 @@ du nouveau sur `main`. Si oui, il avance le dépôt du VPS, en avance rapide seu
 site avec `publish-site.sh`. Si la construction échoue, le site en ligne ne change pas.
 Le journal est dans `/var/log/mon50cc-auto-update.log`, et `check.sh` signale un échec.
 Pour forcer tout de suite : `sudo /opt/mon50cc/sovereign-core/deploy/auto-update.sh`.
+
+**Exception : les fichiers de `deploy/` et `docker-compose.vps.yml`.** Ils s'exécutent en administrateur : s'ils changent,
+rien n'avance (le site non plus) et `check.sh` le signale. Relisez le changement sur GitHub, puis :
+`sudo /opt/mon50cc/sovereign-core/deploy/auto-update.sh --avec-scripts`.
 
 **L'API, elle, se reconstruit à la main**, parce qu'elle porte les alertes SOS. Quand son code a
 changé, `check.sh` affiche « API pas à jour », et le journal de mise à jour le signale aussi :

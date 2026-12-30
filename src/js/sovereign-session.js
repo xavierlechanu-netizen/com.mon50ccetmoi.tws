@@ -19,7 +19,6 @@
 export const SOS_TOKEN_KEY = "sovereign_sos_token";
 export const SESSION_KEY = "sovereign_session";
 const RENEW_AFTER_MS = 24 * 3600 * 1000;
-const CONNECT_TIMEOUT_MS = 4000;
 
 /**
  * Dates d'émission et d'expiration d'un jeton (en ms), ou null s'il est illisible.
@@ -66,13 +65,11 @@ export function tokenTimes(token) {
   }
 }
 
-const sameEmail = (a, b) => Boolean(a && b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
-
 /**
- * @param {{client: object, storage: Storage|null, now?: () => number, connectTimeoutMs?: number}} deps
+ * @param {{client: object, storage: Storage|null, now?: () => number}} deps
  *   client : un SovereignClient (sovereign-core/client/sovereign-sdk.js)
  */
-export function createSovereignSession({ client, storage, now = () => Date.now(), connectTimeoutMs = CONNECT_TIMEOUT_MS }) {
+export function createSovereignSession({ client, storage, now = () => Date.now() }) {
   function write(key, value) {
     try {
       if (value) storage.setItem(key, value);
@@ -160,34 +157,7 @@ export function createSovereignSession({ client, storage, now = () => Date.now()
       }
     },
 
-    /**
-     * Comptes sur "FIREBASE" : connexion au serveur souverain juste après celle de Firebase, avec le
-     * même mot de passe. Ne bloque jamais la connexion à l'appli : abandon au bout de quelques secondes.
-     */
-    async connect(email, password) {
-      // Autre compte que celui gardé : on oublie l'ancien AVANT d'essayer. Sinon, serveur injoignable,
-      // une alerte SOS partirait au nom du pilote précédent.
-      const previous = storedSession();
-      if (!previous || !sameEmail(previous.user && previous.user.email, email)) clear();
-      watch();
-      let timer;
-      const timeout = new Promise((resolve) => {
-        timer = setTimeout(() => resolve(false), connectTimeoutMs);
-      });
-      const attempt = client.signInWithEmailAndPassword(email, password).then(() => {
-        persist();
-        return Boolean(client.sosToken);
-      });
-      try {
-        return await Promise.race([attempt, timeout]);
-      } catch {
-        return false;
-      } finally {
-        clearTimeout(timer);
-      }
-    },
-
-    /** Comptes sur "SOVEREIGN" : la connexion elle-même. Les erreurs (401, 429, réseau) remontent. */
+    /** La connexion elle-même. Les erreurs (401, 429, réseau) remontent. */
     async signIn(email, password) {
       clear();
       watch();

@@ -1,5 +1,5 @@
 /**
- * Points, classement et signalements par le serveur du VPS (interrupteur CONFIG.BACKEND_MODE.points),
+ * Points, classement et signalements par le serveur du VPS (branchement : points.js),
  * 19/11/2026. Remplace les Cloud Functions transactPoints et getPointsHistory, coupées depuis le
  * 14/11/2026 : depuis, aucun point n'était plus gagné ni dépensé.
  *

@@ -1,34 +1,9 @@
 /**
- * Comptes de l'appli : connexion, inscription, déconnexion et « qui est connecté », selon
- * l'interrupteur CONFIG.BACKEND_MODE.comptes (backend-mode.js) — phase A, 18/11/2026.
+ * Comptes de l'appli : connexion, inscription, déconnexion et « qui est connecté ».
+ * Le serveur souverain (api.mon50ccetmoi.com) est seul juge du mot de passe et de la session.
  *
- * "FIREBASE" (par défaut) : exactement comme avant. Firebase Auth fait la connexion ; le serveur
- * souverain est joint en parallèle pour le jeton de l'alerte SOS (sovereign-session.js).
- *
- * "SOVEREIGN" : le serveur souverain (api.mon50ccetmoi.com) est SEUL juge du mot de passe et de la
- * session. Mais tant que les données (profil, points, dangers…) sont encore dans Firestore, il faut
- * aussi une session Firebase pour les lire : c'est le « pont Firebase », ouvert avec le même email et le
- * même mot de passe (les comptes importés ont le même mot de passe des deux côtés). Si le pont échoue,
- * le pilote reste connecté (session souveraine) avec un profil réduit. Le pont est coupé (pontFirebase
- * à false) quand plus rien ne lit Firestore.
- *
- * Qui est connecté (onAuthChange) en "SOVEREIGN" : personne sans session souveraine, même si Firebase
- * en a une. Avec une session souveraine : l'utilisateur Firebase du pont s'il s'agit du même email (le
- * code qui lit Firestore continue de marcher tel quel), sinon un utilisateur réduit (sovereignUser).
- *
- * Aucun import : testé directement (tests/comptes.test.js). Branchement : comptes.js.
+ * Aucun import : testé directement (tests/comptes-souverains.test.js). Branchement : comptes.js.
  */
-
-export const COMPTES_MODES = ["FIREBASE", "SOVEREIGN"];
-const BRIDGE_TIMEOUT_MS = 8000;
-
-const sameEmail = (a, b) => Boolean(a && b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
-
-function comptesError(code, message) {
-  const err = new Error(message);
-  err.code = code;
-  return err;
-}
 
 /**
  * Message à montrer au pilote pour une erreur de connexion ou d'inscription (Firebase ou souveraine).
@@ -52,59 +27,11 @@ export function comptesErrorMessage(error) {
   return (error && error.message) || "Connexion impossible. Réessayez.";
 }
 
-/**
- * @param {{
- *   mode: "FIREBASE"|"SOVEREIGN",
- *   firebaseAuth: object,            // firebase.auth() (version compat)
- *   sovereign: object|null,          // createSovereignSession(...) (sovereign-session.js)
- *   pontFirebase?: boolean,          // session Firebase en plus, tant que les données sont dans Firestore
- *   bridgeTimeoutMs?: number,
- *   now?: () => number,
- *   log?: {warn: Function},
- * }} deps
- */
-export function createComptes({ mode, firebaseAuth, sovereign, pontFirebase = true, bridgeTimeoutMs = BRIDGE_TIMEOUT_MS,
-  now = () => Date.now(), log = console }) {
-  const souverain = mode === "SOVEREIGN";
-  if (souverain && !(sovereign && sovereign.client)) {
-    throw new Error("Comptes sur SOVEREIGN : le serveur souverain n'est pas branché (CONFIG.SOVEREIGN).");
-  }
-  const client = sovereign ? sovereign.client : null;
+/** @param {{sovereign: object}} deps createSovereignSession(...) (sovereign-session.js) */
+export function createComptes({ sovereign }) {
+  const client = sovereign.client;
 
-  function withTimeout(promise) {
-    let timer;
-    const timeout = new Promise((resolve) => {
-      timer = setTimeout(() => resolve(null), bridgeTimeoutMs);
-    });
-    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-  }
-
-  /** Pont Firebase : connexion avec les mêmes identifiants. Jamais d'erreur : null si impossible. */
-  async function bridgeSignIn(email, password) {
-    if (!pontFirebase || !firebaseAuth) return null;
-    try {
-      const cred = await withTimeout(firebaseAuth.signInWithEmailAndPassword(email, password));
-      return cred && cred.user ? cred.user : null;
-    } catch (e) {
-      log.warn("[Comptes] Pont Firebase indisponible (connexion) :", e && (e.code || e.message));
-      return null;
-    }
-  }
-
-  /** Pont Firebase à l'inscription : crée le compte Firebase, ou s'y connecte s'il existe déjà. */
-  async function bridgeCreate(email, password) {
-    if (!pontFirebase || !firebaseAuth) return null;
-    try {
-      const cred = await withTimeout(firebaseAuth.createUserWithEmailAndPassword(email, password));
-      return cred && cred.user ? cred.user : null;
-    } catch (e) {
-      if (e && e.code === "auth/email-already-in-use") return bridgeSignIn(email, password);
-      log.warn("[Comptes] Pont Firebase indisponible (inscription) :", e && (e.code || e.message));
-      return null;
-    }
-  }
-
-  // Utilisateur réduit (sans pont Firebase) : mêmes noms de champs qu'un utilisateur Firebase
+  // Mêmes noms de champs qu'un utilisateur Firebase : les écrans lisent encore auth.currentUser
   let shim = null;
   function sovereignUser(compte) {
     if (shim && shim.uid === compte.uid && shim.displayName === compte.username) return shim;
@@ -122,116 +49,43 @@ export function createComptes({ mode, firebaseAuth, sovereign, pontFirebase = tr
     return shim;
   }
 
-  /** En "SOVEREIGN" : l'utilisateur vu par l'appli, d'après la session souveraine et le pont. */
-  function effectiveUser(firebaseUser) {
-    if (!sovereign.hasAccount()) return null;
-    const compte = client.currentUser;
-    if (firebaseUser && sameEmail(firebaseUser.email, compte.email)) return firebaseUser;
-    return sovereignUser(compte);
-  }
+  /** Utilisateur connecté maintenant (comme firebase.auth().currentUser), ou null. */
+  const utilisateurActuel = () => (sovereign.hasAccount() ? sovereignUser(client.currentUser) : null);
 
   return {
-    mode: souverain ? "SOVEREIGN" : "FIREBASE",
-    pontFirebase: souverain ? Boolean(pontFirebase) : true,
+    /** Connexion par email et mot de passe. Renvoie le compte ; les erreurs (401, 429, réseau) remontent. */
+    seConnecter: (email, password) => sovereign.signIn(email, password),
 
-    /**
-     * Connexion par email et mot de passe.
-     * @returns {Promise<{firebaseUser: object|null, compte: object|null, sovereignReady: Promise<boolean>}>}
-     *   compte : le compte du serveur souverain (mode "SOVEREIGN") ;
-     *   sovereignReady : vrai quand l'alerte SOS automatique est prête (à attendre avant de changer de page).
-     */
-    async seConnecter(email, password) {
-      if (!souverain) {
-        const cred = await firebaseAuth.signInWithEmailAndPassword(email, password);
-        const sovereignReady = sovereign ? sovereign.connect(email, password) : Promise.resolve(false);
-        return { firebaseUser: (cred && cred.user) || null, compte: null, sovereignReady };
-      }
-      const compte = await sovereign.signIn(email, password);
-      const bridged = await bridgeSignIn(email, password);
-      const firebaseUser = bridged && sameEmail(bridged.email, compte.email) ? bridged : null;
-      return { firebaseUser, compte, sovereignReady: Promise.resolve(sovereign.isReady()) };
-    },
+    /** Inscription. @param {{email: string, username: string, password: string, ref?: string|null}} infos */
+    creerCompte: ({ email, username, password, ref = null }) => sovereign.register(email, username, password, ref),
 
-    /**
-     * Inscription. Le profil Firestore (pseudo réservé) reste créé par auth.js avec firebaseUser.
-     * @param {{email: string, username: string, password: string}} infos
-     */
-    async creerCompte({ email, username, password, ref = null }) {
-      if (!souverain) {
-        const cred = await firebaseAuth.createUserWithEmailAndPassword(email, password);
-        return { firebaseUser: (cred && cred.user) || null, compte: null };
-      }
-      const compte = await sovereign.register(email, username, password, ref);
-      const bridged = await bridgeCreate(email, password);
-      const firebaseUser = bridged && sameEmail(bridged.email, compte.email) ? bridged : null;
-      return { firebaseUser, compte };
-    },
-
-    /**
-     * Inscription à annuler (pseudo refusé par Firestore) : le compte tout juste créé est supprimé des
-     * deux côtés, pour que la personne puisse réessayer avec un autre pseudo.
-     */
-    async annulerInscription(firebaseUser) {
-      if (firebaseUser && typeof firebaseUser.delete === "function") await firebaseUser.delete().catch(() => {});
-      if (souverain) {
-        // Effacement RGPD : libère l'email et le pseudo (le compte est anonymisé sur le serveur)
-        await client.deleteMyAccountRgpd().catch((e) => log.warn("[Comptes] Annulation souveraine :", e && e.message));
-        sovereign.forget();
-      }
-    },
-
-    /** Déconnexion de ce téléphone (Firebase, pont compris, et serveur souverain). */
+    /** Déconnexion de ce téléphone. */
     async seDeconnecter() {
-      try {
-        if (firebaseAuth) await firebaseAuth.signOut();
-      } catch {
-        /* déjà déconnecté */
-      }
-      if (sovereign) sovereign.forget();
+      sovereign.forget();
     },
 
     /**
-     * Remplace firebase.auth().onAuthStateChanged : même usage, mêmes appels (une fois au démarrage,
-     * puis à chaque changement). Renvoie la fonction de désabonnement.
+     * Même usage que firebase.auth().onAuthStateChanged : une fois au démarrage, puis à chaque
+     * changement. Renvoie la fonction de désabonnement.
      */
     onAuthChange(callback) {
-      if (!souverain) return firebaseAuth.onAuthStateChanged(callback);
-      let firebaseUser = null;
-      let firebaseKnown = !pontFirebase || !firebaseAuth;
       let last;
       const emit = () => {
-        if (!firebaseKnown) return; // on attend que Firebase ait retrouvé sa session (pont)
-        const user = effectiveUser(firebaseUser);
+        const user = utilisateurActuel();
         if (user === last) return;
         last = user;
         callback(user);
       };
-      const offFirebase = pontFirebase && firebaseAuth
-        ? firebaseAuth.onAuthStateChanged((u) => { firebaseUser = u; firebaseKnown = true; emit(); })
-        : () => {};
-      const offSovereign = client.onAuthStateChanged(() => emit());
+      const off = client.onAuthStateChanged(emit);
       emit();
-      return () => {
-        offFirebase();
-        offSovereign();
-      };
+      return off;
     },
 
-    /** Utilisateur connecté maintenant (comme firebase.auth().currentUser), ou null. */
-    utilisateurActuel() {
-      if (!souverain) return firebaseAuth.currentUser;
-      return effectiveUser(pontFirebase && firebaseAuth ? firebaseAuth.currentUser : null);
-    },
+    utilisateurActuel,
 
     /** Compte du serveur souverain (uid, pseudo, rôle…), ou null. */
     compteSouverain() {
-      return client && sovereign.hasAccount() ? { ...client.currentUser } : null;
-    },
-
-    /** Jeton de session du serveur souverain (renouvelé si besoin), pour ses routes (dangers, points…). */
-    async jetonSouverain() {
-      if (!client) throw comptesError("comptes/sans-serveur", "Serveur souverain non branché.");
-      return client.getIdToken(now());
+      return sovereign.hasAccount() ? { ...client.currentUser } : null;
     },
   };
 }

@@ -24,7 +24,7 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
   };
   const commit = (repo, file, content, msg) =>
     sh(repo, `mkdir -p "$(dirname '${file}')" && printf '%s' '${content}' > '${file}' && git add -A && git commit -q -m '${msg}'`);
-  const run = () => spawnSync("bash", [SCRIPT], {
+  const run = (...args) => spawnSync("bash", [SCRIPT, ...args], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -76,14 +76,25 @@ describeIf("Mise à jour automatique du site (auto-update.sh)", () => {
 
   test("Caddyfile changé : dit de recharger Caddy sans l'arrêter (SOS)", () => {
     commit(origin, "sovereign-core/deploy/Caddyfile", "x", "caddy");
-    const { stdout } = run();
+    const { stdout } = run("--avec-scripts");
     expect(stdout).toMatch(/caddy reload --config \/dev\/stdin --adapter caddyfile < deploy\/Caddyfile/);
     expect(stdout).not.toMatch(/force-recreate/);
   });
 
   test("docker-compose.vps.yml changé : dit de l'appliquer", () => {
     commit(origin, "sovereign-core/docker-compose.vps.yml", "x", "compose");
-    expect(run().stdout).toMatch(/Docker Compose a changé.*up -d/);
+    expect(run("--avec-scripts").stdout).toMatch(/Docker Compose a changé.*up -d/);
+  });
+
+  test("script du VPS changé : rien n'avance ni ne se publie sans --avec-scripts", () => {
+    commit(origin, "sovereign-core/deploy/backup.sh", "x", "script");
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/backup\.sh.*--avec-scripts/);
+    expect(fs.existsSync(path.join(vps, "sovereign-core/deploy/backup.sh"))).toBe(false);
+    expect(published()).toBe(0);
+    expect(run("--avec-scripts").status).toBe(0);
+    expect(published()).toBe(1);
   });
 
   // L'image de l'API embarque aussi ces fichiers (prix, points, factures…) : voir le Dockerfile

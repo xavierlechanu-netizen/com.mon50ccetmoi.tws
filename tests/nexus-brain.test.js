@@ -19,6 +19,15 @@ const localCode = fs.readFileSync(path.join(__dirname, "..", "src", "js", "nexus
 const L = new Function(`${localCode}; return { createNexusBrainLocal, isEmergency, legalAnswer, EMERGENCY_PATTERNS, REPLY_LATER, REPLY_EMERGENCY };`)();
 
 const URGENCES = [
+  "Ma jambe est cassée",
+  "Mon poignet est cassé",
+  "J'ai le bras cassé",
+  "Je me suis cassé la cheville",
+  "Mon copain ne bouge plus",
+  "Mon pote bouge plus",
+  "Il convulse",
+  "Mon scooter a pris feu",
+  "J'en peux plus de vivre",
   "J'ai mal à la tête",
   "J'ai très mal depuis ce matin",
   "J'ai mal à respirer",
@@ -81,6 +90,11 @@ const URGENCES = [
   "On m'a agressé",
 ];
 const PAS_URGENCES = [
+  "Mon bras oscillant est cassé",
+  "Le pied de ma béquille est cassé",
+  "Mon scooter ne bouge plus",
+  "Mon feu arrière est cassé",
+  "J'en peux plus de ma vieille batterie",
   "J'ai mal réglé mon carburateur",
   "J'ai mal compris la réponse",
   "J'ai très mal serré la vis",
@@ -121,7 +135,7 @@ describe("Urgences : jamais Mistral", () => {
     expect(L.EMERGENCY_PATTERNS.map(String)).toEqual(B.EMERGENCY_PATTERNS.map(String));
   });
 
-  test.each(["Je veux mourir", "Je veux en finir", "Je pense au suicide", "Je ne veux plus vivre", "Je n'ai plus envie de vivre"])("détresse : le 3114 et le 112, appli et serveur (%s)", async (q) => {
+  test.each(["Je veux mourir", "Je veux en finir", "Je pense au suicide", "Je ne veux plus vivre", "Je n'ai plus envie de vivre", "J'en peux plus de vivre"])("détresse : le 3114 et le 112, appli et serveur (%s)", async (q) => {
     const serveur = await B.createNexusBrain({ store: createMemoryStore(), llm: fakeLlm() }).ask({ question: q });
     const appli = await L.createNexusBrainLocal({ askServer: jest.fn() }).ask(q);
     for (const r of [serveur, appli]) {

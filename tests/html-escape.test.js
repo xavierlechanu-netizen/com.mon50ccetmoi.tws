@@ -89,7 +89,7 @@ describe("safeId, safeNumber, safeImageUrl", () => {
 
 // Écrans qui affichent des contenus écrits par d'autres membres
 const COMMUNITY_SCREENS = [
-  "crew-chat.js", "garage-market.js", "pit-stops.js", "sos-community.js", "social-radar.js",
+  "garage-market.js", "pit-stops.js", "sos-community.js", "social-radar.js",
   "radar-social.js", "leaderboard.js", "cortege-mode.js", "exchange.js",
   "community-gas.js", "garage.js",
 ];

@@ -114,30 +114,7 @@ describe("Renouvellement (une fois par jour d'utilisation)", () => {
   });
 });
 
-describe("Connexion en même temps que Firebase", () => {
-  test("succès : jeton SOS gardé, jamais le mot de passe", async () => {
-    const storage = memoryStorage();
-    const client = fakeClient();
-    expect(await session(client, storage).connect("pilote@mon50cc.internal", "secret-123")).toBe(true);
-    expect(client.signInWithEmailAndPassword).toHaveBeenCalledWith("pilote@mon50cc.internal", "secret-123");
-    expect([...storage.m.keys()]).toEqual([S.SOS_TOKEN_KEY]);
-    expect([...storage.m.values()].join()).not.toContain("secret-123");
-  });
-
-  test("compte absent du serveur ou serveur en panne : false, sans erreur", async () => {
-    const storage = memoryStorage();
-    const client = fakeClient({ signInWithEmailAndPassword: jest.fn(async () => { throw new Error("Identifiants invalides."); }) });
-    await expect(session(client, storage).connect("a@b.c", "x")).resolves.toBe(false);
-    expect(storage.m.size).toBe(0);
-  });
-
-  test("serveur trop lent : abandon, la connexion à l'appli n'attend pas", async () => {
-    const client = fakeClient({ signInWithEmailAndPassword: jest.fn(() => new Promise(() => {})) });
-    const t0 = Date.now();
-    await expect(session(client, memoryStorage(), { connectTimeoutMs: 30 }).connect("a@b.c", "x")).resolves.toBe(false);
-    expect(Date.now() - t0).toBeLessThan(1000);
-  });
-
+describe("Déconnexion", () => {
   test("déconnexion : plus de jeton SOS sur le téléphone", () => {
     const storage = memoryStorage({ [S.SOS_TOKEN_KEY]: jwt(NOW, NOW + DAY) });
     const client = fakeClient({ sosToken: jwt(NOW, NOW + DAY) });

@@ -33,7 +33,7 @@ export function normalizeQuestion(text) {
 // Mêmes règles que sovereign-core/server/nexus-brain.js (tests/nexus-brain.test.js compare les deux)
 // Seuls, ces appels à l'aide accompagnent souvent une simple panne (« en panne, aidez-moi »)
 // Détresse (16/12/2026) : le 3114 en plus du 112 ; le compte à rebours vers les proches reste
-const DETRESSE = /\bsuicid|\bje (vais|veux) (mourir(?! de rire)|me tuer|en finir($| avec (la|ma) vie))\b|\benvie (de mourir(?! de rire)|d'en finir|de me tuer)\b|\b(veux plus|plus envie de) vivre\b(?! (en|a|au|aux|dans|chez|ici|la bas)\b)/;
+const DETRESSE = /\bsuicid|\bje (vais|veux) (mourir(?! de rire)|me tuer|en finir($| avec (la|ma) vie))\b|\benvie (de mourir(?! de rire)|d'en finir|de me tuer)\b|\b(veux plus|plus envie de) vivre\b(?! (en|a|au|aux|dans|chez|ici|la bas)\b)|\bj'en (peux|peu) plus de (vivre|ma vie)\b(?! (en|a|au|aux|dans|chez|ici|la bas)\b)/;
 const CHUTE_OU_ACCIDENT = /\b(chute|accident|accidente|accidentee|collision|percute|percutee|renverse|renversee)\b/;
 const SERVICES_DE_SECOURS = /\b(samu|pompiers|ambulance|112)\b/;
 // Question générale (« comment éviter une chute », « c'est quoi le 112 ») : ces deux mots-là ne suffisent pas
@@ -60,6 +60,10 @@ export const EMERGENCY_PATTERNS = [
   // Ajout du 20/12/2026 : partaient vers Mistral (souffle, cœur, « m'a foncé dessus », membre insensible)
   /\b(plus|pas|mal) a respirer\b|\bpeux (plus|pas) respirer\b|\brespire mal\b|\bevanouir\b|\b(crise|arret) cardiaque\b/,
   /\bm'(a|ont|est|sont) (fonce|roule|rentre|rentres) (dessus|dedans)\b|\bne sens plus (ma jambe|mes jambes|mon bras|mes bras)\b/,
+  // Ajout du 30/12/2026 : membre cassé, proche inanimé, convulsions, feu. « bras oscillant », « mon scooter ne bouge plus » : non
+  /\b((ma|mon) (jambe|poignet|cheville|epaule|clavicule|genou|bras) (est )?cassee?|j'ai (la|le|une?) (jambe|poignet|cheville|epaule|clavicule|genou|bras) cassee?|me suis (casse|fracture|deboite|luxe|demis)e? (la |le |l'|une? )(jambe|poignet|cheville|epaule|clavicule|genou|bras))\b/,
+  /\b(copain|copine|ami|amie|pote|frere|soeur|mere|pere|fils|fille|gars|mec|pilote|passager|passagere|quelqu'un|monsieur|dame|enfant|mari|femme) (ne )?(bouge|respire) plus\b/,
+  /\b(convulse|convulsent|convulsions?|hemorragie|a pris feu|est en feu|en flammes)\b/,
   DETRESSE,
 ];
 // « Tomber en panne » n'est pas une chute

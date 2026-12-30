@@ -48,18 +48,6 @@ window.Leaderboard = {
 
           window.session.department = deptCode;
           sovereignProfile({ department: deptCode });
-
-          // Sauvegarder dans Firestore
-          if (typeof firebase !== "undefined") {
-            await firebase
-              .firestore()
-              .collection("users")
-              .doc(window.session.uid)
-              .update({
-                department: deptCode,
-              });
-            secureSetItem("session", JSON.stringify(window.session));
-          }
         }
       } catch (e) {
         console.warn("[Leaderboard] Erreur de reverse geocoding :", e);
@@ -71,49 +59,14 @@ window.Leaderboard = {
   },
 
   fetchLeaderboard: async function () {
-    // Points sur le serveur du VPS : classement général (pseudo + points gagnés), sans département
-    if (pointsSouverains) {
-      if (!pointsSouverains.possible()) return;
-      try {
-        const top = await pointsSouverains.classement();
-        this.topPilots = top.map((p) => ({ username: p.username || "Pilote Anonyme", points: p.points || 0 }));
-        this.checkMyCrown();
-      } catch (e) {
-        console.error("[Leaderboard] Classement du serveur indisponible", e);
-      }
-      return;
-    }
-    if (typeof firebase === "undefined") return;
+    // Classement général (pseudo + points gagnés), sans département
+    if (!pointsSouverains.possible()) return;
     try {
-      // Classement public tenu par le serveur (pseudo + points gagnés) : les profils
-      // « users » sont privés et ne doivent jamais être lus par les autres pilotes.
-      let query = firebase.firestore().collection("leaderboard");
-
-      // Si on a un département valide, on filtre. Sinon, classement global
-      if (
-        window.session?.department &&
-        window.session.department !== "Global" &&
-        window.session.department !== "Inconnu"
-      ) {
-        query = query.where("department", "==", window.session.department);
-      }
-
-      const snap = await query.orderBy("points", "desc").limit(10).get();
-
-      this.topPilots = [];
-      snap.forEach((doc) => {
-        const data = doc.data();
-        this.topPilots.push({
-          uid: doc.id,
-          username: data.username || "Pilote Anonyme",
-          points: data.points || 0,
-        });
-      });
-
-      // Si on est dans le top 3, on s'octroie une couronne (logique visuelle)
+      const top = await pointsSouverains.classement();
+      this.topPilots = top.map((p) => ({ username: p.username || "Pilote Anonyme", points: p.points || 0 }));
       this.checkMyCrown();
     } catch (e) {
-      console.error("[Leaderboard] Error fetching top pilots", e);
+      console.error("[Leaderboard] Classement du serveur indisponible", e);
     }
   },
 
@@ -172,7 +125,7 @@ modal.innerHTML = `
             <div style="background:#111; border:1px solid #ffd700; border-radius:15px; padding:30px; width:90%; max-width:400px; text-align:center;">
                 <h2 style="color:#ffd700; margin-bottom:5px; font-family:'Outfit', sans-serif;"><i class="fa-solid fa-trophy"></i> King of the Street</h2>
                 <p style="color:#aaa; font-size:0.9rem; margin-top:0; margin-bottom:20px; text-transform:uppercase;">
-                    Ligue : ${window.session?.department && window.session.department !== "Global" ? "Dép. " + window.session.department : "Mondiale"}
+                    Classement général
                 </p>
                 <div style="text-align:left; max-height:300px; overflow-y:auto; margin-bottom:20px; background:#000; border-radius:10px; padding:10px;">
                     ${htmlList || "<p style='color:#aaa;text-align:center;'>Aucun classement disponible.</p>"}
