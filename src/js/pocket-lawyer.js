@@ -7,6 +7,13 @@ import { analyseContract, contractSummary, readPdfText } from './contract-reader
  * Questions sur le droit français (legal-database.js) et lecture de contrat. « Vérifier mon stationnement » retiré le 10/12/2026 : rien n'était vérifié.
  */
 
+// Ouvre « Dossier pour mon assureur » de l'écran Boîte Noire (litigation-ai.js) : lui seul crée un vrai code
+const parleDAccident = (t) => ["accident", "litige", "assurance", "accrochage", "constat", "sinistre"].some((mot) => t.includes(mot));
+const CODE_LITIGE = `<br><br><div style="background:rgba(255, 51, 51, 0.1); border:1px solid #ff3333; border-radius:10px; padding:10px; margin-top:10px;">
+                <p style="margin:0 0 10px 0; color:#ffcccc; font-size:0.9rem;"><strong>Dossier pour l'assureur (Boîte Noire)</strong><br>Si votre Boîte Noire a enregistré l'accident, créez un Code Litige à donner à votre assureur.</p>
+                <button data-action="PocketLawyer.closeLawyer(); window.LitigationAI.openPortal()" style="background:#ff3333; color:#fff; border:none; border-radius:20px; padding:8px 15px; cursor:pointer; font-weight:bold; width:100%;"><i class="fa-solid fa-gavel"></i> Générer mon Code Litige</button>
+            </div>`;
+
 window.PocketLawyer = {
   isOpen: false,
   toggleLawyer: function () {
@@ -274,12 +281,7 @@ tempDiv.innerHTML = htmlContent;
           html += `<br><br><span style="color:#cca300; font-size:0.85em;">&#x1F4DA; ${results.length - 1} autre(s) resultat(s) trouve(s). Precisez votre question pour affiner.</span>`;
         }
 
-        if (t.includes("accident") || t.includes("litige") || t.includes("assurance") || t.includes("accrochage") || t.includes("constat") || t.includes("sinistre")) {
-          html += `<br><br><div style="background:rgba(255, 51, 51, 0.1); border:1px solid #ff3333; border-radius:10px; padding:10px; margin-top:10px;">
-                        <p style="margin:0 0 10px 0; color:#ffcccc; font-size:0.9rem;"><strong>Dossier d'Expertise (Boite Noire)</strong><br>Avez-vous besoin de generer un Code Litige pour votre assureur ?</p>
-                        <button data-action="window.DisputeAutomation.initiateDispute()" style="background:#ff3333; color:#fff; border:none; border-radius:20px; padding:8px 15px; cursor:pointer; font-weight:bold; width:100%;"><i class="fa-solid fa-gavel"></i> Generer mon Code Litige</button>
-                    </div>`;
-        }
+        if (parleDAccident(t)) html += CODE_LITIGE;
 
         // Google Play Misleading Claims policy — mandatory disclaimer
         html += '<br><div style="background:rgba(255,183,3,0.08);border:1px solid rgba(255,183,3,0.3);border-radius:8px;padding:8px 12px;margin-top:10px;font-size:0.72rem;color:#aaa;">' +
@@ -302,12 +304,7 @@ tempDiv.innerHTML = htmlContent;
     let baseMsg = `Cette question n'est pas encore dans ma base de textes officiels.<br><br>
       <a href="https://www.legifrance.gouv.fr/search/all?tab_selection=all&searchField=ALL&query=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer" style="display:inline-block; padding:10px 15px; background:rgba(0, 51, 153, 0.3); border:1px solid #0055ff; color:#88bbff; border-radius:15px; text-decoration:none; margin-top:10px;"><i class="fa-solid fa-magnifying-glass"></i> Chercher sur Légifrance</a>`;
 
-    if (t.includes("accident") || t.includes("litige") || t.includes("assurance") || t.includes("accrochage") || t.includes("constat") || t.includes("sinistre")) {
-      baseMsg += `<br><br><div style="background:rgba(255, 51, 51, 0.1); border:1px solid #ff3333; border-radius:10px; padding:10px; margin-top:10px;">
-                <p style="margin:0 0 10px 0; color:#ffcccc; font-size:0.9rem;"><strong>Dossier d'Expertise (Boîte Noire)</strong><br>Avez-vous besoin de générer un Code Litige pour votre assureur ?</p>
-                <button data-action="window.DisputeAutomation.initiateDispute()" style="background:#ff3333; color:#fff; border:none; border-radius:20px; padding:8px 15px; cursor:pointer; font-weight:bold; width:100%;"><i class="fa-solid fa-gavel"></i> Générer mon Code Litige</button>
-            </div>`;
-    }
+    if (parleDAccident(t)) baseMsg += CODE_LITIGE;
 
     return baseMsg;
   },

@@ -264,7 +264,26 @@ export function isForbiddenFor50cc(step) {
  * évite routes rapides, fortes pentes et, la nuit, routes noires et forêts. Autoroutes et voies express
  * y sont interdites. Consignes tirées des virages de BRouter [index, code, sortie, distance, angle].
  */
-export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux = false, eviter = [], timeoutMs }, fetchFn = globalThis.fetch) {
+export async function computeSafeRoute(o, d, opts, fetchFn = globalThis.fetch) {
+  try {
+    return await demanderBrouter(o, d, opts, fetchFn);
+  } catch (e) {
+    if (!e.isole) throw e;
+    // Rue isolée pour un 50 cc (centre piéton de Lyon ou Nantes, pont de Genève) : la même demande à 80 m passe (essais du 30/12/2026).
+    // shortcut: un seul bout décalé ; départ ET arrivée isolés vont au repli, à revoir si ça se voit sur la route
+    for (const [nord, est] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const decale = (p) => ({ lat: p.lat + nord * 0.00072, lng: p.lng + (est * 0.00072) / Math.cos((p.lat * Math.PI) / 180) });
+      try {
+        return await (e.isole === "arrivee" ? demanderBrouter(o, decale(d), opts, fetchFn) : demanderBrouter(decale(o), d, opts, fetchFn));
+      } catch (e2) {
+        if (!e2.isole) throw e2;
+      }
+    }
+    throw e;
+  }
+}
+
+async function demanderBrouter(o, d, { brouterUrl, nuit = false, aDeux = false, eviter = [], timeoutMs }, fetchFn) {
   // Délai selon la distance : Aurec → Paris (400 km à vol d'oiseau) demande 10 à 19 s à BRouter ;
   // avec 10 s pour tous, les longs trajets partaient sur l'IGN. 22/12/2026 : Aurec → Bruges (680 km à vol d'oiseau, 22 à 37 s côté serveur)
   // coupé à 45 s dans l'appli, et le repli ne traverse pas les frontières. Plafond au-dessus du maxRunningTime (60 s) du serveur.
@@ -278,9 +297,18 @@ export async function computeSafeRoute(o, d, { brouterUrl, nuit = false, aDeux =
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
   const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
   let data;
+  const debut = Date.now();
   try {
     const resp = await fetchFn(`${brouterUrl}?${params}`, { signal: ctrl?.signal });
-    if (!resp.ok) throw new Error(`BRouter HTTP ${resp.status}`);
+    if (!resp.ok) {
+      const err = new Error(`BRouter HTTP ${resp.status}`);
+      // Bout isolé : réponse en moins de 0,5 s. Plus long, le trajet est vraiment impossible (mer) : ne pas recommencer.
+      if (resp.status === 400 && Date.now() - debut < 3000) {
+        const cause = await resp.text();
+        err.isole = cause.includes("target island") ? "arrivee" : cause.includes("no track found") ? "depart" : null;
+      }
+      throw err;
+    }
     data = await resp.json();
   } finally {
     if (timer) clearTimeout(timer);
