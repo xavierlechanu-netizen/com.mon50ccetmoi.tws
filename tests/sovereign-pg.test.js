@@ -349,7 +349,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   test("boîtier + télémétrie signée : enregistrée en base, puis immuable", async () => {
     const reg = await call(app, "POST", "/api/v1/auth/register", { email: "rider@example.com", username: "RiderPG", password: "MotDePasse2026!?" });
     const userJwt = reg.body.token;
-    const adminJwt = signSovereignJwt({ uid: crypto.randomUUID(), role: "admin", username: "Admin" });
+    const { rows: [a] } = await pool.query("INSERT INTO users (email, username, password_hash, role) VALUES ('admin1-pg@example.com', 'Admin1PG', '!', 'admin') RETURNING uid");
+    const adminJwt = signSovereignJwt({ uid: a.uid, role: "admin", username: "Admin" });
 
     const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
     const pubHex = publicKey.export({ type: "spki", format: "der" }).subarray(-65).toString("hex");
@@ -557,7 +558,8 @@ describe("Serveur souverain sur PostgreSQL", () => {
   });
 
   test("journal d'audit en SQL : chaîne valide, ni UPDATE, ni DELETE récent, ni TRUNCATE", async () => {
-    const admin = { Authorization: `Bearer ${signSovereignJwt({ uid: "admin-pg", role: "admin", username: "Admin" })}` };
+    const { rows: [a] } = await pool.query("INSERT INTO users (email, username, password_hash, role) VALUES ('admin2-pg@example.com', 'Admin2PG', '!', 'admin') RETURNING uid");
+    const admin = { Authorization: `Bearer ${signSovereignJwt({ uid: a.uid, role: "admin", username: "Admin" })}` };
     const v = await call(app, "GET", "/api/v1/admin/audit/verify", null, admin);
     expect(v.status).toBe(200);
     expect(v.body.valid).toBe(true);

@@ -116,6 +116,11 @@ function createSovereignApp(options = {}) {
     };
     // Liste d'attente (route publique) : 5 inscriptions par adresse IP et par heure
     const waitlistLimit = { maxAttempts: 5, windowMs: 60 * 60 * 1000, hits: new Map() };
+    // Toutes les routes sauf le SOS : la base n'a que 10 connexions, partagées avec lui. Par compte, sinon par adresse
+    // (plus large : un réseau mobile en partage une entre beaucoup de pilotes, et la recherche d'adresse en permet déjà 600).
+    const accountLimit = { maxAttempts: 200, windowMs: 60 * 1000, hits: new Map() };
+    const anonymousLimit = { maxAttempts: 900, windowMs: 60 * 1000, hits: new Map() };
+    let healthPing = null; // une seule question à la base à la fois, même si la santé est demandée en rafale
 
     // Paiements Revolut (payments.js) : REVOLUT_SECRET_KEY absente → « pas encore ouvert » (503)
     const revolut = options.revolut !== undefined ? options.revolut : revolutClientFromEnv();
@@ -184,7 +189,10 @@ function createSovereignApp(options = {}) {
         const claimed = extractBearerUser(req);
         if (!claimed || claimed.role === "user") return claimed;
         const account = await store.findUserById(claimed.uid);
-        return account ? { ...claimed, role: account.role } : claimed;
+        // Un poste d'usine n'a pas de compte en base (rôle absent de schema.sql) : son jeton signé suffit
+        if (!account && claimed.role === "factory") return claimed;
+        // Compte supprimé ou suspendu : son jeton vit encore jusqu'à 1 h, mais n'ouvre plus aucun droit
+        return { ...claimed, role: account && !account.isBanned ? account.role : "user" };
     }
 
     /**
@@ -256,7 +264,8 @@ function createSovereignApp(options = {}) {
             // La base est interrogée : sans elle, ni connexion ni SOS, la veille doit échouer
             let dbOk = true;
             try {
-                await store.ping();
+                healthPing ||= store.ping().finally(() => { healthPing = null; });
+                await healthPing;
             } catch (e) {
                 dbOk = false;
                 console.error("[Santé] Base injoignable :", e.message);
@@ -298,6 +307,12 @@ function createSovereignApp(options = {}) {
             res.statusCode = 200; // même réponse si l'adresse y était déjà : ne dit pas qui est inscrit
             res.end(JSON.stringify({ ok: true }));
             return;
+        }
+
+        if (pathname !== "/api/v1/sos" && pathname !== "/api/v1/auth/sos-token") {
+            const caller = extractBearerUser(req);
+            const limit = caller ? accountLimit : anonymousLimit;
+            if (isRateLimited(caller ? caller.uid : clientIp(req), limit)) return rejectTooManyAttempts(res, limit);
         }
 
         for (const route of routes) {

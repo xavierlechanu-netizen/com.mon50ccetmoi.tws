@@ -21,6 +21,8 @@ module.exports = function createBoitiersRoutes({ options, store, wormVault, isRa
     // Espace assureur : dossiers créés par un pilote, vérifications SIREN, recherches de code
     const litigationLimit = { maxAttempts: 10, windowMs: 24 * 3600 * 1000, hits: new Map() };
     const insurerLimit = { maxAttempts: 30, windowMs: 10 * 60 * 1000, hits: new Map() };
+    // Refus notés au journal d'audit, qui ne s'efface pas avant un an : 20 par compte et par heure suffisent comme trace
+    const deniedLimit = { maxAttempts: 20, windowMs: 3600 * 1000, hits: new Map() };
     // shortcut: verrou en mémoire (un seul processus API) ; index unique en base s'il y en a plusieurs
     const sealing = new Set();
     const blackboxAdmin = createBlackboxAdmin({ store });
@@ -214,7 +216,7 @@ module.exports = function createBoitiersRoutes({ options, store, wormVault, isRa
         if (req.method === "POST" && pathname === "/api/v1/admin/blackbox/units") {
             const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
-                if (authUser) {
+                if (authUser && !isRateLimited(authUser.uid, deniedLimit)) {
                     await audit({ action: AUDIT_ACTIONS.ADMIN_BLACKBOX_PROVISION, outcome: "denied",
                         actorUid: authUser.uid, actorRole: authUser.role });
                 }
@@ -320,7 +322,7 @@ module.exports = function createBoitiersRoutes({ options, store, wormVault, isRa
             const authUser = await extractPrivilegedUser(req);
             if (!authUser || authUser.role !== "admin") {
                 // Un compte connecté qui tente la console sans être admin laisse une trace (audit 11/12/2026)
-                if (authUser) {
+                if (authUser && !isRateLimited(authUser.uid, deniedLimit)) {
                     await audit({ action: req.method === "GET" ? AUDIT_ACTIONS.ADMIN_BLACKBOX_READ : AUDIT_ACTIONS.ADMIN_BLACKBOX_UPDATE,
                         outcome: "denied", actorUid: authUser.uid, actorRole: authUser.role,
                         targetType: "blackbox_unit", targetId: unitAdminMatch[1] || null, details: { op: unitAdminMatch[2] || "list" } });
