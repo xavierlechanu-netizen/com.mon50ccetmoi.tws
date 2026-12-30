@@ -289,6 +289,14 @@ describe("Services IGN (réseau simulé)", () => {
       for (const p of [bruxelles, { lat: 46.2, lng: 6.15 }, { lat: 49.61, lng: 6.13 }, { lat: 46.95, lng: 7.45 }]) expect(E.enFrance(p)).toBe(false);
     });
 
+    test("enFrance : chaque ville du bon côté de la frontière, même tout près", () => {
+      const etranger = { Poperinge: [50.856, 2.726], Ypres: [50.852, 2.891], Messines: [50.76, 2.9], "Comines-Warneton": [50.769, 3.0], Menin: [50.794, 3.167], Mouscron: [50.744, 3.214], Tournai: [50.606, 3.388], Chimay: [50.036, 4.321], Couvin: [50.052, 4.496], Arlon: [49.683, 5.817] };
+      const france = { Dunkerque: [51.034, 2.377], Tourcoing: [50.724, 3.161], Lille: [50.63, 3.06], Maubeuge: [50.278, 3.973], Givet: [50.138, 4.825], Longwy: [49.52, 5.76], Strasbourg: [48.58, 7.75], Pontarlier: [46.906, 6.355], Annemasse: [46.194, 6.237], Chamonix: [45.924, 6.87] };
+      const dedans = (villes) => Object.keys(villes).filter((v) => E.enFrance({ lat: villes[v][0], lng: villes[v][1] }));
+      expect(dedans(etranger)).toEqual([]);
+      expect(dedans(france)).toEqual(Object.keys(france));
+    });
+
     test("hors de France avec BRouter : BRouter d'abord (profil sécurité, cartes BE/LU/CH) ; s'il échoue, Valhalla du pays", async () => {
       const coords = [[4.3525, 50.8467, 20], [4.4025, 51.2194, 20]];
       const brouter = { features: [{ geometry: { coordinates: coords }, properties: { "track-length": "57000", voicehints: [] } }] };
@@ -361,15 +369,39 @@ describe("Services IGN (réseau simulé)", () => {
       expect(E.paysServi(null)).toBeNull();
     });
 
-    test("recherche en Belgique : notre Photon (biais sur la position), jamais l'IGN", async () => {
-      const f = selon((u) => (u.includes("/api/v1/adresses") ? { features: [] } : photon));
+    test("recherche en Belgique : notre Photon (biais sur la position) ; ni nos autres pays ni l'IGN ne reçoivent la position", async () => {
+      const f = selon((u) => (u.includes("/api/v1/adresses") || u.includes("geopf") ? { features: [] } : photon));
       const r = await E.geocodeAddress("manneken", opts, f);
-      expect(f.calls).toHaveLength(2);
+      expect(f.calls.filter((c) => c.url.includes("50.85"))).toHaveLength(2); // Photon et registre belges
       expect(f.calls.filter((c) => c.url.includes("/photon/"))[0].url).toMatch(/^https:\/\/api\.test\/photon\/be\/api\?q=manneken&limit=5&lang=fr&lat=50\.85&lon=4\.35$/);
-      expect(f.calls.some((c) => c.url.includes("geopf"))).toBe(false);
       expect(r[0]).toMatchObject({ lat: 50.8467, lng: 4.3525, label: "Manneken-Pis, Rue de l'Étuve 1, 1000 Bruxelles, Belgique", placeId: "42" });
-      const s = await E.completeAddress("manneken", opts, selon((u) => (u.includes("/api/v1/adresses") ? { features: [] } : photon)));
+      const s = await E.completeAddress("manneken", opts, selon((u) => (u.includes("/api/v1/adresses") || u.includes("geopf") ? { features: [] } : photon)));
       expect(s).toEqual([{ label: r[0].label, lat: 50.8467, lng: 4.3525 }]);
+    });
+
+    test("depuis Tournai : Bruxelles et non une chaussée, Lille en France et non le Lille belge plus lointain, rue française trouvée", async () => {
+      const lieu = (name, type, lng, lat, plus) => ({ geometry: { coordinates: [lng, lat] }, properties: { name, label: name, type, ...plus } });
+      const f = async (url) => {
+        const u = new URL(url);
+        const q = u.searchParams.get("q");
+        let features = [];
+        if (u.pathname === "/photon/be/api") {
+          if (u.searchParams.has("lat")) features = [lieu("Chaussée de Bruxelles", "street", 3.4, 50.6)];
+          else if (q === "Bruxelles") features = [lieu("Bruxelles", "city", 4.35, 50.85)];
+          else if (q === "Lille") features = [lieu("Lille", "city", 4.82, 51.24, { country: "Belgique" })];
+        } else if (u.hostname === "data.geopf.fr") {
+          if (u.searchParams.get("type") === "municipality") features = q === "Lille" ? [lieu("Lille", "municipality", 3.06, 50.63, { postcode: "59000" })] : [];
+          else features = [lieu("Rue Nationale 59000 Lille", "street", 3.05, 50.63), lieu("Rue sans rapport", "street", 1, 45)];
+        }
+        return { ok: true, json: async () => ({ features }) };
+      };
+      const o = { photonUrl: "https://api.test", near: { lat: 50.606, lng: 3.388 } };
+      expect((await E.geocodeAddress("Bruxelles", o, f))[0].name).toBe("Bruxelles");
+      for (const q of ["Lille", "Lille 59000"]) expect((await E.completeAddress(q, o, f))[0].label).toBe("Lille, 59000");
+      expect((await E.geocodeAddress("rue Nationale Lille", o, f)).map((x) => x.label)).toEqual(["Rue Nationale 59000 Lille", "Chaussée de Bruxelles"]);
+      // IGN en panne : la liste locale reste
+      const panne = async (url) => { if (url.includes("geopf")) throw new Error("coupé"); return f(url); };
+      expect((await E.geocodeAddress("rue Nationale Lille", o, panne)).map((x) => x.label)).toEqual(["Chaussée de Bruxelles"]);
     });
 
     test("adresse la plus proche en Belgique : /photon/reverse", async () => {
@@ -434,6 +466,21 @@ describe("Services IGN (réseau simulé)", () => {
         const o = { photonUrl: "https://api.test", near };
         expect((await E.geocodeAddress("Bruxelles 1000", o, f)).map((x) => x.name)).toEqual(["Bruxelles", "Bruxelles-Central"]);
         expect((await E.completeAddress("1000 Bruxelles", o, f))[0].label).toBe("Bruxelles, Belgique");
+      }
+    });
+
+    test("Luxembourg depuis Metz : « Esch sur Alzette » sans tirets et « L-4040 » trouvent la ville", async () => {
+      const ville = { geometry: { coordinates: [5.98, 49.495] }, properties: { osm_id: 1, name: "Esch-sur-Alzette", type: "city", country: "Luxembourg" } };
+      const rue = { geometry: { coordinates: [6.16, 49.36] }, properties: { name: "Route d'Esch sur Alzette", label: "Route d'Esch sur Alzette 57100 Thionville", type: "street", score: 0.7 } };
+      const f = async (url) => {
+        const u = new URL(url);
+        const features = u.pathname === "/photon/lu/api" ? (/\d/.test(u.searchParams.get("q")) ? [] : [ville]) : u.hostname === "data.geopf.fr" && !u.searchParams.has("type") ? [rue] : [];
+        return { ok: true, json: async () => ({ features, results: ["a", "b", "c"].map((fulltext) => ({ fulltext, x: 6, y: 49 })) }) };
+      };
+      const o = { photonUrl: "https://api.test", near: { lat: 49.12, lng: 6.18 } };
+      for (const q of ["Esch sur Alzette", "L-4040 Esch-sur-Alzette", "Esch-sur-Alzette L4040"]) {
+        expect([q, (await E.geocodeAddress(q, o, f))[0].name]).toEqual([q, "Esch-sur-Alzette"]);
+        expect([q, (await E.completeAddress(q, o, f))[0].label]).toEqual([q, "Esch-sur-Alzette, Luxembourg"]);
       }
     });
 
@@ -603,7 +650,7 @@ describe("Services IGN (réseau simulé)", () => {
     test("Photon : un lieu nommé avec numéro de rue est gardé, une adresse pure ou une rue est écartée", async () => {
       const poi = { geometry: { coordinates: [4.35, 50.85] }, properties: { osm_id: 8, osm_key: "tourism", name: "Manneken-Pis", street: "Rue de l'Étuve", housenumber: "1", city: "Bruxelles" } };
       const pure = { geometry: { coordinates: [4.36, 50.85] }, properties: { osm_id: 9, osm_key: "place", street: "Rue de la Loi", housenumber: "16", city: "Bruxelles" } };
-      const f = selon((u) => (u.includes("/api/v1/adresses/be") ? { features: [officielle] } : u.includes("/api/v1/adresses") ? { features: [] } : { features: [poi, pure, rueDePhoton, lieu] }));
+      const f = selon((u) => (u.includes("/api/v1/adresses/be") ? { features: [officielle] } : u.includes("/api/v1/adresses") || u.includes("geopf") ? { features: [] } : { features: [poi, pure, rueDePhoton, lieu] }));
       const r = await E.geocodeAddress("manneken", opts, f);
       expect(r.map((x) => x.placeId)).toEqual(["be:777", "8", "6"]);
     });
