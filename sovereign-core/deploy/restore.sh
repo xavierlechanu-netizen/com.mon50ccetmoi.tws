@@ -68,7 +68,12 @@ SQL
     } | run_sql > /dev/null
 }
 stop_api()  { [ -n "${PG_RESTORE_CMD:-}" ] || compose stop sovereign-api; }
-start_api() { [ -n "${PG_RESTORE_CMD:-}" ] || compose start sovereign-api; }
+# Une sauvegarde ancienne rapporte un ancien schéma, et l'API ne fait plus les migrations à son démarrage.
+start_api() {
+    [ -n "${PG_RESTORE_CMD:-}" ] && return
+    compose run --rm --no-deps -T migrations </dev/null || log "❌ migrations échouées : connexions et SOS peut-être en panne, à corriger avant tout"
+    compose start sovereign-api
+}
 
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 if [ -f "$source_arg" ]; then

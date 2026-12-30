@@ -314,3 +314,9 @@ describe("Création du fichier .env du VPS (make-env.sh)", () => {
     }
   });
 });
+
+// L'API ne fait plus les migrations à son démarrage : une vieille sauvegarde rapporterait un ancien schéma.
+test("restore.sh relance les migrations avant de redémarrer l'API", () => {
+  const sh = fs.readFileSync(path.join(DEPLOY, "restore.sh"), "utf8");
+  expect(sh).toMatch(/compose run [^\n]* migrations[^\n]*\r?\n\s*compose start sovereign-api/);
+});
