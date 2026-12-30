@@ -135,7 +135,12 @@ function createSovereignApp(options = {}) {
 
     function clientIp(req) {
         if (options.trustProxy || process.env.SOVEREIGN_TRUST_PROXY === "1") {
-            const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+            // La vraie adresse du client est le DERNIER élément (celui que Caddy ajoute en bout) :
+            // le premier serait contrôlable par le client si Caddy avait un jour « trusted_proxies »,
+            // ce qui contournerait toutes les limites par IP (inscription, connexion, lectures).
+            // shortcut: suppose un seul proxy (Caddy) devant l'API ; à revoir si on ajoute un CDN.
+            const parts = String(req.headers["x-forwarded-for"] || "").split(",");
+            const fwd = parts[parts.length - 1].trim();
             if (fwd) return fwd;
         }
         return (req.socket && req.socket.remoteAddress) || "unknown";
