@@ -13,7 +13,7 @@ const stripModule = (code) =>
 const EXPORTS = [
   "AVG_SPEED_MS", "DUO_FACTOR", "isDuoRide", "travelModeFor", "pickRouteIndex", "routeFromDirections", "estimateDurationSec",
   "instructionText", "maneuverKind", "maneuverIcon", "ferrySteps", "arrivalLabel",
-  "calculateRouteSansAutoroute", "cancelRoute", "searchDestination", "onGpsFix", "isGuiding", "resumeSavedRoute",
+  "calculateRouteSansAutoroute", "cancelRoute", "useGpsStart", "searchDestination", "onGpsFix", "isGuiding", "resumeSavedRoute",
 ];
 
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici, avec les vraies
@@ -680,6 +680,18 @@ describe("Calcul et affichage de l'itinéraire", () => {
       await R.searchDestination();
       expect(R.speak).toHaveBeenCalledWith("Destination introuvable. Essayez une autre adresse.");
       expect(requests).toHaveLength(0);
+    });
+
+    test("viseur GPS : le départ saisi est effacé, l'itinéraire part de la position GPS", async () => {
+      window.currentPosition = { lat: 50.5, lng: 3.2 }; // ailleurs que le départ saisi
+      document.getElementById("route-start").value = "Lille";
+      const R = loadModule();
+      R.useGpsStart();
+      expect(document.getElementById("route-start").value).toBe("");
+      await R.searchDestination();
+      await flush();
+      expect(requests).toHaveLength(1);
+      expect(requests[0].origin).toMatchObject({ lat: 50.5, lng: 3.2 });
     });
 
     test("en attente du GPS : la destination est gardée pour le premier signal", async () => {

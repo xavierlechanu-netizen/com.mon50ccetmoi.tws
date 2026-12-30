@@ -467,6 +467,13 @@ export function toggleManualStart() {
   if (!box.classList.contains("hidden")) byId("route-start")?.focus();
 }
 
+/** Viseur à côté du départ : un départ vide veut dire « ma position GPS ». */
+export function useGpsStart() {
+  const start = byId("route-start");
+  if (start) start.value = "";
+  byId("manual-start-box")?.classList.add("hidden");
+}
+
 function geocodeOne(address) {
   return new Promise((resolve) => {
     window.geocoder.geocode({ address }, (results, status) => {
@@ -594,7 +601,7 @@ if (typeof window !== "undefined") setTimeout(resumeSavedRoute, 3000);
 
 // Appelées par les boutons de la page (data-action) et par d'autres modules (assistant vocal,
 // roadbooks, mode rodage…) à travers window.
-const PUBLIC = { calculateRouteSansAutoroute, cancelRoute, toggleManualStart, searchDestination };
+const PUBLIC = { calculateRouteSansAutoroute, cancelRoute, toggleManualStart, useGpsStart, searchDestination };
 for (const [name, fn] of Object.entries(PUBLIC)) {
   registerAction(name, fn);
   window[name] = fn;

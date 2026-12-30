@@ -62,6 +62,7 @@ async function createCase(crash, btn) {
 
 window.LitigationAI = {
   async openPortal() {
+    if (!box()) await window.ScreenManager?.open("blackbox-ui-panel"); // depuis Nexus Atlas Juridique
     if (!box()) return;
     if (!sovereignSession || !sovereignSession.hasAccount()) {
       render(el("p", "Connectez-vous pour créer un dossier."), closeButton());
