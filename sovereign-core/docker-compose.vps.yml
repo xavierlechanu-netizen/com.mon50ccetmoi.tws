@@ -27,6 +27,7 @@ services:
     logging: *journaux
     image: postgis/postgis:16-3.4-alpine
     restart: unless-stopped
+    cpu_shares: 4096 # processeur disputé (itinéraires en rafale) : la base et l'API, donc le SOS, passent d'abord
     environment:
       POSTGRES_DB: mon50ccetmoi
       POSTGRES_USER: ${DB_USER:-mon50cc_admin}
@@ -63,6 +64,7 @@ services:
       context: ..
       dockerfile: sovereign-core/Dockerfile
     restart: unless-stopped
+    cpu_shares: 4096
     environment:
       NODE_ENV: production
       PORT: 8080

@@ -30,26 +30,6 @@ export const CONFIG = {
     PHOTON_URL: import.meta.env?.VITE_PHOTON_URL || "https://api.mon50ccetmoi.com",
   },
 
-  // Interrupteur du déménagement (phase A, 18/11/2026 ; mode d'emploi : backend-mode.js).
-  // Domaine par domaine : "FIREBASE" = comme avant, "SOVEREIGN" = serveur souverain OVHcloud.
-  // Retour arrière : remettre "FIREBASE" et republier le site. Ne passer les comptes sur "SOVEREIGN"
-  // qu'APRÈS l'import des comptes Firebase sur le serveur (docs/PLAN_DEMENAGEMENT_GOOGLE.md, § 6).
-  BACKEND_MODE: {
-    comptes: "SOVEREIGN",
-    // Paiements Revolut par le serveur souverain (§ 7 du plan), depuis le 24/11/2026 : les Cloud
-    // Functions de paiement sont coupées depuis le 14/11. Rien n'est en vente tant que
-    // PAYMENTS_OPEN_PRODUCTS est vide sur le VPS ; un achat d'essai précédera toute ouverture.
-    paiements: "SOVEREIGN",
-    // Points, historique et classement par le serveur souverain (§ 8 du plan). "SOVEREIGN" en même
-    // temps que les comptes, APRÈS la reprise des soldes (scripts/import-firebase-points.js) : sans
-    // session sur le serveur, on ne gagne pas de points.
-    points: "SOVEREIGN",
-  },
-  // Pont Firebase (session Firebase ouverte en plus de la session souveraine) : coupé le 24/11/2026,
-  // plus rien d'utile ne lit Firestore. Sans effet depuis le retrait de Firebase (11/12/2026) : même
-  // avec VITE_PONT_FIREBASE=1, la connexion Firebase répond « indisponible » (service-guard.js).
-  PONT_FIREBASE: import.meta.env?.VITE_PONT_FIREBASE === "1",
-
   // App Versioning
   VERSION: "50.1.8-GOLD",
 

@@ -4,6 +4,7 @@
 # programmé par install.sh : /etc/cron.d/mon50cc-auto-update).
 #
 #   sudo /opt/mon50cc/sovereign-core/deploy/auto-update.sh      (à la main : même effet)
+#   sudo .../auto-update.sh --avec-scripts    (accepte des changements de deploy/ ou du fichier Compose)
 #
 # - Rien de nouveau sur main : ne fait rien et n'écrit rien (journal léger).
 # - Du nouveau : avance le dépôt du VPS (avance rapide seulement, jamais de fusion ni d'écrasement),
@@ -45,6 +46,12 @@ apres="$(g rev-parse "origin/$BRANCH")"
 
 if ! g diff --quiet || ! g diff --cached --quiet; then
     fail "le dépôt du VPS a des modifications locales : mise à jour refusée (sudo git -C $REPO_DIR status)"
+fi
+# Ces fichiers s'exécutent en root (cron, compose) : un compte GitHub volé ne doit pas suffire à les
+# faire tourner. Quand ils changent, rien n'avance tant que quelqu'un ne l'a pas demandé sur le VPS.
+sensibles="$(g diff --name-only "$avant" "$apres" -- sovereign-core/deploy sovereign-core/docker-compose.vps.yml)"
+if [ -n "$sensibles" ] && [ "${1:-}" != "--avec-scripts" ]; then
+    fail "scripts du VPS changés, rien n'est mis à jour : ${sensibles//$'\n'/ } → à relire sur GitHub, puis sudo $CORE_DIR/deploy/auto-update.sh --avec-scripts"
 fi
 g merge --quiet --ff-only "origin/$BRANCH" \
     || fail "le dépôt du VPS a divergé de $BRANCH : mise à jour refusée (sudo git -C $REPO_DIR log --oneline -3)"

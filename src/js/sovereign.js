@@ -1,12 +1,9 @@
 /**
- * Branchement de l'appli sur le serveur souverain (OVHcloud), interrupteur CONFIG.SOVEREIGN.ACTIF.
- * Comptes sur "FIREBASE" : l'alerte SOS automatique (SMS aux anges gardiens).
- * Comptes sur "SOVEREIGN" (CONFIG.BACKEND_MODE) : la connexion elle-même (comptes.js).
+ * Branchement de l'appli sur le serveur souverain (OVHcloud) : connexion (comptes.js) et alerte SOS automatique.
  * Logique : sovereign-session.js.
  */
 import { SovereignClient } from '../../sovereign-core/client/sovereign-sdk.js';
 import { CONFIG } from './config.js';
-import { backendMode } from './backend.js';
 import { createSovereignSession, SOS_TOKEN_KEY, SESSION_KEY } from './sovereign-session.js';
 
 function localStore() {
@@ -17,29 +14,20 @@ function localStore() {
   }
 }
 
-const conf = CONFIG.SOVEREIGN || {};
-const needed = conf.ACTIF || backendMode('comptes') === 'SOVEREIGN';
+export const sovereignSession = createSovereignSession({
+  client: new SovereignClient({ apiBaseUrl: CONFIG.SOVEREIGN.API_URL }), storage: localStore(),
+});
 
-export const sovereignSession = needed && typeof window !== 'undefined'
-  ? createSovereignSession({ client: new SovereignClient({ apiBaseUrl: conf.API_URL }), storage: localStore() })
-  : null;
-
-if (sovereignSession) {
-  // Lu par sos-alert.js au moment de l'alerte
-  window.sovereignClient = sovereignSession.client;
-  if (sovereignSession.restore()) sovereignSession.renewIfDue();
-}
-
-/** Après la connexion Firebase réussie (comptes sur "FIREBASE"). Renvoie vrai si l'alerte SOS automatique est prête. */
-
-/** À la déconnexion. */
+// Lu par sos-alert.js au moment de l'alerte
+window.sovereignClient = sovereignSession.client;
+if (sovereignSession.restore()) sovereignSession.renewIfDue();
 
 /**
  * Profil du pilote sur le serveur souverain : sans argument le lit, avec des changements
  * ({brand, model, department, ghostMode}) les enregistre. null si pas de compte ou serveur muet.
  */
 export async function sovereignProfile(changes = null) {
-  if (!sovereignSession || !sovereignSession.hasAccount()) return null;
+  if (!sovereignSession.hasAccount()) return null;
   try {
     const res = await sovereignSession.client.request('/profile', changes ? { method: 'PATCH', body: changes } : { method: 'GET' });
     return res.profile || null;
@@ -51,7 +39,7 @@ export async function sovereignProfile(changes = null) {
 
 /** Appel au serveur souverain avec la session du pilote (SOS communautaire, cortège, convoi). */
 export function sovereignRequest(endpoint, options) {
-  if (!sovereignSession || !sovereignSession.hasAccount()) {
+  if (!sovereignSession.hasAccount()) {
     return Promise.reject(Object.assign(new Error('Connectez-vous pour utiliser cette fonction.'), { status: 401 }));
   }
   return sovereignSession.client.request(endpoint, options);
@@ -59,5 +47,5 @@ export function sovereignRequest(endpoint, options) {
 
 /** Vrai si ce téléphone peut envoyer l'alerte SOS automatique. */
 export function isSovereignSosReady() {
-  return Boolean(sovereignSession && sovereignSession.isReady());
+  return sovereignSession.isReady();
 }

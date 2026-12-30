@@ -120,6 +120,9 @@ Amen, zone DNS recopiée **avant** (surtout les **MX** de l'email), environ une 
 
 ### Ce qui est fait
 
+> **30/12/2026** : l'interrupteur `CONFIG.BACKEND_MODE`, les essais `?essai-souverain=…` et le pont Firebase décrits dans
+> ce document sont **retirés**. L'appli ne connaît plus que le serveur du VPS. Le texte reste pour mémoire.
+
 - **L'interrupteur** : `CONFIG.BACKEND_MODE` dans `src/js/config.js`, domaine par domaine
   (`comptes` aujourd'hui ; `dangers`, `points`, `paiements` ensuite). Valeur `"FIREBASE"` : rien ne
   change. Valeur `"SOVEREIGN"` : le serveur du VPS (`api.mon50ccetmoi.com`) fait le travail.

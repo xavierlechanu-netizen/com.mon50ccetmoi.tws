@@ -294,8 +294,8 @@ describe("Branchement dans l'appli", () => {
     ];
     const session = { hasAccount: () => true, client: { request: async () => ({ hazards }) } };
     // eslint-disable-next-line no-new-func
-    const M = new Function("backendMode", "sovereignSession", "window",
-      `${strip("map-engine.js")}\n${strip("points-core.js")}\n${strip("points.js")}\nreturn { dangersAutour, policeInterdite, dangerPourAppli };`)(() => "SOVEREIGN", session);
+    const M = new Function("sovereignSession", "window",
+      `${strip("map-engine.js")}\n${strip("points-core.js")}\n${strip("points.js")}\nreturn { dangersAutour, policeInterdite, dangerPourAppli };`)(session);
     expect((await M.dangersAutour(46.9, 7.4, 25)).map((h) => h.id)).toEqual(["ch-trou", "fr-police"]);
     expect(["Police", "POLICE", "radar"].map((type) => M.policeInterdite({ type, ...berne }))).toEqual([true, true, true]);
     expect(M.policeInterdite({ type: "Police", ...aurec })).toBe(false);
@@ -305,21 +305,16 @@ describe("Branchement dans l'appli", () => {
     for (const f of ["hazard-reports.js", "radar-danger.js"]) expect(src(f)).toMatch(/if \(policeInterdite\([\s\S]{0,120}alert\(MESSAGE_POLICE_SUISSE\);/);
   });
 
-  test("gestionnaire de points, classement et signalements passent par points.js quand l'interrupteur le dit", () => {
+  test("gestionnaire de points, classement et signalements passent par points.js, plus par Firestore", () => {
     expect(src("bvc-manager.js")).toMatch(/import \{ pointsSouverains, messagePoints \} from '\.\/points\.js'/);
     expect(src("leaderboard.js")).toMatch(/pointsSouverains\.classement\(\)/);
     for (const f of ["database.js", "danger-zones.js", "radar-danger.js"]) {
-      // Avec les points sur le VPS, les dangers sont écrits et lus SUR LE SERVEUR seulement
+      // Les dangers sont écrits et lus SUR LE SERVEUR seulement
       // (danger-zones.js ne fait plus que les lire et les voter)
       if (f !== "danger-zones.js") expect(src(f)).toMatch(/signalerAuServeur\(/);
       expect(src(f)).toMatch(/dangersAutour\(/);
-      expect(src(f)).toMatch(/if \(pointsSouverains\) \{/);
+      expect(src(f)).not.toMatch(/collection\(.hazards.\)/);
     }
     expect(src("hazard-reports.js")).toMatch(/await dangersAutour\(/);
-    expect(src("points.js")).toMatch(/backendMode\('points'\) === 'SOVEREIGN'/);
-  });
-
-  test("l'interrupteur des points est sur le VPS depuis la bascule du 23/11/2026", () => {
-    expect(src("config.js")).toMatch(/points: "SOVEREIGN"/);
   });
 });

@@ -99,7 +99,7 @@ export const BlackBoxShop = {
     const caseId = "BB-SALE-" + Date.now();
 
     try {
-      // 1. Appel Cloud Function sécurisée createRevolutOrder via ApiClient
+      // 1. Commande sur le serveur, via ApiClient
       const ApiClient = window.ApiClient;
       if (!ApiClient) {
         throw new Error("Module API non chargé.");
@@ -208,46 +208,20 @@ export const BlackBoxShop = {
 
     setTimeout(async () => {
       try {
-        // Paiements sur le serveur souverain : on lui demande l'état de la commande (pas de Firestore)
-        if (typeof window.backendMode === "function" && window.backendMode("paiements") === "SOVEREIGN" && window.ApiClient) {
-          const data = await window.ApiClient.authFetch("checkPaymentStatus", { method: "GET", query: { case_id: caseId } });
-          if (data && data.paid) {
-            if (data.points_credited) {
-              alert(`🎉 Félicitations ! Votre recharge de ${data.points_credited} Points mon50cc a été créditée sur votre compte.`);
-            } else {
-              alert("🎉 Votre achat est confirmé et enregistré.");
-            }
-            this.isProcessing = false;
-            return;
+        const data = await window.ApiClient.authFetch("checkPaymentStatus", { method: "GET", query: { case_id: caseId } });
+        if (data && data.paid) {
+          if (data.points_credited) {
+            alert(`🎉 Félicitations ! Votre recharge de ${data.points_credited} Points mon50cc a été créditée sur votre compte.`);
+          } else {
+            alert("🎉 Votre achat est confirmé et enregistré.");
           }
-          if (data && data.status === "FAILED") {
-            alert("Le paiement a été refusé ou annulé : rien n'a été débité.");
-            this.isProcessing = false;
-            return;
-          }
-          this.pollConfirmation(caseId, attempts + 1);
+          this.isProcessing = false;
           return;
         }
-        if (typeof db !== "undefined") {
-          let doc = await db.collection("blackbox_sales").doc(caseId).get();
-          if (!doc.exists) {
-            doc = await db.collection("payment_confirmations").doc(caseId).get();
-          }
-          if (doc.exists) {
-            const data = doc.data();
-            const isPoints = data?.report_type && data.report_type.startsWith("POINTS_");
-            if (isPoints) {
-              const pts = data?.points_credited || (this.pointsPacks[data?.report_type]?.points) || "";
-              alert(`🎉 Félicitations ! Votre recharge de ${pts ? pts + ' ' : ''}Points mon50cc a été créditée avec succès sur votre compte.`);
-              if (window.BVCManager && typeof window.BVCManager.sync === "function") {
-                await window.BVCManager.sync();
-              }
-            } else {
-              alert("🎉 Votre achat est confirmé et enregistré.");
-            }
-            this.isProcessing = false;
-            return;
-          }
+        if (data && data.status === "FAILED") {
+          alert("Le paiement a été refusé ou annulé : rien n'a été débité.");
+          this.isProcessing = false;
+          return;
         }
       } catch (e) {
         console.warn("[BlackBoxShop] Poll avertissement :", e);

@@ -107,9 +107,6 @@ function initMap() {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 }
     );
   }
-
-  // Stats
-  loadStats();
 }
 
 // --- Mise à jour de la position et vitesse réelle (Speedometer & Guidage) ---
@@ -192,7 +189,7 @@ function imageDanger({ icon, color }) {
 }
 
 function loadDangers(userGeohash) {
-  if (typeof db === 'undefined' || !userGeohash) return;
+  if (!userGeohash) return;
 
   if (firestoreUnsubscribe) firestoreUnsubscribe();
 
@@ -337,29 +334,19 @@ function loadDangers(userGeohash) {
       if (countBadge) countBadge.textContent = snapshot.size;
   };
 
-  if (pointsSouverains) {
-    // Dangers sur le VPS : relus toutes les minutes autour du pilote, sous la forme d'un instantané Firestore
-    const refresh = async () => {
-      if (!currentPosition) return;
-      const list = await dangersAutour(currentPosition.lat, currentPosition.lng, 25);
-      if (!list) return; // serveur muet : on garde la liste affichée
-      render({
-        size: list.length,
-        forEach: (cb) => list.forEach((h) => cb({ id: h.id, data: () => ({ ...h, created_at: { toMillis: () => Date.parse(h.date) } }) })),
-      });
-    };
-    const timer = setInterval(refresh, 60000);
-    firestoreUnsubscribe = () => clearInterval(timer);
-    refresh();
-    return;
-  }
-
-  firestoreUnsubscribe = db.collection('hazards')
-    .where('geohash', '>=', userGeohash)
-    .where('geohash', '<=', userGeohash + '')
-    .where('status', '==', 'active')
-    .limit(100)
-    .onSnapshot(render, err => console.error('[Radar Danger] Firestore error:', err));
+  // Dangers relus toutes les minutes autour du pilote, sous la forme d'un instantané Firestore
+  const refresh = async () => {
+    if (!currentPosition) return;
+    const list = await dangersAutour(currentPosition.lat, currentPosition.lng, 25);
+    if (!list) return; // serveur muet : on garde la liste affichée
+    render({
+      size: list.length,
+      forEach: (cb) => list.forEach((h) => cb({ id: h.id, data: () => ({ ...h, created_at: { toMillis: () => Date.parse(h.date) } }) })),
+    });
+  };
+  const timer = setInterval(refresh, 60000);
+  firestoreUnsubscribe = () => clearInterval(timer);
+  refresh();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -727,13 +714,6 @@ function toggleVoiceGuidance() {
 // FONCTIONS DE SIGNALEMENT ET UTILITAIRES
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function loadStats() {
-  if (typeof db === 'undefined' || pointsSouverains) return;
-  try {
-    await db.collection('hazards').where('status', '==', 'active').limit(1).get();
-  } catch(e) { /* non bloquant */ }
-}
-
 function selectDangerType(id) {
   selectedDangerType = id;
   document.querySelectorAll('.type-btn').forEach(btn => {
@@ -744,7 +724,7 @@ function selectDangerType(id) {
 }
 
 async function signalerDanger() {
-  const connecte = pointsSouverains ? pointsSouverains.possible() : Boolean(window.auth && window.auth.currentUser);
+  const connecte = pointsSouverains.possible();
   if (!connecte) {
     alert('Tu dois être connecté pour signaler un danger.');
     return;
@@ -776,37 +756,12 @@ btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Envoi...';
       return;
     }
 
-    if (pointsSouverains) {
-      // Dangers sur le VPS : plus d'écriture dans Firestore
-      if (!(await signalerAuServeur({ type: selectedDangerType, lat: endroit.lat, lng: endroit.lng }))) {
-        throw new Error('serveur');
-      }
-      localStorage.setItem('last_signal_ts', Date.now().toString());
-      showToast('✅ Danger signalé ! Merci de protéger la communauté.');
-      closePanelSignal();
-      return;
+    if (!(await signalerAuServeur({ type: selectedDangerType, lat: endroit.lat, lng: endroit.lng }))) {
+      throw new Error('serveur');
     }
-
-    const uid = window.auth.currentUser.uid;
-    await db.collection('hazards').add({
-      type: selectedDangerType,
-      lat: endroit.lat,
-      lng: endroit.lng,
-      geohash: encodeGeohash(endroit.lat, endroit.lng, 6),
-      uid: uid,
-      status: 'active',
-      confirmations: 0,
-      created_at: firebase.firestore.FieldValue.serverTimestamp(),
-      expires_at: firebase.firestore.Timestamp.fromMillis(Date.now() + 2 * 60 * 60 * 1000)
-    });
     localStorage.setItem('last_signal_ts', Date.now().toString());
     showToast('✅ Danger signalé ! Merci de protéger la communauté.');
     closePanelSignal();
-
-    await db.collection('users').doc(uid).update({
-      bvcPoints: firebase.firestore.FieldValue.increment(2)
-    });
-
   } catch(e) {
     if (e.message === 'rate_limit') {
       showToast('⏱️ Attends 30 secondes entre deux signalements.');
@@ -914,7 +869,6 @@ registerAction('updateManeuverIcon', updateManeuverIcon);
 registerAction('stripHtml', stripHtml);
 registerAction('speakText', speakText);
 registerAction('toggleVoiceGuidance', toggleVoiceGuidance);
-registerAction('loadStats', loadStats);
 registerAction('selectDangerType', selectDangerType);
 registerAction('signalerDanger', signalerDanger);
 registerAction('openPanelSignal', openPanelSignal);

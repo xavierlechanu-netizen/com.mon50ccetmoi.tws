@@ -441,7 +441,7 @@ describe("Administrateur et RGPD", () => {
   });
 });
 
-describe("Appli : les paiements suivent l'interrupteur (src/js/api-client.js)", () => {
+describe("Appli : paiements par le serveur souverain (src/js/api-client.js)", () => {
   const code = fs.readFileSync(path.join(__dirname, "..", "src", "js", "api-client.js"), "utf8")
     .replace(/^import .*$/gm, "")
     .replace(/^export /gm, "");
@@ -455,11 +455,6 @@ describe("Appli : les paiements suivent l'interrupteur (src/js/api-client.js)", 
       .toEqual({ method: "GET", endpoint: "/payments/orders?case_id=A%20B%26c" });
     expect(sovereignPaymentRequest("deleteUserAccount", {})).toBeNull();
     expect(sovereignPaymentRequest("constructor", {})).toBeNull();
-  });
-
-  test("interrupteur des paiements sur le VPS depuis le 24/11/2026 (Cloud Functions coupées)", () => {
-    const config = fs.readFileSync(path.join(__dirname, "..", "src", "js", "config.js"), "utf8");
-    expect(config).toMatch(/paiements:\s*"SOVEREIGN"/);
   });
 
   test("la fenêtre Revolut s'ouvre dans l'environnement annoncé par le serveur (sandbox ou prod)", () => {

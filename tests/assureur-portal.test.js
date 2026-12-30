@@ -16,7 +16,6 @@ const BODY = read("assureur.html")
 // Modules ESM (navigateur) : on retire imports et "export" pour les évaluer ici
 const REPORTS = read("js/insurer-reports.js").replace(/^export (const|function) /gm, "$1 ");
 const PORTAL = read("js/assureur.js").replace(/^import[\s\S]*?from\s+"[^"]+";\s*$/gm, "");
-// Comptes (comptes-core.js), interrupteur sur "FIREBASE" comme en production aujourd'hui
 const COMPTES = read("js/comptes-core.js").replace(/^export /gm, "");
 const { createComptes, comptesErrorMessage } =
   // eslint-disable-next-line no-new-func
@@ -35,17 +34,12 @@ function setup({ profile = AXA, preview } = {}) {
   const actions = {};
   let authCallback = () => {};
 
-  const auth = {
-    currentUser: null,
-    onAuthStateChanged: (cb) => { authCallback = cb; },
-    signInWithEmailAndPassword: jest.fn(async () => {
-      auth.currentUser = USER;
-      authCallback(USER);
-    }),
-    signOut: jest.fn(async () => {
-      auth.currentUser = null;
-      authCallback(null);
-    }),
+  const client = { currentUser: null, onAuthStateChanged: (cb) => { authCallback = cb; return () => {}; } };
+  const session = {
+    client,
+    hasAccount: () => Boolean(client.currentUser),
+    signIn: jest.fn(async () => { client.currentUser = USER; authCallback(); return USER; }),
+    forget: jest.fn(() => { client.currentUser = null; authCallback(); }),
   };
 
   // Serveur souverain : dossier inconnu ou expiré = 404
@@ -60,15 +54,14 @@ function setup({ profile = AXA, preview } = {}) {
     throw new Error(`appel inattendu : ${name}`);
   });
 
-  const comptes = createComptes({ mode: "FIREBASE", firebaseAuth: auth, sovereign: null });
+  const comptes = createComptes({ sovereign: session });
   new Function("registerAction", "authFetch", "comptes", "onAuthChange", "comptesErrorMessage",
     `${REPORTS}\n${PORTAL}`)(
     (name, fn) => { actions[name] = fn; }, authFetch,
     comptes, (cb) => comptes.onAuthChange(cb), comptesErrorMessage,
   );
-  authCallback(null); // Firebase signale l'état de connexion au chargement
 
-  return { actions, auth, authFetch };
+  return { actions, session, authFetch };
 }
 
 async function signIn(ctx) {
@@ -104,22 +97,22 @@ describe("Connexion", () => {
   test("champs vides : message, aucune tentative de connexion", async () => {
     const ctx = setup();
     await ctx.actions.authenticateInsurer();
-    expect(ctx.auth.signInWithEmailAndPassword).not.toHaveBeenCalled();
+    expect(ctx.session.signIn).not.toHaveBeenCalled();
     expect($("login-status").textContent).toMatch(/email et votre mot de passe/);
   });
 
   test("identifiants refusés : message clair", async () => {
     const ctx = setup();
-    ctx.auth.signInWithEmailAndPassword.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "auth/invalid-credential" }));
+    ctx.session.signIn.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 401 }));
     await signIn(ctx);
-    expect($("login-status").textContent).toBe("Email ou mot de passe incorrect.");
+    expect($("login-status").textContent).toBe("Pseudo, e-mail ou mot de passe incorrect.");
     expect(visible("portal-content")).toBe(false);
   });
 
   test("connecté : portail et entreprise vérifiée affichés", async () => {
     const ctx = setup();
     await signIn(ctx);
-    expect(ctx.auth.signInWithEmailAndPassword).toHaveBeenCalledWith(USER.email, "mot-de-passe");
+    expect(ctx.session.signIn).toHaveBeenCalledWith(USER.email, "mot-de-passe");
     expect(visible("portal-content")).toBe(true);
     expect(visible("login-screen")).toBe(false);
     expect($("insurer-account").textContent).toBe(USER.email);

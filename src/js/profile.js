@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Fondateur : seul le serveur le dit (compte créé avant le 26/11/2026)
             document.getElementById("badge-founder").classList.toggle("unlocked", p.founder === true);
         });
-        // Points sur le serveur du VPS : le solde vient de lui (interrupteur CONFIG.BACKEND_MODE.points)
+        // Points sur le serveur du VPS : le solde vient de lui
         if (pointsSouverains && pointsSouverains.possible() && bvcEl) {
             pointsSouverains.soldeEtHistorique(1)
                 .then(({ balance }) => { bvcEl.textContent = `${balance} mon50cc`; })

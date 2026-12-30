@@ -81,6 +81,15 @@ describe("Boutique des points", () => {
     expect((await call(app, "GET", "/api/v1/shop", { uid: RICHE })).body.items.find((i) => i.id === "THEME_PINK").owned).toBe(false);
   });
 
+  test("un gain ne peut pas réserver la clé d'un achat (thème gratuit)", async () => {
+    const { app, store } = setup();
+    const gain = await call(app, "POST", "/api/v1/points/transact", { uid: RICHE,
+      body: { action: "AWARD", reason: "RIDE_COMPLETED", amount: 12, idempotencyKey: "shop:THEME_PINK" } });
+    expect(gain.status).toBe(200);
+    expect((await call(app, "POST", "/api/v1/shop/buy", { uid: RICHE, body: { item: "THEME_PINK" } })).status).toBe(200);
+    expect((await store.findUserById(RICHE)).braveCoins).toBe(2000 + 12 - 550);
+  });
+
   test("administrateur : total des dons dus à l'association", async () => {
     const { app } = setup();
     await call(app, "POST", "/api/v1/shop/buy", { uid: RICHE, body: { item: "THEME_PINK" } });

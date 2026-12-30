@@ -1,14 +1,12 @@
 /**
  * @jest-environment node
  *
- * Phase A du déménagement : les comptes de l'appli passent par le serveur souverain derrière
- * l'interrupteur CONFIG.BACKEND_MODE.comptes (18/11/2026).
+ * Les comptes de l'appli passent par le serveur souverain, seul (Firebase retiré).
  *
  * - serveur (sovereign-core/server/index.js) : jeton de renouvellement de 30 jours, POST /auth/refresh ;
  * - SDK (sovereign-core/client/sovereign-sdk.js) : session gardée, renouvelée toute seule ;
- * - appli : interrupteur (src/js/backend-mode.js), session gardée (src/js/sovereign-session.js) et
- *   comptes (src/js/comptes-core.js), contre un VRAI serveur souverain (stockage en mémoire), avec un
- *   Firebase simulé pour le « pont » vers les données encore dans Firestore.
+ * - appli : session gardée (src/js/sovereign-session.js) et comptes (src/js/comptes-core.js), contre un
+ *   VRAI serveur souverain (stockage en mémoire).
  */
 const fs = require("fs");
 const path = require("path");
@@ -29,9 +27,6 @@ function loadModule(file, names) {
 const { SovereignClient } = loadModule("sovereign-core/client/sovereign-sdk.js", ["SovereignClient"]);
 const S = loadModule("src/js/sovereign-session.js", ["createSovereignSession", "SESSION_KEY", "SOS_TOKEN_KEY"]);
 const C = loadModule("src/js/comptes-core.js", ["createComptes", "comptesErrorMessage"]);
-const B = loadModule("src/js/backend-mode.js",
-  ["backendModeFor", "readBackendTrial", "normalizeBackendMode", "BACKEND_TRIAL_KEY", "BACKEND_DOMAINS"]);
-
 const MDP = "MotDePasse-2026!";
 
 function memoryStorage(initial = {}) {
@@ -42,44 +37,6 @@ function memoryStorage(initial = {}) {
     setItem: (k, v) => m.set(k, String(v)),
     removeItem: (k) => m.delete(k),
   };
-}
-
-/** Firebase Auth simulé (version compat) : comptes email + mot de passe, écouteurs. */
-function fakeFirebaseAuth(accounts = {}) {
-  const listeners = new Set();
-  const auth = {
-    currentUser: null,
-    accounts: { ...accounts },
-    calls: [],
-    _set(u) {
-      auth.currentUser = u;
-      for (const cb of listeners) cb(u);
-    },
-    onAuthStateChanged(cb) {
-      listeners.add(cb);
-      Promise.resolve().then(() => cb(auth.currentUser)); // comme Firebase : une fois au démarrage
-      return () => listeners.delete(cb);
-    },
-    async signInWithEmailAndPassword(email, password) {
-      auth.calls.push(["signIn", email]);
-      const a = auth.accounts[email];
-      if (!a || a.password !== password) throw Object.assign(new Error("bad"), { code: "auth/invalid-credential" });
-      const user = { uid: a.uid, email, delete: jest.fn(async () => { delete auth.accounts[email]; }) };
-      auth._set(user);
-      return { user };
-    },
-    async createUserWithEmailAndPassword(email, password) {
-      auth.calls.push(["create", email]);
-      if (auth.accounts[email]) throw Object.assign(new Error("pris"), { code: "auth/email-already-in-use" });
-      auth.accounts[email] = { uid: `fb-${Object.keys(auth.accounts).length + 1}`, password };
-      return auth.signInWithEmailAndPassword(email, password);
-    },
-    async signOut() {
-      auth.calls.push(["signOut"]);
-      auth._set(null);
-    },
-  };
-  return auth;
 }
 
 let app;
@@ -213,230 +170,67 @@ describe("SDK : la session se garde et se renouvelle toute seule", () => {
   });
 });
 
-describe("Interrupteur CONFIG.BACKEND_MODE", () => {
-  test("FIREBASE par défaut ; une valeur pour tous ou domaine par domaine", () => {
-    expect(B.backendModeFor("comptes", {})).toBe("FIREBASE");
-    expect(B.backendModeFor("comptes", { setting: { comptes: "FIREBASE" } })).toBe("FIREBASE");
-    expect(B.backendModeFor("comptes", { setting: { comptes: "SOVEREIGN" } })).toBe("SOVEREIGN");
-    expect(B.backendModeFor("dangers", { setting: { comptes: "SOVEREIGN" } })).toBe("FIREBASE");
-    expect(B.backendModeFor("dangers", { setting: "SOVEREIGN" })).toBe("SOVEREIGN");
-    expect(B.backendModeFor("comptes", { setting: "n'importe quoi" })).toBe("FIREBASE");
-    expect(B.normalizeBackendMode("souverain")).toBe("SOVEREIGN");
-  });
-
-  test("essai sur un seul téléphone par l'adresse de la page, gardé, puis retiré", () => {
-    const storage = memoryStorage();
-    expect(B.readBackendTrial(storage, "")).toBeNull();
-    expect(B.readBackendTrial(storage, "?essai-souverain=comptes,inconnu")).toEqual({ comptes: "SOVEREIGN" });
-    // Page suivante sans paramètre : l'essai est gardé
-    const trial = B.readBackendTrial(storage, "?x=1");
-    expect(trial).toEqual({ comptes: "SOVEREIGN" });
-    expect(B.backendModeFor("comptes", { setting: { comptes: "FIREBASE" }, trial })).toBe("SOVEREIGN");
-    expect(B.backendModeFor("dangers", { setting: { comptes: "FIREBASE" }, trial })).toBe("FIREBASE");
-    // Retour au réglage du site
-    expect(B.readBackendTrial(storage, "?essai-souverain=non")).toBeNull();
-    expect(storage.m.has(B.BACKEND_TRIAL_KEY)).toBe(false);
-    // Valeur gardée abîmée : ignorée
-    storage.setItem(B.BACKEND_TRIAL_KEY, "{pas du json");
-    expect(B.readBackendTrial(storage, "")).toBeNull();
-  });
-});
-
-function setupApp({ mode, firebaseAccounts = {}, storage = memoryStorage(), pontFirebase = true } = {}) {
-  const firebaseAuth = fakeFirebaseAuth(firebaseAccounts);
+function setupApp(storage = memoryStorage()) {
   const sovereign = S.createSovereignSession({ client: newClient(), storage });
   sovereign.restore();
-  const comptes = C.createComptes({ mode, firebaseAuth, sovereign, pontFirebase, log: { warn: () => {} } });
-  return { firebaseAuth, sovereign, comptes, storage };
+  return { sovereign, comptes: C.createComptes({ sovereign }), storage };
 }
 
-const nextTick = () => new Promise((r) => setTimeout(r, 0));
-
-describe("Comptes sur FIREBASE (aujourd'hui) : rien ne change", () => {
-  test("connexion par Firebase, serveur souverain en parallèle pour le jeton SOS", async () => {
-    const { comptes, firebaseAuth, storage } = setupApp({
-      mode: "FIREBASE", firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } },
-    });
-    const r = await comptes.seConnecter("alice@mon50cc.internal", MDP);
-    expect(r.firebaseUser.uid).toBe("fb-alice");
-    expect(r.compte).toBeNull();
-    expect(await r.sovereignReady).toBe(true);
-    expect(firebaseAuth.calls[0]).toEqual(["signIn", "alice@mon50cc.internal"]);
-    expect(storage.m.get(S.SOS_TOKEN_KEY)).toBeTruthy();
-    // La session souveraine est gardée aussi : à la bascule, rien à retaper
-    expect(JSON.parse(storage.m.get(S.SESSION_KEY)).user.email).toBe("alice@mon50cc.internal");
-
-    // onAuthChange = firebase.auth().onAuthStateChanged
-    const seen = [];
-    comptes.onAuthChange((u) => seen.push(u && u.uid));
-    await nextTick();
-    expect(seen).toEqual(["fb-alice"]);
-  });
-
-  test("mauvais mot de passe : l'erreur Firebase remonte, rien côté souverain", async () => {
-    const { comptes, storage } = setupApp({ mode: "FIREBASE" });
-    await expect(comptes.seConnecter("alice@mon50cc.internal", "faux")).rejects.toMatchObject({ code: "auth/invalid-credential" });
-    expect(storage.m.has(S.SESSION_KEY)).toBe(false);
-  });
-
-  test("connexion d'un autre pilote, serveur souverain muet : plus de jeton SOS au nom du précédent", async () => {
-    const { comptes, storage, sovereign } = setupApp({
-      mode: "FIREBASE",
-      firebaseAccounts: {
-        "alice@mon50cc.internal": { uid: "fb-alice", password: MDP },
-        "inconnu@mon50cc.internal": { uid: "fb-x", password: MDP },
-      },
-    });
-    await (await comptes.seConnecter("alice@mon50cc.internal", MDP)).sovereignReady;
+describe("Comptes de l'appli", () => {
+  test("connexion : session et jeton SOS gardés, jamais le mot de passe", async () => {
+    const { comptes, sovereign, storage } = setupApp();
+    const compte = await comptes.seConnecter("alice@mon50cc.internal", MDP);
+    expect(compte).toEqual(expect.objectContaining({ username: "Alice", email: "alice@mon50cc.internal" }));
     expect(sovereign.isReady()).toBe(true);
-    // « inconnu » n'existe pas sur le serveur souverain : l'ancien jeton (Alice) doit disparaître
-    expect(await (await comptes.seConnecter("inconnu@mon50cc.internal", MDP)).sovereignReady).toBe(false);
-    expect(sovereign.isReady()).toBe(false);
-    expect(storage.m.has(S.SOS_TOKEN_KEY)).toBe(false);
-    expect(storage.m.has(S.SESSION_KEY)).toBe(false);
-  });
-
-  test("déconnexion : Firebase et serveur souverain oubliés", async () => {
-    const { comptes, firebaseAuth, storage } = setupApp({
-      mode: "FIREBASE", firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } },
-    });
-    await (await comptes.seConnecter("alice@mon50cc.internal", MDP)).sovereignReady;
-    await comptes.seDeconnecter();
-    expect(firebaseAuth.currentUser).toBeNull();
-    expect(storage.m.has(S.SOS_TOKEN_KEY)).toBe(false);
-    expect(storage.m.has(S.SESSION_KEY)).toBe(false);
-  });
-});
-
-describe("Comptes sur SOVEREIGN : le serveur souverain juge, Firebase sert de pont", () => {
-  test("connexion : serveur souverain d'abord, puis pont Firebase avec les mêmes identifiants", async () => {
-    const { comptes, firebaseAuth, storage } = setupApp({
-      mode: "SOVEREIGN", firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } },
-    });
-    const r = await comptes.seConnecter("alice@mon50cc.internal", MDP);
-    expect(r.compte).toEqual(expect.objectContaining({ username: "Alice", email: "alice@mon50cc.internal" }));
-    expect(r.firebaseUser.uid).toBe("fb-alice");
-    expect(await r.sovereignReady).toBe(true);
-    expect(firebaseAuth.calls).toEqual([["signIn", "alice@mon50cc.internal"]]);
     expect(storage.m.get(S.SESSION_KEY)).toBeTruthy();
-    expect(storage.m.get(S.SESSION_KEY)).not.toContain(MDP);
-    // Le code qui lit Firestore reçoit l'utilisateur Firebase (même email), comme avant
-    expect(comptes.utilisateurActuel().uid).toBe("fb-alice");
-  });
-
-  test("mauvais mot de passe : refusé par le serveur souverain, Firebase n'est même pas essayé", async () => {
-    const { comptes, firebaseAuth } = setupApp({
-      mode: "SOVEREIGN", firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: "ancien" } },
-    });
-    const err = await comptes.seConnecter("alice@mon50cc.internal", "ancien").catch((e) => e);
-    expect(err.status).toBe(401);
-    expect(C.comptesErrorMessage(err)).toBe("Pseudo, e-mail ou mot de passe incorrect.");
-    expect(firebaseAuth.calls).toEqual([]);
-    expect(comptes.utilisateurActuel()).toBeNull();
-  });
-
-  test("pont Firebase impossible : connecté quand même, avec un utilisateur réduit", async () => {
-    const { comptes } = setupApp({ mode: "SOVEREIGN" }); // aucun compte Firebase
-    const r = await comptes.seConnecter("alice@mon50cc.internal", MDP);
-    expect(r.firebaseUser).toBeNull();
+    expect([...storage.m.values()].join()).not.toContain(MDP);
     const u = comptes.utilisateurActuel();
-    expect(u).toEqual(expect.objectContaining({ isSovereign: true, uid: r.compte.uid, displayName: "Alice", email: "alice@mon50cc.internal" }));
+    expect(u).toEqual(expect.objectContaining({ isSovereign: true, uid: compte.uid, displayName: "Alice", email: "alice@mon50cc.internal" }));
     expect(await u.getIdToken()).toBeTruthy();
   });
 
-  test("pont vers un AUTRE compte Firebase (autre email) : jamais utilisé", async () => {
-    const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN" });
-    await comptes.seConnecter("alice@mon50cc.internal", MDP);
-    firebaseAuth._set({ uid: "fb-bob", email: "bob@mon50cc.internal" }); // session Firebase d'un autre
-    expect(comptes.utilisateurActuel().isSovereign).toBe(true);
+  test("mauvais mot de passe : refusé, personne n'est connecté", async () => {
+    const { comptes } = setupApp();
+    const err = await comptes.seConnecter("alice@mon50cc.internal", "ancien").catch((e) => e);
+    expect(err.status).toBe(401);
+    expect(C.comptesErrorMessage(err)).toBe("Pseudo, e-mail ou mot de passe incorrect.");
+    expect(comptes.utilisateurActuel()).toBeNull();
   });
 
-  test("qui est connecté : personne sans session souveraine, même si Firebase en a une", async () => {
-    const { comptes, firebaseAuth } = setupApp({
-      mode: "SOVEREIGN", firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } },
-    });
-    await firebaseAuth.signInWithEmailAndPassword("alice@mon50cc.internal", MDP); // ancienne session Firebase
+  test("qui est connecté : personne, puis le pilote, puis personne et plus aucun jeton", async () => {
+    const { comptes, storage } = setupApp();
     const seen = [];
-    comptes.onAuthChange((u) => seen.push(u ? u.uid : null));
-    await nextTick();
+    comptes.onAuthChange((u) => seen.push(u ? u.displayName : null));
     expect(seen).toEqual([null]);
-
     await comptes.seConnecter("alice@mon50cc.internal", MDP);
-    await nextTick();
-    expect(seen[seen.length - 1]).toBe("fb-alice");
-
+    expect(seen).toEqual([null, "Alice"]);
     await comptes.seDeconnecter();
-    await nextTick();
-    expect(seen[seen.length - 1]).toBeNull();
+    expect(seen).toEqual([null, "Alice", null]);
+    expect(storage.m.has(S.SOS_TOKEN_KEY)).toBe(false);
+    expect(storage.m.has(S.SESSION_KEY)).toBe(false);
   });
 
   test("page suivante : la session est reprise sans retaper le mot de passe", async () => {
     const storage = memoryStorage();
-    const first = setupApp({ mode: "SOVEREIGN", storage,
-      firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } } });
-    await first.comptes.seConnecter("alice@mon50cc.internal", MDP);
-
-    // Nouvelle page : nouveau client, même stockage. Firebase retrouve sa propre session.
-    const next = setupApp({ mode: "SOVEREIGN", storage,
-      firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } } });
-    next.firebaseAuth.currentUser = { uid: "fb-alice", email: "alice@mon50cc.internal" };
+    await setupApp(storage).comptes.seConnecter("alice@mon50cc.internal", MDP);
+    const next = setupApp(storage);
     const seen = [];
-    next.comptes.onAuthChange((u) => seen.push(u ? u.uid : null));
-    await nextTick();
-    expect(seen).toEqual(["fb-alice"]);
+    next.comptes.onAuthChange((u) => seen.push(u ? u.displayName : null));
+    expect(seen).toEqual(["Alice"]);
     expect(next.comptes.compteSouverain().username).toBe("Alice");
     expect(next.sovereign.isReady()).toBe(true); // alerte SOS automatique prête aussi
   });
 
-  test("inscription : compte souverain, puis compte Firebase du pont", async () => {
-    const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN" });
-    const r = await comptes.creerCompte({ email: "nouveau@mon50cc.internal", username: "Nouveau", password: MDP });
-    expect(r.compte.username).toBe("Nouveau");
-    expect(r.firebaseUser.email).toBe("nouveau@mon50cc.internal");
-    expect(firebaseAuth.accounts["nouveau@mon50cc.internal"].password).toBe(MDP);
-  });
-
-  test("inscription : pseudo déjà pris sur le serveur souverain → 409, rien chez Firebase", async () => {
-    const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN" });
-    const err = await comptes.creerCompte({ email: "alice@mon50cc.internal", username: "Alice", password: MDP }).catch((e) => e);
-    expect(err.status).toBe(409);
-    expect(C.comptesErrorMessage(err)).toBe("Ce pseudo est déjà utilisé. Choisissez-en un autre.");
-    expect(firebaseAuth.calls.filter(([k]) => k === "create")).toEqual([]);
-  });
-
-  test("inscription : mot de passe trop faible refusé par le serveur", async () => {
-    const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN" });
-    const err = await comptes.creerCompte({ email: "court@mon50cc.internal", username: "court", password: "abc123" }).catch((e) => e);
-    expect(err.status).toBe(400);
-    expect(C.comptesErrorMessage(err)).toMatch(/1 majuscule/);
-    expect(firebaseAuth.calls).toEqual([]);
-  });
-
-  test("inscription annulée (pseudo refusé par Firestore) : supprimée des deux côtés, pseudo libéré", async () => {
-    const { comptes } = setupApp({ mode: "SOVEREIGN" });
-    const r = await comptes.creerCompte({ email: "annule@mon50cc.internal", username: "Annule", password: MDP });
-    await comptes.annulerInscription(r.firebaseUser);
-    expect(r.firebaseUser.delete).toHaveBeenCalled();
-    expect(comptes.utilisateurActuel()).toBeNull();
-    // Email et pseudo à nouveau libres sur le serveur souverain
-    const again = await post("/auth/register", { email: "annule@mon50cc.internal", username: "Annule", password: MDP });
-    expect(again.status).toBe(201);
-  });
-
-  test("sans pont Firebase (données parties de Firestore) : Firebase n'est plus du tout appelé", async () => {
-    const { comptes, firebaseAuth } = setupApp({ mode: "SOVEREIGN", pontFirebase: false,
-      firebaseAccounts: { "alice@mon50cc.internal": { uid: "fb-alice", password: MDP } } });
-    const r = await comptes.seConnecter("alice@mon50cc.internal", MDP);
-    expect(r.firebaseUser).toBeNull();
-    expect(firebaseAuth.calls.filter(([k]) => k !== "signOut")).toEqual([]);
-    const seen = [];
-    comptes.onAuthChange((u) => seen.push(u && u.isSovereign));
-    expect(seen).toEqual([true]);
-  });
-
-  test("SOVEREIGN sans serveur souverain branché : erreur claire au démarrage", () => {
-    expect(() => C.createComptes({ mode: "SOVEREIGN", firebaseAuth: fakeFirebaseAuth(), sovereign: null }))
-      .toThrow(/serveur souverain/);
+  test("inscription : nouveau compte ; pseudo pris → 409 ; mot de passe trop faible → 400", async () => {
+    const { comptes } = setupApp();
+    const compte = await comptes.creerCompte({ email: "nouveau@mon50cc.internal", username: "Nouveau", password: MDP });
+    expect(compte.username).toBe("Nouveau");
+    const pris = await comptes.creerCompte({ email: "alice@mon50cc.internal", username: "Alice", password: MDP }).catch((e) => e);
+    expect(pris.status).toBe(409);
+    expect(C.comptesErrorMessage(pris)).toBe("Ce pseudo est déjà utilisé. Choisissez-en un autre.");
+    const faible = await comptes.creerCompte({ email: "court@mon50cc.internal", username: "court", password: "abc123" }).catch((e) => e);
+    expect(faible.status).toBe(400);
+    expect(C.comptesErrorMessage(faible)).toMatch(/1 majuscule/);
   });
 
   test("messages d'erreur : serveur injoignable, trop de tentatives", () => {
@@ -446,7 +240,7 @@ describe("Comptes sur SOVEREIGN : le serveur souverain juge, Firebase sert de po
   });
 });
 
-describe("Appli : chaque porte d'entrée passe par l'interrupteur", () => {
+describe("Appli : chaque porte d'entrée passe par comptes.js", () => {
   const SRC = path.join(__dirname, "..", "src", "js");
   const read = (f) => fs.readFileSync(path.join(SRC, f), "utf8");
 
@@ -465,13 +259,7 @@ describe("Appli : chaque porte d'entrée passe par l'interrupteur", () => {
     }
   });
 
-  test("interrupteur des comptes sur le VPS depuis la bascule du 23/11/2026", () => {
-    const config = read("config.js");
-    expect(config).toMatch(/BACKEND_MODE:\s*\{\s*comptes:\s*"SOVEREIGN"/);
-  });
-
-  test("pont Firebase coupé le 24/11/2026 : éteint par défaut, firebase.auth().currentUser = le pilote du serveur", () => {
-    expect(read("config.js")).toMatch(/PONT_FIREBASE:\s*import\.meta\.env\?\.VITE_PONT_FIREBASE === "1"/);
+  test("auth.currentUser = le pilote du serveur", () => {
     expect(read("comptes.js")).toMatch(/defineProperty\(auth, 'currentUser'[^)]*\)?[^;]*utilisateurActuel\(\)/);
   });
 });

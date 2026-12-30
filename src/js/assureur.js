@@ -53,7 +53,6 @@ async function authenticateInsurer() {
   }
   setStatus("login-status", "Connexion…");
   try {
-    // Firebase ou serveur souverain selon CONFIG.BACKEND_MODE.comptes (comptes.js)
     await comptes.seConnecter(email, password);
     $("insurer-password").value = "";
     setStatus("login-status", "");

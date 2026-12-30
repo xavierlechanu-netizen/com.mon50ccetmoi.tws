@@ -39,6 +39,18 @@ function invoke(app, method, url, body = null, headers = {}) {
 
 const bearer = (t) => ({ Authorization: `Bearer ${t}` });
 
+test("export RGPD : 5 par heure et par compte, ensuite 429 (le SOS partage les connexions à la base)", async () => {
+  const uid = "11111111-1111-4111-8111-111111111111";
+  const app = createSovereignApp({ users: [{ uid, username: "t", email: "t@t.fr", createdAt: "2026-01-01T00:00:00Z" }] });
+  await new Promise((r) => app.server.listen(0, r));
+  const url = `http://127.0.0.1:${app.server.address().port}/api/v1/rgpd/account`;
+  const headers = { Authorization: `Bearer ${signSovereignJwt({ uid })}` };
+  const statuts = [];
+  for (let i = 0; i < 6; i++) statuts.push((await fetch(url, { headers })).status);
+  await new Promise((r) => app.server.close(r));
+  expect(statuts).toEqual([200, 200, 200, 200, 200, 429]);
+});
+
 describe("Droits des personnes (RGPD) et journal d'audit — serveur souverain", () => {
   let wormDir;
   let app;

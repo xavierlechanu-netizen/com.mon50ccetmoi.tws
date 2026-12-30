@@ -7,22 +7,9 @@ const fs = require("fs");
 const path = require("path");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const { realDashboardData } = new Function(`${read("src/js/dashboard-data.js").replace(/^export /gm, "")}; return { realDashboardData };`)();
 
 describe("Tableau de bord", () => {
-  test("les valeurs de démonstration déjà en base ne s'affichent pas", () => {
-    const out = realDashboardData({
-      userData: { bvc_score: 92, stats: { km: 1247, hours: 86, speed: 34, streak: 12 } },
-      weekly: [8, 12, 5, 18, 24, 15, 4].map((km) => ({ km })),
-      trips: [{ route: "Domicile → Lycée Victor Hugo" }, { route: "Vrai trajet" }],
-    });
-    expect(out).toEqual({ score: null, stats: { km: 0, hours: 0, speed: 0, streak: 0 }, weekly: [], trips: [{ route: "Vrai trajet" }] });
-  });
-
-  test("les vraies valeurs sont gardées, et le code n'écrit plus rien d'inventé", () => {
-    const out = realDashboardData({ userData: { bvc_score: 70, stats: { km: 3, hours: 1, speed: 20, streak: 1 } } });
-    expect(out.score).toBe(70);
-    expect(out.stats.km).toBe(3);
+  test("le code n'écrit plus rien d'inventé", () => {
     const page = read("src/js/inline-dashboard-2.js");
     expect(page).not.toMatch(/km: 1247|bvc_score: 92|Victor Hugo|\.set\(|\.add\(/);
     expect(read("src/dashboard.html")).not.toMatch(/Mathieu R\.|data-count="1247"|Conduite exemplaire/);

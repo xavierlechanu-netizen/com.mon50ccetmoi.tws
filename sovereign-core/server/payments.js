@@ -39,7 +39,7 @@ const GARAGE_RETURN_PAGE = "https://mon50ccetmoi.com/garage-dashboard.html";
 const GOLD_RETURN_PAGE = "https://mon50ccetmoi.com/app.html";
 // Rien n'est en vente tant que l'utilisateur ne l'a pas décidé (PAYMENTS_OPEN_PRODUCTS sur le VPS),
 // même si la clé Revolut est déjà en place. Premier produit prévu : GARAGE_FEE. Les packs de points
-// attendent que l'appli lise le solde sur ce serveur (domaine « points » de CONFIG.BACKEND_MODE).
+// attendent que l'appli lise le solde sur ce serveur.
 const DEFAULT_OPEN_PRODUCTS = [];
 // Une commande en attente est reprise (double clic, fenêtre fermée) pendant 30 minutes
 const REUSE_PENDING_MS = 30 * 60 * 1000;
