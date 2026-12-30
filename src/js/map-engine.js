@@ -573,10 +573,10 @@ async function ailleursPartout(opts, q, limit, fetchFn, faible) {
 }
 
 const norm = (s) => sans(s).replace(/[^a-z0-9]+/g, " ").trim();
-/** « Liège 4000 » → « Liège » : code postal belge, suisse ou luxembourgeois (4 chiffres ; la France en a 5). */
-const sansCodeEtranger = (q) => q.trim().replace(/^\d{4}\s+|\s+\d{4}$/g, "");
-/** « Mouscron » : un nom de lieu court (ni chiffre, ni plus de 2 mots), pas une adresse. */
-const nomDeLieu = (q) => !/\d/.test(sansCodeEtranger(q)) && sansCodeEtranger(q).split(/\s+/).length <= 2;
+/** « Liège 4000 », « L-4040 Esch » → « Liège », « Esch » : code postal belge, suisse ou luxembourgeois (4 chiffres ; la France en a 5). */
+const sansCodeEtranger = (q) => q.trim().replace(/^(?:(?:be?|lu?|ch)-?)?\d{4}\s+|\s+(?:(?:be?|lu?|ch)-?)?\d{4}$/gi, "");
+/** « Mouscron », « Esch sur Alzette » : un nom de lieu court (ni chiffre, ni plus de 2 mots sans compter sur, sous, les, la, le), pas une adresse. */
+const nomDeLieu = (q) => !/\d/.test(sansCodeEtranger(q)) && sansCodeEtranger(q).split(/\s+/).filter((m) => !/^(sur|sous|l[eè]s|la|le)$/i.test(m)).length <= 2;
 /** Ville d'un Photon qui porte ce nom : elle passe avant les rues françaises du même nom (Mouscron, Tourcoing). */
 const estVille = (x, q) => x.type === "city" && norm(x.name).startsWith(norm(sansCodeEtranger(q)));
 

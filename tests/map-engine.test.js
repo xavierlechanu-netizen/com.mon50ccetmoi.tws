@@ -469,6 +469,21 @@ describe("Services IGN (réseau simulé)", () => {
       }
     });
 
+    test("Luxembourg depuis Metz : « Esch sur Alzette » sans tirets et « L-4040 » trouvent la ville", async () => {
+      const ville = { geometry: { coordinates: [5.98, 49.495] }, properties: { osm_id: 1, name: "Esch-sur-Alzette", type: "city", country: "Luxembourg" } };
+      const rue = { geometry: { coordinates: [6.16, 49.36] }, properties: { name: "Route d'Esch sur Alzette", label: "Route d'Esch sur Alzette 57100 Thionville", type: "street", score: 0.7 } };
+      const f = async (url) => {
+        const u = new URL(url);
+        const features = u.pathname === "/photon/lu/api" ? (/\d/.test(u.searchParams.get("q")) ? [] : [ville]) : u.hostname === "data.geopf.fr" && !u.searchParams.has("type") ? [rue] : [];
+        return { ok: true, json: async () => ({ features, results: ["a", "b", "c"].map((fulltext) => ({ fulltext, x: 6, y: 49 })) }) };
+      };
+      const o = { photonUrl: "https://api.test", near: { lat: 49.12, lng: 6.18 } };
+      for (const q of ["Esch sur Alzette", "L-4040 Esch-sur-Alzette", "Esch-sur-Alzette L4040"]) {
+        expect([q, (await E.geocodeAddress(q, o, f))[0].name]).toEqual([q, "Esch-sur-Alzette"]);
+        expect([q, (await E.completeAddress(q, o, f))[0].label]).toEqual([q, "Esch-sur-Alzette, Luxembourg"]);
+      }
+    });
+
     test("Mouscron tapé depuis Tourcoing : la ville belge passe devant les rues françaises du même nom", async () => {
       const ville = { features: [{ geometry: { coordinates: [3.2142, 50.7436] }, properties: { osm_id: 1920616, name: "Mouscron - Moeskroen", type: "city", country: "Belgique", countrycode: "BE" } }] };
       const rue = { name: "Rue de Mouscron", label: "Rue de Mouscron 59200 Tourcoing", type: "street", score: 0.7 };
