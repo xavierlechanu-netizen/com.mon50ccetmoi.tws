@@ -7,7 +7,7 @@ const { createSovereignApp } = require("../sovereign-core/server/index");
 const { createMemoryStore } = require("../sovereign-core/server/store-memory");
 const { hashPassword } = require("../sovereign-core/server/crypto-auth");
 
-const MDP = "MotDePasse-2026!";
+const MDP = "MonChatDort-2026!";
 const UID = "00000000-0000-4000-8000-0000000000f1";
 let app, base, store, token;
 

@@ -48,7 +48,7 @@ module.exports = function createComptesRoutes({ store, referral, registerDayLimi
                 return;
             }
             // Même règle qu'au changement de mot de passe (password-reset.js) ; la connexion ne l'applique pas
-            const weakPassword = newPasswordError(password);
+            const weakPassword = newPasswordError(password, [cleanUsername, cleanEmail, cleanEmail.split("@")[0]]);
             if (weakPassword) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({ error: weakPassword }));

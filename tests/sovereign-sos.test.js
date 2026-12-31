@@ -343,7 +343,7 @@ describe("Route POST /api/v1/sos", () => {
         test("au plus 20 inscriptions par jour depuis une même adresse", async () => {
             const app = makeApp(fakeSms());
             const inscrire = (i) => invoke(app, "POST", "/api/v1/auth/register",
-                { email: `p${i}@exemple.fr`, username: `pilote-n${i}`, password: "Motdepasse!?" });
+                { email: `p${i}@exemple.fr`, username: `pilote-n${i}`, password: "MonChatDort!?" });
             for (let i = 0; i < 20; i++) {
                 expect((await inscrire(i)).status).toBe(201);
                 now += 2 * 60 * 1000; // sous la limite des 10 par quart d'heure
@@ -416,9 +416,9 @@ describe("Jeton SOS : l'alerte part des jours après la connexion", () => {
 
     test("inscription et connexion le donnent, valable 30 jours", async () => {
         const app = makeApp(fakeSms());
-        const reg = await invoke(app, "POST", "/api/v1/auth/register", { email: "lea@mon50cc.internal", username: "lea", password: "Motdepasse-1!" });
+        const reg = await invoke(app, "POST", "/api/v1/auth/register", { email: "lea@mon50cc.internal", username: "lea", password: "MonChatDort-1!" });
         expect(reg.status).toBe(201);
-        const login = await invoke(app, "POST", "/api/v1/auth/login", { email: "lea@mon50cc.internal", password: "Motdepasse-1!" });
+        const login = await invoke(app, "POST", "/api/v1/auth/login", { email: "lea@mon50cc.internal", password: "MonChatDort-1!" });
         expect(login.status).toBe(200);
         const claims = JSON.parse(Buffer.from(login.body.sosToken.split(".")[1], "base64url").toString("utf8"));
         expect(claims).toMatchObject({ uid: login.body.uid, purpose: "sos", role: "none" });
