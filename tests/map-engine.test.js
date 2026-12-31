@@ -239,6 +239,61 @@ describe("Services IGN (réseau simulé)", () => {
     }
   });
 
+  describe("départ ou arrivée sur un bout de rue isolé", () => {
+    const o = { lat: 45.37, lng: 4.2 }, d = { lat: 45.76468, lng: 4.83331 };
+    const trajet = { features: [{ geometry: { coordinates: [[4.2, 45.37], [4.83, 45.76]] }, properties: { "track-length": "70000", voicehints: [] } }] };
+    const ign = { distance: 1000, geometry: { coordinates: [[4.2, 45.37], [4.83, 45.76]] }, portions: [] };
+    const essai = async (cause, passeAu) => {
+      const demandes = [];
+      const f = async (url) => {
+        if (!url.includes("/brouter")) return { ok: true, status: 200, json: async () => ign };
+        demandes.push(url.match(/lonlats=([^&]+)/)[1].split("|").map((x) => x.split(",").map(Number)));
+        return demandes.length === passeAu ? { ok: true, status: 200, json: async () => trajet } : { ok: false, status: 400, text: async () => cause };
+      };
+      return { r: await E.computeRoute(o, d, { brouterUrl: "https://api.test/brouter" }, f), demandes };
+    };
+
+    test("arrivée isolée : 80 m plus loin, l'itinéraire sécurité est gardé", async () => {
+      const { r, demandes } = await essai("target island detected for section 0", 3);
+      expect(r.engine).toBe("brouter");
+      expect(r.repliSecurite).toBeUndefined();
+      expect(demandes).toHaveLength(3);
+      for (const [dep, arr] of demandes.slice(1)) {
+        expect(dep).toEqual([4.2, 45.37]);
+        expect(E.distanceMeters({ lat: arr[1], lng: arr[0] }, d)).toBeCloseTo(80, -1);
+      }
+    });
+
+    test("départ isolé : c'est le départ qui bouge", async () => {
+      const { r, demandes } = await essai("no track found at pass=0", 5);
+      expect(r.engine).toBe("brouter");
+      expect(demandes[4][1]).toEqual([4.83331, 45.76468]);
+      expect(E.distanceMeters({ lat: demandes[4][0][1], lng: demandes[4][0][0] }, o)).toBeCloseTo(80, -1);
+    });
+
+    test("aucun côté ne passe, ou autre erreur : repli annoncé, sans insister", async () => {
+      const rien = await essai("no track found at pass=0", 99);
+      expect(rien.r.repliSecurite).toBe(true);
+      expect(rien.demandes).toHaveLength(5);
+      const autre = await essai("operation killed by thread-priority-watchdog", 99);
+      expect(autre.r.repliSecurite).toBe(true);
+      expect(autre.demandes).toHaveLength(1);
+    });
+
+    test("échec lent (trajet vraiment impossible) : pas de nouvel essai", async () => {
+      const heure = jest.spyOn(Date, "now");
+      let t = 0;
+      heure.mockImplementation(() => (t += 4000));
+      try {
+        const { r, demandes } = await essai("no track found at pass=0", 99);
+        expect(r.repliSecurite).toBe(true);
+        expect(demandes).toHaveLength(1);
+      } finally {
+        heure.mockRestore();
+      }
+    });
+  });
+
   test("long trajet (Aurec → Paris) : BRouter a plus de 10 s pour répondre, puis repli IGN", async () => {
     jest.useFakeTimers();
     try {

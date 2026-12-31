@@ -15,7 +15,7 @@
  * Livraison :
  * - points : grand livre du serveur, mouvement « PURCHASE » (les points achetés ne comptent pas
  *   dans le classement, qui ne compte que les points gagnés) ;
- * - garage : compte marqué « garage certifié » sur le serveur, qui ouvre l'espace garage (garages.js) ;
+ * - garage : compte marqué « garage partenaire » sur le serveur, qui ouvre l'espace garage (garages.js) ;
  * - GOLD : compte GOLD prolongé d'un an (premium_until), à partir de la fin de la période en cours ;
  * - une facture à émettre (invoicing.js, export CSV pour Kolecto).
  *
@@ -33,7 +33,7 @@ const { ORDER_ID_RE } = require("./revolut-merchant");
 const DELIVERABLE_CATEGORIES = new Set([CATEGORIES.GARAGE, CATEGORIES.POINTS, CATEGORIES.GOLD]);
 // Charte des garages partenaires (src/charte-garages.html) : acceptée avant le droit d'entrée,
 // sa version est gardée avec la commande (migration 010). Nouvelle version : changer les deux.
-const GARAGE_CHARTER_VERSION = "2026-12-20";
+const GARAGE_CHARTER_VERSION = "2026-12-31";
 // Après paiement sur la page Revolut (Revolut Pay, carte, Apple Pay, Google Pay), le garage revient ici
 const GARAGE_RETURN_PAGE = "https://mon50ccetmoi.com/garage-dashboard.html";
 const GOLD_RETURN_PAGE = "https://mon50ccetmoi.com/app.html";
@@ -180,7 +180,7 @@ function createPaymentsService({ store, revolut, audit, openProducts = DEFAULT_O
             if (!user) throw new PaymentError(401, "Compte introuvable. Reconnectez-vous.");
             if (user.isBanned) throw new PaymentError(403, "Ce compte est suspendu. Écrivez à contact@mon50ccetmoi.com.");
             if (item.category === CATEGORIES.GARAGE && user.isCertifiedGarage) {
-                throw new PaymentError(409, "Votre garage est déjà certifié.");
+                throw new PaymentError(409, "Votre garage est déjà partenaire.");
             }
             const charterVersion = item.category === CATEGORIES.GARAGE ? GARAGE_CHARTER_VERSION : null;
             if (charterVersion && body.charte !== charterVersion) {

@@ -6,14 +6,14 @@ import { geocodeAddress } from './map-engine.js';
 
 /**
  * Tableau de bord du garage (serveur souverain, sovereign-core/server/garages.js, 25/11/2026).
- * - Compte pas encore certifié : paiement du droit d'entrée (50 € TTC, prix venu du serveur).
- * - Certifié : fiche publique (carte des pilotes), clients ajoutés avec le code que le pilote
+ * - Compte pas encore partenaire : paiement du droit d'entrée (50 € TTC, prix venu du serveur).
+ * - Partenaire : fiche publique (carte des pilotes), clients ajoutés avec le code que le pilote
  *   montre (son accord), interventions scellées dans leur carnet.
  */
 
 let state = { profile: null, clients: [], logs: [], notes: [] };
 // Version de la charte des garages partenaires (charte-garages.html), la même que le serveur (payments.js)
-const CHARTE_GARAGES = "2026-12-20";
+const CHARTE_GARAGES = "2026-12-31";
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,7 +35,7 @@ async function loadGarageData() {
     if (e && e.status === 403) {
       $("join-panel").hidden = false;
       $("garage-space").hidden = true;
-      $("garage-name").textContent = "Votre compte n'est pas encore un garage certifié.";
+      $("garage-name").textContent = "Votre compte n'est pas encore un garage partenaire.";
       return;
     }
     showError("Espace garage indisponible pour le moment. Réessayez plus tard.");
@@ -179,7 +179,7 @@ async function payGarageEntryFee() {
   try {
     const orderData = await authFetch("createRevolutOrder", { method: "POST", body: { report_type: "GARAGE_FEE", charte: CHARTE_GARAGES } });
     const priceStr = Number.isFinite(orderData.amount) ? (orderData.amount / 100).toFixed(2).replace(".", ",") + " €" : null;
-    if (!priceStr || !confirm(`Payer le droit d'entrée de ${priceStr} TTC pour devenir garage certifié ?`)) return;
+    if (!priceStr || !confirm(`Payer le droit d'entrée de ${priceStr} TTC pour devenir garage partenaire ?`)) return;
     // Page de paiement Revolut : Revolut Pay, carte, Apple Pay, Google Pay ; retour ici avec ?paiement=
     if (orderData.checkout_url) {
       window.location.href = orderData.checkout_url;

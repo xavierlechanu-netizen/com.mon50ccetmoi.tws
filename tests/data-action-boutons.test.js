@@ -39,3 +39,25 @@ test("aucun bouton ne dépend d'une expression que le filtre jette", () => {
   }
   expect(broken).toEqual([]);
 });
+
+// « Code Litige » et le viseur GPS appelaient des fonctions absentes : le clic ne faisait rien (30/12/2026).
+test("chaque bouton appelle une fonction qui existe", () => {
+  const texts = files.map((f) => [f, fs.readFileSync(path.join(SRC, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")]);
+  const scripts = texts.filter(([f]) => f.endsWith(".js")).map(([, text]) => text);
+  const NATIVES = new Set(["alert", "open", "history.back"]);
+  const exists = (name) => {
+    const [root, ...rest] = name.split(".");
+    const method = rest.pop();
+    if (!method) return scripts.some((s) => new RegExp(`function ${root}\\b|window\\.${root}\\s*=[^=]|registerAction\\(\\s*['"]${root}['"]`).test(s));
+    return scripts.some((s) => new RegExp(`window\\.${root}\\s*=[^=]`).test(s) && new RegExp(`\\b${method}\\s*(:|=|\\([^)]*\\)\\s*\\{)`).test(s));
+  };
+  const missing = new Set();
+  for (const [file, text] of texts) {
+    for (const [, action] of text.matchAll(/data-(?:enter-|change-)?action="([^"]*)"/g)) {
+      for (const [, name] of action.matchAll(/(?:^|;)\s*(?:if\s*\([^)]+\)\s*)?(?:window\.)?([A-Za-z_][\w.]*)\s*(?=\(|$)/g)) {
+        if (!/^(this|document)\./.test(name) && !NATIVES.has(name) && !exists(name)) missing.add(`${file} : ${name}`);
+      }
+    }
+  }
+  expect([...missing]).toEqual([]);
+});
