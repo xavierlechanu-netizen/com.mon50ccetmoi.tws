@@ -652,6 +652,12 @@
 
       /* Mobile */
       @media (max-width: 600px) {
+        /* Titre sur deux lignes au plus : la troisième passait sous la recherche (top: 62px) */
+        .top-bar { gap: 8px; padding: 12px 10px; }
+        .btn-back, .top-title, .btn-signal-header { flex-shrink: 0; }
+        .top-title { line-height: 1.2; white-space: nowrap; }
+        .top-title span { display: block; }
+        #gps-status { font-size: 0.65rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         .sidebar { display: none; }
         .fab-center { right: 16px; }
         .types-grid { grid-template-columns: repeat(4, 1fr); }
