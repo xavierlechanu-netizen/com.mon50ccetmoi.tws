@@ -157,6 +157,37 @@ test("itinéraire sans autoroute : tracé, bandeau de guidage, puis arrêt", asy
   expect(pageErrors).toEqual([]);
 });
 
+test("mode vélo sur téléphone : bouton visible, profil vélo demandé, trajet refait en scooter, choix gardé", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const profils = [];
+  await page.route("https://api.mon50ccetmoi.com/brouter**", (route) => {
+    profils.push(new URL(route.request().url()).searchParams.get("profile"));
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ features: [{
+      geometry: { coordinates: IGN_ROUTE.geometry.coordinates },
+      properties: { "track-length": "13300", "total-time": "2400", voicehints: [[1, 2, 0, 100, -87]] },
+    }] }) });
+  });
+  const pageErrors = await openApp(page);
+  const bike = page.locator("#btn-bike-toggle");
+  await page.evaluate(() => document.getElementById("cookie-consent-banner")?.remove());
+  await bike.click();
+  await expect(bike).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#btn-crew-toggle")).toBeHidden();
+  await page.reload({ waitUntil: "load" });
+  await expect(bike).toHaveAttribute("aria-pressed", "true"); // gardé à la réouverture
+
+  await page.waitForFunction(() => window.currentPosition && window.map && window.google?.maps?.DirectionsService);
+  await page.evaluate(() => window.calculateRouteSansAutoroute({ lat: 50.6292, lng: 3.0573 }, { lat: 50.6942, lng: 3.1746 }));
+  expect(profils).toEqual(["mon50cc-velo"]);
+  await expect(page.locator("#nav-time")).toHaveText("48 min"); // 40 min de BRouter + 20 % en ville
+  await expect(bike).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: test.info().outputPath("velo-guidage.png") });
+
+  await bike.click(); // en plein guidage : trajet refait pour le scooter
+  await expect.poll(() => profils).toEqual(["mon50cc-velo", "mon50cc-securite"]);
+  expect(pageErrors).toEqual([]);
+});
+
 test("Bourse et Marketplace : aucun point retiré, aucun faux achat", async ({ page }) => {
   const dialogs = [];
   page.on("dialog", (d) => { dialogs.push(d.message()); d.dismiss().catch(() => {}); });
