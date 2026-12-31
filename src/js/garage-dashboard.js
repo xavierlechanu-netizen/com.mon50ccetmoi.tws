@@ -13,7 +13,7 @@ import { geocodeAddress } from './map-engine.js';
 
 let state = { profile: null, clients: [], logs: [], notes: [] };
 // Version de la charte des garages partenaires (charte-garages.html), la même que le serveur (payments.js)
-const CHARTE_GARAGES = "2026-12-20";
+const CHARTE_GARAGES = "2026-12-31";
 
 const $ = (id) => document.getElementById(id);
 
