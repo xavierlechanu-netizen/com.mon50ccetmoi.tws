@@ -162,6 +162,21 @@ describe("checkZfeEntry pendant la conduite", () => {
     expect(speak).toHaveBeenCalledTimes(3);
   });
 
+  test("à vélo ou en trottinette : aucune alerte (pas de vignette Crit'Air)", async () => {
+    const speak = jest.fn();
+    const mod = loadModule({ speak, fetchImpl: () => Promise.resolve({ ok: true, json: () => Promise.resolve(zoneData) }) });
+    mod.checkZfeEntry(50, 50);
+    await new Promise((r) => setTimeout(r, 0));
+    for (const motor of ["velo", "trottinette"]) {
+      window.session = { motor };
+      mod.checkZfeEntry(5, 5);
+    }
+    expect(speak).not.toHaveBeenCalled();
+    delete window.session;
+    mod.checkZfeEntry(5, 5);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
   test("le nom de zone n'est jamais interprété comme du HTML", async () => {
     const evil = { features: [{ ...zoneData.features[0], properties: { nom: "<img src=x onerror=alert(1)>" } }] };
     const fetchImpl = () => Promise.resolve({ ok: true, json: () => Promise.resolve(evil) });

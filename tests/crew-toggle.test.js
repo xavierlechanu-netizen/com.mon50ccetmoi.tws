@@ -61,3 +61,48 @@ test("à la réouverture de « Mon Véhicule », le type enregistré est réaffi
     expect(document.getElementById("scooter-motor").value).toBe(motor);
   }
 });
+
+describe("bouton vélo", () => {
+  const btn = () => document.getElementById("btn-bike-toggle");
+  beforeEach(() => {
+    document.body.innerHTML = '<button id="btn-crew-toggle"><i></i></button><button id="btn-bike-toggle"><i></i></button>';
+    window.calculateRouteSansAutoroute = jest.fn();
+    delete window.currentPosition;
+    delete window.currentRouteDestination;
+  });
+  afterEach(() => document.body.classList.remove("guidage"));
+
+  test("passe en vélo (gardé), puis revient au véhicule d'avant", () => {
+    window.session = { motor: "vsp" };
+    const saved = load();
+    expect(btn().getAttribute("aria-pressed")).toBe("false");
+    window.toggleBikeMode();
+    expect(saved.at(-1)[1].motor).toBe("velo");
+    expect(btn().getAttribute("aria-pressed")).toBe("true");
+    expect(document.getElementById("btn-crew-toggle").hidden).toBe(true);
+    window.toggleBikeMode();
+    expect(saved.at(-1)[1].motor).toBe("vsp");
+    expect(btn().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("sans véhicule choisi : vélo, puis scooter", () => {
+    delete window.session;
+    load();
+    window.toggleBikeMode();
+    expect(window.session.motor).toBe("velo");
+    window.toggleBikeMode();
+    expect(window.session.motor).toBe("2t");
+  });
+
+  test("guidage en cours : trajet refait depuis la position ; sinon rien", () => {
+    window.session = {};
+    load();
+    window.currentPosition = { lat: 45, lng: 4 };
+    window.currentRouteDestination = { lat: 46, lng: 4 };
+    window.toggleBikeMode();
+    expect(window.calculateRouteSansAutoroute).not.toHaveBeenCalled();
+    document.body.classList.add("guidage");
+    window.toggleBikeMode();
+    expect(window.calculateRouteSansAutoroute).toHaveBeenCalledWith(window.currentPosition, window.currentRouteDestination);
+  });
+});

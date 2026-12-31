@@ -48,7 +48,7 @@ export function withPhoneSettings(session, cached) {
   const uid = session.sovereignUid || session.uid;
   if (!uid || !cached || (cached.sovereignUid || cached.uid) !== uid) return session;
   const out = { ...session };
-  for (const k of ["motor", "crewMode", "critAir", "totalDistance"]) {
+  for (const k of ["motor", "motorAvantVelo", "crewMode", "critAir", "totalDistance"]) {
     if (out[k] === undefined && cached[k] !== undefined) out[k] = cached[k];
   }
   return out;

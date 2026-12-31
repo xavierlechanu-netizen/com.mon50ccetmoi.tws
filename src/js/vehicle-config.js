@@ -37,6 +37,42 @@ function renderCrewToggle() {
   btn.style.color = duo ? "#ffd200" : "#00d2ff";
 }
 
+/** Bouton GRATUIT scooter / vélo, à côté de « Où allez-vous ? » : le GPS passe par les pistes cyclables (map-engine.js). */
+function renderBikeToggle() {
+  const btn = document.getElementById("btn-bike-toggle");
+  if (!btn) return;
+  const velo = window.session?.motor === "velo";
+  btn.setAttribute("aria-pressed", String(velo));
+  btn.title = velo ? "Mode vélo en marche (toucher pour l'arrêter)" : "Passer en mode vélo";
+  btn.setAttribute("aria-label", btn.title);
+  btn.style.color = velo ? "#ffd200" : "#00d2ff";
+}
+
+window.toggleBikeMode = function () {
+  const s = (window.session = window.session || {});
+  if (s.motor === "velo") {
+    s.motor = s.motorAvantVelo || "2t";
+  } else {
+    s.motorAvantVelo = s.motor;
+    s.motor = "velo";
+  }
+  secureSetItem("session", s);
+  renderCrewToggle();
+  renderBikeToggle();
+  if (typeof speak === "function") {
+    if (s.motor === "velo") speak("Mode vélo : pistes cyclables et petites rues en priorité.");
+    else speak("Mode vélo arrêté.");
+  }
+  refreshRoute();
+};
+
+/** Trajet en cours : refait pour le nouveau véhicule, un scooter ne doit pas suivre une piste cyclable. */
+function refreshRoute() {
+  if (document.body.classList.contains("guidage") && window.currentPosition && window.currentRouteDestination) {
+    window.calculateRouteSansAutoroute(window.currentPosition, window.currentRouteDestination);
+  }
+}
+
 window.toggleCrewMode = function () {
   window.setCrewMode(window.session?.crewMode === "duo" ? "solo" : "duo");
   secureSetItem("session", window.session);
@@ -48,6 +84,7 @@ window.toggleCrewMode = function () {
 window.saveVehicleProfile = function () {
   const motor = document.getElementById("scooter-motor");
   window.session = window.session || {};
+  const before = window.session.motor || "2t";
   window.session.motor = motor ? motor.value : "2t";
   if (!window.session.crewMode || window.session.motor === "trottinette") {
     window.session.crewMode = "solo";
@@ -58,6 +95,7 @@ window.saveVehicleProfile = function () {
 
   secureSetItem("session", window.session);
   renderCrewToggle();
+  renderBikeToggle();
 
   const screen = document.getElementById("vehicle-config-screen");
   if (screen) screen.classList.add("hidden");
@@ -74,6 +112,7 @@ window.saveVehicleProfile = function () {
       speak("Profil véhicule sauvegardé. Prêt pour le départ.");
     }
   }
+  if (window.session.motor !== before) refreshRoute();
 };
 
 // Durées ajustées par véhicule (Duo +15 %, VSP +25 %, trottinette/vélo +35 %) : retirées le 14/11/2026,
@@ -148,10 +187,15 @@ registerAction('computeCritAir', computeCritAir);
 registerAction('saveVehicleProfile', () => window.saveVehicleProfile());
 registerAction('setCrewMode', (mode) => window.setCrewMode(mode));
 registerAction('toggleCrewMode', () => window.toggleCrewMode());
+registerAction('toggleBikeMode', () => window.toggleBikeMode());
 
-// État du bouton Solo/Duo au démarrage (window.session vient de app-core.js ou de la connexion)
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderCrewToggle);
-else renderCrewToggle();
-window.addEventListener("load", renderCrewToggle);
+// État des boutons Solo/Duo et vélo au démarrage (window.session vient de app-core.js ou de la connexion)
+function renderToggles() {
+  renderCrewToggle();
+  renderBikeToggle();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderToggles);
+else renderToggles();
+window.addEventListener("load", renderToggles);
 
 
