@@ -45,6 +45,9 @@ export function travelModeFor(motor) {
   return motor === "trottinette" || motor === "velo" ? "BICYCLING" : "DRIVING";
 }
 
+/** Itinéraire calculé pour le véhicule choisi maintenant (scooter ou vélo) ? Sans mode : enregistré avant le mode vélo, scooter. */
+const fitsVehicle = (route) => (route.mode || "DRIVING") === travelModeFor(window.session?.motor);
+
 const legDistance = (route) => Number(route?.legs?.[0]?.distance?.value) || 0;
 
 /** Itinéraire retenu : le premier, ou le plus long quand on évite les centres-villes. */
@@ -65,6 +68,7 @@ export function routeFromDirections(result, { avoidCityCenters = false } = {}) {
   const raw = route?.legs?.[0];
   if (!raw) return null;
   return {
+    mode: result.request?.travelMode,
     warnings: route.warnings || [],
     path: route.overview_path || [],
     leg: {
@@ -367,6 +371,8 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
     console.warn("[Itinéraire] Aucun itinéraire :", err.message);
   }
   if (ticket !== routeTicket) return null; // annulé ou remplacé pendant le calcul
+  // Scooter ou vélo changé pendant le calcul : jamais une piste cyclable pour un scooter
+  if (route?.mode && !fitsVehicle(route)) return calculateRouteSansAutoroute(start, end, { reroute });
 
   // Pas de repli OSRM : le serveur public ne sait pas exclure les autoroutes, interdites aux 50 cc.
   // Calcul impossible (pas de réseau, ou réseau sans données : navigator.onLine reste alors à true) :
@@ -378,8 +384,8 @@ export async function calculateRouteSansAutoroute(start, end, { reroute = false 
   }
   if (failed && !reroute) {
     const saved = loadSavedRoute();
-    if (saved && distanceMeters(saved.destination, destination) < 300) {
-      route = { path: saved.path, leg: saved.leg, warnings: saved.warnings };
+    if (saved && fitsVehicle(saved) && distanceMeters(saved.destination, destination) < 300) {
+      route = { path: saved.path, leg: saved.leg, warnings: saved.warnings, mode: saved.mode };
       speak("Pas de réseau. J'utilise l'itinéraire enregistré.");
     }
   }
@@ -547,6 +553,7 @@ function resumeSavedRoute(tries = 10) {
     offerResume(saved);
     return;
   }
+  if (!fitsVehicle(saved)) return; // sans réseau, impossible de le refaire pour l'autre véhicule
   window.currentRouteDestination = saved.destination;
   const ticket = ++routeTicket;
   clearRouteLayers();

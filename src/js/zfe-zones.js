@@ -138,6 +138,7 @@ let outsideCount = 0;
 
 /** Appelée à chaque position GPS : alerte une fois à l'entrée, annonce la sortie et se réarme */
 export function checkZfeEntry(lat, lng) {
+  if (["velo", "trottinette"].includes(window.session?.motor)) return; // pas de vignette Crit'Air (crit-air.js)
   if (!zones) {
     loadZones();
     return;

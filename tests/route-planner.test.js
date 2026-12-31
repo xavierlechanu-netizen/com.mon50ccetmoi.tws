@@ -419,6 +419,41 @@ describe("Calcul et affichage de l'itinéraire", () => {
     expect(requests[0].avoidHighways).toBe(true);
   });
 
+  test("scooter ou vélo changé pendant le calcul : refait, jamais une piste cyclable pour un scooter", async () => {
+    window.session = { motor: "velo" };
+    respond = (request) => {
+      window.session.motor = "2t";
+      return [{ ...directionsResult(), request }, "OK"];
+    };
+    const route = await loadModule().calculateRouteSansAutoroute(LILLE, ROUBAIX);
+    expect(requests.map((r) => r.travelMode)).toEqual(["BICYCLING", "DRIVING"]);
+    expect(route.mode).toBe("DRIVING");
+  });
+
+  test("trajet vélo gardé dans le téléphone : jamais repris en scooter, ni sans réseau ni à la réouverture", async () => {
+    localStorage.clear();
+    window.session = { motor: "velo" };
+    respond = (request) => [{ ...directionsResult(), request }, "OK"];
+    const R = loadModule();
+    await R.calculateRouteSansAutoroute(LILLE, ROUBAIX);
+    respond = () => [null, "ERROR"];
+    expect(await R.calculateRouteSansAutoroute(LILLE, ROUBAIX)).not.toBeNull(); // toujours à vélo : repris
+
+    window.session.motor = "2t";
+    expect(await R.calculateRouteSansAutoroute(LILLE, ROUBAIX)).toBeNull();
+    const online = jest.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      const reopened = loadModule();
+      reopened.resumeSavedRoute();
+      expect(reopened.isGuiding()).toBe(false);
+      window.session.motor = "velo";
+      reopened.resumeSavedRoute();
+      expect(reopened.isGuiding()).toBe(true);
+    } finally {
+      online.mockRestore();
+    }
+  });
+
   test("en duo sur un scooter : durée affichée +10 % ; en VSP : inchangée", async () => {
     window.session = { motor: "2t", crewMode: "duo" };
     const R = loadModule();
