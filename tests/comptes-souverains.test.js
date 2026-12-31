@@ -225,7 +225,7 @@ describe("Comptes de l'appli", () => {
     const { comptes } = setupApp();
     const compte = await comptes.creerCompte({ email: "nouveau@mon50cc.internal", username: "Nouveau", password: MDP });
     expect(compte.username).toBe("Nouveau");
-    const pris = await comptes.creerCompte({ email: "alice@mon50cc.internal", username: "Alice", password: MDP }).catch((e) => e);
+    const pris = await comptes.creerCompte({ email: "autre@exemple.fr", username: "Alice", password: MDP }).catch((e) => e);
     expect(pris.status).toBe(409);
     expect(C.comptesErrorMessage(pris)).toBe("Ce pseudo est déjà utilisé. Choisissez-en un autre.");
     const faible = await comptes.creerCompte({ email: "court@mon50cc.internal", username: "court", password: "abc123" }).catch((e) => e);

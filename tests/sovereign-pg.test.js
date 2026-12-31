@@ -313,7 +313,11 @@ describe("Serveur souverain sur PostgreSQL", () => {
     const pg = createPgStore({ pool: apiPool });
     const token = (await createResetLink(pg, "OubliPG")).url.split("#token=")[1];
     expect((await pool.query("SELECT token_hash FROM password_reset_tokens WHERE user_uid = $1", [u.uid])).rows[0].token_hash).toBe(hashResetToken(token));
+    expect((await pg.findPasswordResetUser(hashResetToken(token))).uid).toBe(u.uid);
+    expect((await pg.findUserByUsername("oublipg")).uid).toBe(u.uid);
+    await expect(pool.query("INSERT INTO users (email, username, password_hash) VALUES ('x@exemple.fr', 'OUBLIPG', '!')")).rejects.toThrow(/idx_users_username_lower/);
     expect(await pg.consumePasswordReset(hashResetToken(token), "nouvelle-empreinte")).toBe(u.uid);
+    expect(await pg.findPasswordResetUser(hashResetToken(token))).toBeNull();
     expect(await pg.consumePasswordReset(hashResetToken(token), "autre")).toBeNull();
     const after = await pg.findUserById(u.uid);
     expect(after.passwordHash).toBe("nouvelle-empreinte");

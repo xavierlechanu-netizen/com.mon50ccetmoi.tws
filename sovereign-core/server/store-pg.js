@@ -136,7 +136,7 @@ function createPgStore({ connectionString, pool } = {}) {
                 return mapUser(rows[0]);
             } catch (e) {
                 if (e.code === "23505") {
-                    const onEmail = /email/i.test(`${e.constraint || ""} ${e.detail || ""}`);
+                    const onEmail = /email/i.test(e.constraint || "");
                     throw onEmail
                         ? new StoreError("EMAIL_TAKEN", "Cet email est déjà enregistré.")
                         : new StoreError("USERNAME_TAKEN", "Ce pseudonyme est déjà pris.");
@@ -154,7 +154,7 @@ function createPgStore({ connectionString, pool } = {}) {
 
         async findUserByUsername(username) {
             const { rows } = await db.query(
-                "SELECT * FROM users WHERE username = $1 AND deleted_at IS NULL", [username]
+                "SELECT * FROM users WHERE lower(username) = lower($1) AND deleted_at IS NULL", [username]
             );
             return mapUser(rows[0]);
         },
@@ -253,6 +253,16 @@ function createPgStore({ connectionString, pool } = {}) {
                  ON CONFLICT (user_uid) DO UPDATE SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at`,
                 [uid, tokenHash, expiresAt]
             );
+        },
+
+        /** Compte d'un lien encore valable, sans le consommer. */
+        async findPasswordResetUser(tokenHash) {
+            const { rows } = await db.query(
+                `SELECT u.* FROM users u JOIN password_reset_tokens t ON t.user_uid = u.uid
+                  WHERE t.token_hash = $1 AND t.expires_at > NOW() AND u.deleted_at IS NULL`,
+                [tokenHash]
+            );
+            return mapUser(rows[0]);
         },
 
         /** Lien valable : le consomme et change le mot de passe en une seule requête. Sinon null. */
@@ -470,7 +480,7 @@ function createPgStore({ connectionString, pool } = {}) {
                 return mapUser(rows[0]);
             } catch (e) {
                 if (e.code === "23505") {
-                    const onEmail = /email/i.test(`${e.constraint || ""} ${e.detail || ""}`);
+                    const onEmail = /email/i.test(e.constraint || "");
                     throw onEmail
                         ? new StoreError("EMAIL_TAKEN", "Cet email est déjà enregistré.")
                         : new StoreError("USERNAME_TAKEN", "Ce pseudonyme est déjà pris.");

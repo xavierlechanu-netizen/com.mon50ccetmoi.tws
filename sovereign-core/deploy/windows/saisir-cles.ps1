@@ -8,13 +8,14 @@
 #   saisir-cles.cmd -Groupe stockage      (les 4 clés S3 : preuves + sauvegardes)
 #   saisir-cles.cmd -Groupe sms           (les 3 valeurs de la clé d'API SMS)
 #   saisir-cles.cmd -Groupe meteo         (clé Météo-France, à refaire avant son expiration)
+#   saisir-cles.cmd -Groupe email         (mot de passe de la boîte admin@, pour « mot de passe oublié »)
 #   saisir-cles.cmd -Groupe revolut       (clé secrète de l'API Revolut et secret du webhook)
 #   saisir-cles.cmd -Groupe firebase      (les 4 paramètres de hachage des mots de passe Firebase)
 #   saisir-cles.cmd -Noms OVH_SMS_SENDER  (n'importe quels noms acceptés par set-secret.sh)
 # Prérequis : la clé SSH du PC (ssh ubuntu@… sans mot de passe), comme pour le reste du guide.
 # ============================================================================
 param(
-    [ValidateSet('', 'stockage', 'sms', 'meteo', 'revolut', 'firebase')][string]$Groupe = '',
+    [ValidateSet('', 'stockage', 'sms', 'meteo', 'email', 'revolut', 'firebase')][string]$Groupe = '',
     [string[]]$Noms = @(),
     [string]$Serveur = 'ubuntu@api.mon50ccetmoi.com'
 )
@@ -38,6 +39,8 @@ $catalogue = [ordered]@{
     OVH_SMS_SENDER              = @('SMS : expéditeur validé', 'seulement une fois validé par OVHcloud, ex. Mon50cc (pas secret)', $false)
     SOS_ADMIN_PHONE             = @('SOS : votre mobile pour l''alerte du budget SMS', '06… ou +33…, sans espaces (pas secret)', $false)
     METEO_FRANCE_API_KEY        = @('Clé d''API Météo-France (API Key)', 'portail-api.meteofrance.fr › Vigilance › Utiliser › API Key › Générer Token : bouton Copier, pas de double-clic', $true)
+    SMTP_USER                   = @('E-MAIL : adresse qui envoie', 'admin@mon50ccetmoi.com par défaut (pas secret)', $false)
+    SMTP_PASSWORD               = @('E-MAIL : mot de passe de admin@mon50ccetmoi.com', 'celui du webmail Amen', $true)
     REVOLUT_SECRET_KEY          = @('Revolut : clé secrète de l''API (commence par sk_)', 'Revolut Business › API › Merchant API : la NOUVELLE clé, l''ancienne étant révoquée', $true)
     REVOLUT_WEBHOOK_SECRET      = @('Revolut : secret de signature du webhook', 'Revolut Business › API › Webhooks › adresse https://api.mon50ccetmoi.com/api/v1/webhooks/revolut', $true)
     FIREBASE_SCRYPT_SIGNER_KEY  = @('Firebase : base64_signer_key', 'console Firebase › Authentication › Users › ⋮ (en haut à droite) › Password hash parameters', $true)
@@ -51,6 +54,7 @@ $groupes = @{
     stockage = @('WORM_S3_ACCESS_KEY_ID', 'WORM_S3_SECRET_ACCESS_KEY', 'BACKUP_S3_ACCESS_KEY_ID', 'BACKUP_S3_SECRET_ACCESS_KEY')
     sms      = @('OVH_SMS_APP_KEY', 'OVH_SMS_APP_SECRET', 'OVH_SMS_CONSUMER_KEY')
     meteo    = @('METEO_FRANCE_API_KEY')
+    email    = @('SMTP_PASSWORD')
     revolut  = @('REVOLUT_SECRET_KEY', 'REVOLUT_WEBHOOK_SECRET')
     firebase = @('FIREBASE_SCRYPT_SIGNER_KEY', 'FIREBASE_SCRYPT_SALT_SEPARATOR', 'FIREBASE_SCRYPT_ROUNDS', 'FIREBASE_SCRYPT_MEM_COST')
 }
@@ -62,7 +66,7 @@ $liste = @($liste | Select-Object -Unique)
 $inconnus = @($liste | Where-Object { -not $catalogue.Contains($_) })
 if ($liste.Count -eq 0 -or $inconnus.Count -gt 0) {
     $msg = if ($inconnus.Count) { "Nom inconnu : $($inconnus -join ', ')`n`n" } else { '' }
-    [System.Windows.Forms.MessageBox]::Show("$($msg)Usage : saisir-cles.cmd -Groupe stockage|sms|meteo|revolut`nou : saisir-cles.cmd -Noms NOM1,NOM2`n`nNoms acceptés : $($catalogue.Keys -join ', ')", 'Saisie des clés', 'OK', 'Information') | Out-Null
+    [System.Windows.Forms.MessageBox]::Show("$($msg)Usage : saisir-cles.cmd -Groupe stockage|sms|meteo|email|revolut`nou : saisir-cles.cmd -Noms NOM1,NOM2`n`nNoms acceptés : $($catalogue.Keys -join ', ')", 'Saisie des clés', 'OK', 'Information') | Out-Null
     exit 1
 }
 

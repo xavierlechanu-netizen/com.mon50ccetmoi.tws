@@ -27,6 +27,7 @@ const { revolutClientFromEnv } = require("./revolut-merchant");
 const { createPaymentsService, openProductsFromEnv } = require("./payments");
 const { createGaragesService } = require("./garages");
 const { createShopService } = require("./shop");
+const { mailerFromEnv } = require("./mailer");
 const { createReferralService } = require("./referral");
 const { createNexusBrain, llmFromEnv } = require("./nexus-brain");
 const { createNexusVerifier } = require("./nexus-verifier");
@@ -221,6 +222,7 @@ function createSovereignApp(options = {}) {
     const deps = {
         options, store, wormVault, revolut, payments, garages, shop, referral, nexusBrain, nexusVerifier, vigilance, registerDayLimit, authLimit,
         clientIp, isRateLimited, rejectTooManyAttempts, extractBearerUser, extractPrivilegedUser, extractSosUser, audit,
+        mailer: options.mailer !== undefined ? options.mailer : mailerFromEnv(),
     };
     const sos = createSosRoutes(deps);
     const routes = [

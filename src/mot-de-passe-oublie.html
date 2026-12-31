@@ -29,8 +29,18 @@
         <div class="login-logo"><i class="fa-solid fa-key" aria-hidden="true"></i></div>
         <h1 class="login-title">Mot de passe oublié</h1>
 
-        <section id="reset-demande" class="reset-box">
-          <p>Écris-nous en indiquant ton pseudo. Après vérification, tu recevras un lien pour choisir un nouveau mot de passe. Il sert une seule fois et reste valable une heure.</p>
+        <form id="reset-demande" class="auth-form reset-box">
+          <p>Indique ton pseudo ou ton adresse e-mail. Tu recevras un lien pour choisir un nouveau mot de passe.</p>
+          <label for="reset-id" class="sr-only">Pseudo ou e-mail</label>
+          <input type="text" id="reset-id" placeholder="Pseudo ou e-mail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="255" required />
+          <p id="demande-error" class="reset-error" role="alert"></p>
+          <button id="demande-submit" type="submit" class="btn-auth">RECEVOIR LE LIEN</button>
+          <a class="reset-back" href="login.html">Retour à la connexion</a>
+        </form>
+
+        <section id="reset-envoye" class="reset-box" hidden>
+          <p role="status">Si ton compte a une adresse e-mail, un lien vient de partir. Il sert une seule fois et reste valable une heure. Regarde aussi dans les courriers indésirables.</p>
+          <p>Rien reçu, ou pas d'e-mail dans ton compte ? Écris-nous avec ton pseudo.</p>
           <a class="btn-auth" href="mailto:contact@mon50ccetmoi.com?subject=Mot%20de%20passe%20oubli%C3%A9&amp;body=Mon%20pseudo%20%3A%20">NOUS ÉCRIRE</a>
           <a class="reset-back" href="login.html">Retour à la connexion</a>
         </section>

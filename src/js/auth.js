@@ -71,6 +71,31 @@ window.escapeHTML = function (str) {
 };
 
 export const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REQUIRED = "Indiquez une adresse e-mail valide : elle sert à recevoir le lien si vous oubliez votre mot de passe.";
+
+/** Compte sans e-mail : on le demande une fois connecté, le mot de passe tapé servant de preuve. « Plus tard » laisse entrer. */
+function demanderEmail(password, suite) {
+  const form = document.getElementById("email-form");
+  const entrer = () => { window.location.href = suite; };
+  if (!form) return entrer();
+  const erreur = document.getElementById("email-error");
+  document.getElementById("login-form").classList.add("hidden");
+  form.classList.remove("hidden");
+  document.getElementById("email-plus-tard").onclick = entrer;
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const email = document.getElementById("email-add").value.trim();
+    if (!EMAIL_RE.test(email)) return void (erreur.textContent = EMAIL_REQUIRED);
+    erreur.textContent = "";
+    try {
+      await comptes.ajouterEmail(email, password);
+      entrer();
+    } catch (error) {
+      erreur.textContent = comptesErrorMessage(error);
+    }
+  };
+}
 
 // --- CONNEXION ET INSCRIPTION ---
 
@@ -87,14 +112,16 @@ window.login = async function (username, password) {
     const session = { ...withPhoneSettings(sessionFromSovereign(compte), cachedSession()), lastSeen: Date.now() };
     cacheSetItem("session", JSON.stringify(session));
     window.session = session;
-    window.location.href = session.role === "admin" ? "admin-nexus.html" : "app.html";
+    const suite = session.role === "admin" ? "admin-nexus.html" : "app.html";
+    if (String(compte.email).endsWith("@mon50cc.internal")) return demanderEmail(password, suite);
+    window.location.href = suite;
   } catch (error) {
     console.error("Login Error:", error);
     alert("Erreur de connexion : " + comptesErrorMessage(error));
   }
 };
 
-window.register = async function (username, password, brand, model, { ageConfirmed = false } = {}) {
+window.register = async function (username, password, brand, model, { ageConfirmed = false, email = "" } = {}) {
   if (!username || !password) return alert("Veuillez remplir tous les champs.");
 
   // --- REGISTRATION SECURITY ---
@@ -110,7 +137,8 @@ window.register = async function (username, password, brand, model, { ageConfirm
     return alert("Pseudo invalide : 3 à 30 caractères, lettres sans accent, chiffres, « . », « _ » ou « - ».");
   }
 
-  const email = `${username.toLowerCase()}@mon50cc.internal`;
+  email = email.trim();
+  if (!EMAIL_RE.test(email)) return alert(EMAIL_REQUIRED);
 
   try {
     const compte = await comptes.creerCompte({ email, username, password, ref: getReferralCode() });
