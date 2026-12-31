@@ -47,6 +47,7 @@ describe("Règle des nouveaux mots de passe", () => {
     ["12121212", false],
     ["MotDePasse", false], // trop connus, même avec majuscule, accent, chiffres ou symbole final
     ["Soleil2026!", false],
+    ["!!motdepasse2026!?", false],
     ["Chérie1234", false],
     ["mon50ccetmoi", false],
     [`mon chat dort ${"b".repeat(260)}`, false], // au-delà de la limite du hachage
@@ -57,7 +58,7 @@ describe("Règle des nouveaux mots de passe", () => {
 
   test("son pseudo ou son e-mail, même suivi de chiffres, est refusé à l'inscription", async () => {
     const inscrire = (password) => post("/auth/register", { email: "zebulon.vert@example.com", username: "Zébulon43", password });
-    for (const mdp of ["zebulon43", "Zebulon43!", "zebulon.vert", "zebulon.vert@example.com"]) {
+    for (const mdp of ["zebulon43", "Zebulon43!", "zebulon2026!!", "zebulon.vert", "zebulon.vert@example.com"]) {
       const r = await inscrire(mdp);
       expect(r.status).toBe(400);
       expect(r.body.error).toMatch(/trop facile à deviner/);

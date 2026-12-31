@@ -36,8 +36,8 @@ const SUITES = ["01234567890123456789", "98765432109876543210", "abcdefghijklmno
 const hashResetToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
 const sansAccents = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-// « Soleil2026! » → « soleil »
-const noyau = (s) => sansAccents(s).replace(/^\d+/, "").replace(/\d*[^\p{L}\p{N}]?$/u, "");
+// Sans les chiffres et symboles des deux bouts : « Soleil2026!! » → « soleil »
+const noyau = (s) => sansAccents(s).replace(/^\P{L}+|\P{L}+$/gu, "");
 
 /**
  * Règle des NOUVEAUX mots de passe. Jamais appliquée à la connexion : les anciens restent valables.

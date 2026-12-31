@@ -28,7 +28,7 @@ const S = loadModule("src/js/sovereign-session.js", ["createSovereignSession"]);
 const P = loadModule("src/js/points-core.js",
   ["createPointsSouverains", "typeDangerServeur", "messagePoints", "TYPES_DANGER_SERVEUR", "dangerPourAppli"]);
 
-const MDP = "MotDePasse-2026";
+const MDP = "MonChatDort-2026";
 // Comptes de plus de 7 jours (seuls à pouvoir dire qu'un danger a disparu), créés après l'offre Fondateurs
 const INSTALLE = "2026-11-27T00:00:00Z";
 const PILOTES = [

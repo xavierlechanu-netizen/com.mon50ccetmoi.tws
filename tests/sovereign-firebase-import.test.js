@@ -58,7 +58,7 @@ describe("Mots de passe au format Firebase", () => {
     expect(verifyPassword(FIREBASE_VECTOR.password, "!")).toBe(false);
     expect(() => firebaseStoredHash("", FIREBASE_VECTOR.hash)).toThrow();
     // Les empreintes du serveur fonctionnent toujours
-    expect(verifyPassword("MotDePasse2026!", hashPassword("MotDePasse2026!"))).toBe(true);
+    expect(verifyPassword("MonChatDort2026!", hashPassword("MonChatDort2026!"))).toBe(true);
   });
 
   test("re-hachage : accepte les mots de passe courts de Firebase (6 car.), pas l'inscription", () => {

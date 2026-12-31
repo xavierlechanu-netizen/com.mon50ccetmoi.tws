@@ -27,7 +27,7 @@ function loadModule(file, names) {
 const { SovereignClient } = loadModule("sovereign-core/client/sovereign-sdk.js", ["SovereignClient"]);
 const S = loadModule("src/js/sovereign-session.js", ["createSovereignSession", "SESSION_KEY", "SOS_TOKEN_KEY"]);
 const C = loadModule("src/js/comptes-core.js", ["createComptes", "comptesErrorMessage"]);
-const MDP = "MotDePasse-2026!";
+const MDP = "MonChatDort-2026!";
 
 function memoryStorage(initial = {}) {
   const m = new Map(Object.entries(initial));
