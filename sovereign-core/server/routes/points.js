@@ -169,7 +169,7 @@ module.exports = function createPointsRoutes({ store, payments, garages, shop, i
         }
 
         // 4d quinquies. ESPACE GARAGE ET CARNET D'ENTRETIEN (garages.js). Seule la carte des garages
-        // certifiés est publique ; tout le reste demande d'être connecté.
+        // partenaires est publique ; tout le reste demande d'être connecté.
         const garageRoute = GARAGE_ROUTES[`${req.method} ${pathname}`];
         if (garageRoute) {
             const authUser = extractBearerUser(req);

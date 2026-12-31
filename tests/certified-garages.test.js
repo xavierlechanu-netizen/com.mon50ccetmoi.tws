@@ -30,7 +30,8 @@ describe("Garages certifiés sur la carte", () => {
     ] });
     expect(n).toBe(1);
     expect(markers[0].latlng).toEqual([45.3, 4.2]);
-    expect(markers[0].popup.textContent).toContain("Garage certifié mon50ccetmoi");
+    expect(markers[0].popup.textContent).toContain("Garage partenaire mon50ccetmoi");
+    expect(markers[0].popup.textContent).not.toMatch(/certifi/i); // certification : organisme distinct (L433-3 C. conso)
   });
 
   test("texte seul : un nom piégé n'injecte rien, le téléphone est nettoyé", () => {

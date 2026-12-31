@@ -53,7 +53,7 @@ const CATALOG = {
     'GARAGE_FEE': {
         price_cents: 5000,
         category: CATEGORIES.GARAGE,
-        label: "Droit d'entrée Garage Partenaire Certifié"
+        label: "Droit d'entrée Garage Partenaire"
     },
 
     // Matériel physique Black Box (BLACKBOX_UNIT, BLACKBOX_DUO) : retiré du catalogue le 12/11/2026.

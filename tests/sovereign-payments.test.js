@@ -429,7 +429,7 @@ describe("Administrateur et RGPD", () => {
     expect(list.body.orders[0]).toMatchObject({ status: "COMPLETED", username: "Pilote", product: "GARAGE_FEE" });const csv = await call(app, "GET", "/api/v1/admin/payments/invoices.csv", { auth: token(ADMIN, "admin") });
     expect(csv.status).toBe(200);
     expect(csv.headers["content-type"]).toMatch(/text\/csv/);
-    expect(csv.body).toContain("Droit d'entrée Garage Partenaire Certifié");
+    expect(csv.body).toContain("Droit d'entrée Garage Partenaire");
     expect(csv.body).toContain("50,00");
   });
 

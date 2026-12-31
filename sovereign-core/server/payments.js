@@ -15,7 +15,7 @@
  * Livraison :
  * - points : grand livre du serveur, mouvement « PURCHASE » (les points achetés ne comptent pas
  *   dans le classement, qui ne compte que les points gagnés) ;
- * - garage : compte marqué « garage certifié » sur le serveur, qui ouvre l'espace garage (garages.js) ;
+ * - garage : compte marqué « garage partenaire » sur le serveur, qui ouvre l'espace garage (garages.js) ;
  * - GOLD : compte GOLD prolongé d'un an (premium_until), à partir de la fin de la période en cours ;
  * - une facture à émettre (invoicing.js, export CSV pour Kolecto).
  *
@@ -180,7 +180,7 @@ function createPaymentsService({ store, revolut, audit, openProducts = DEFAULT_O
             if (!user) throw new PaymentError(401, "Compte introuvable. Reconnectez-vous.");
             if (user.isBanned) throw new PaymentError(403, "Ce compte est suspendu. Écrivez à contact@mon50ccetmoi.com.");
             if (item.category === CATEGORIES.GARAGE && user.isCertifiedGarage) {
-                throw new PaymentError(409, "Votre garage est déjà certifié.");
+                throw new PaymentError(409, "Votre garage est déjà partenaire.");
             }
             const charterVersion = item.category === CATEGORIES.GARAGE ? GARAGE_CHARTER_VERSION : null;
             if (charterVersion && body.charte !== charterVersion) {
