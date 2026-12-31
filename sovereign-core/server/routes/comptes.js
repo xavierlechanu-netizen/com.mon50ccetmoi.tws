@@ -6,14 +6,16 @@
 const crypto = require("crypto");
 const { hashPassword, rehashVerifiedPassword, verifyPassword, isFirebaseHash, verifySovereignJwt } = require("../crypto-auth");
 const { StoreError } = require("../store-errors");
-const { RESET_TOKEN_RE, hashResetToken, newPasswordError, issuedBeforePasswordChange } = require("../password-reset");
+const { RESET_TOKEN_RE, hashResetToken, newPasswordError, accountNames, issuedBeforePasswordChange, findUserByLogin, createResetLink, INTERNAL_DOMAIN } = require("../password-reset");
 const { AUDIT_ACTIONS } = require("../audit-log");
 const { NEXT, EMAIL_RE, PASSWORD_MAX_LENGTH, foreignInternalEmail, UNSAFE_USERNAME_RE, sessionResponse, issueSosToken, REFRESH_TOKEN_PURPOSE } = require("../commun");
 
-module.exports = function createComptesRoutes({ store, referral, registerDayLimit, authLimit, clientIp, isRateLimited, rejectTooManyAttempts, extractSosUser, audit }) {
+module.exports = function createComptesRoutes({ store, referral, registerDayLimit, authLimit, clientIp, isRateLimited, rejectTooManyAttempts, extractSosUser, audit, mailer }) {
     // Mots de passe faux sur un même compte, toutes adresses IP confondues : 10 fois la limite par IP.
     // Un seul inconnu (une adresse) ne peut plus bloquer le vrai pilote ; une attaque répartie reste freinée.
     const loginEmailLimit = { maxAttempts: authLimit.maxAttempts * 10, windowMs: authLimit.windowMs, hits: new Map() };
+    // E-mails « mot de passe oublié » : 3 par compte et par heure, pour ne pas remplir la boîte d'un pilote
+    const resetMailLimit = { maxAttempts: 3, windowMs: 60 * 60 * 1000, hits: new Map() };
     // Empreinte d'un mot de passe aléatoire, calculée une fois : sert de leurre quand l'email est inconnu
     let dummyHash = null;
     function dummyPasswordHash() {
@@ -48,7 +50,7 @@ module.exports = function createComptesRoutes({ store, referral, registerDayLimi
                 return;
             }
             // Même règle qu'au changement de mot de passe (password-reset.js) ; la connexion ne l'applique pas
-            const weakPassword = newPasswordError(password, [cleanUsername, cleanEmail, cleanEmail.split("@")[0]]);
+            const weakPassword = newPasswordError(password, accountNames({ username: cleanUsername, email: cleanEmail }));
             if (weakPassword) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({ error: weakPassword }));
@@ -93,16 +95,15 @@ module.exports = function createComptesRoutes({ store, referral, registerDayLimi
         if (req.method === "POST" && pathname === "/api/v1/auth/login") {
             const { email, password } = body;
             const cleanEmail = String(email || "").trim().toLowerCase();
-            // Deux compteurs : par IP (balayage de comptes, attaque ciblée depuis une adresse) et par email,
+            // Deux compteurs : par IP (balayage de comptes, attaque ciblée depuis une adresse) et par compte,
             // plus haut (attaque répartie sur beaucoup d'adresses : loginEmailLimit).
             // IP d'abord : une adresse bloquée ne crée plus de compteurs. Aucun compte ne dépasse 255
             // caractères : les adresses plus longues partagent un seul compteur (mémoire du serveur).
-            if (isRateLimited(`login-ip:${clientIp(req)}`) ||
-                isRateLimited(`login-email:${cleanEmail.length > 255 ? "trop-long" : cleanEmail}`, loginEmailLimit)) {
-                rejectTooManyAttempts(res);
-                return;
-            }
-            const user = await store.findUserByEmail(cleanEmail);
+            if (isRateLimited(`login-ip:${clientIp(req)}`)) return rejectTooManyAttempts(res);
+            const user = await findUserByLogin(store, cleanEmail);
+            // Par compte, pas par texte saisi : pseudo et e-mail ne donnent pas deux fois plus d'essais
+            const accountKey = user ? user.uid : cleanEmail.length > 255 ? "trop-long" : cleanEmail;
+            if (isRateLimited(`login-email:${accountKey}`, loginEmailLimit)) return rejectTooManyAttempts(res);
             const plainPassword = String(password || "");
             // Même calcul (scrypt) que le compte existe ou non : le temps de réponse ne doit pas
             // révéler quels emails sont inscrits (OWASP ASVS v5.0.0 V6, énumération des comptes).
@@ -163,7 +164,32 @@ module.exports = function createComptesRoutes({ store, referral, registerDayLimi
             return;
         }
 
-        // 3 quater. NOUVEAU MOT DE PASSE avec un lien à usage unique (scripts/lien-mot-de-passe.js)
+        // 3 quater. MOT DE PASSE OUBLIÉ : le lien part par e-mail. Même réponse, donnée avant toute recherche, que le
+        // compte existe ou non : ni le texte ni le temps ne disent qui est inscrit.
+        if (req.method === "POST" && pathname === "/api/v1/auth/forgot-password") {
+            if (isRateLimited(`forgot:${clientIp(req)}`)) return rejectTooManyAttempts(res);
+            if (!mailer) {
+                res.statusCode = 503;
+                res.end(JSON.stringify({ error: "L'envoi automatique n'est pas en service. Écrivez à contact@mon50ccetmoi.com avec votre pseudo." }));
+                return;
+            }
+            res.statusCode = 200;
+            res.end(JSON.stringify({ ok: true }));
+            try {
+                const user = await findUserByLogin(store, body.identifier);
+                if (!user || user.isBanned || user.email.endsWith(INTERNAL_DOMAIN) || isRateLimited(user.uid, resetMailLimit)) return;
+                const link = await createResetLink(store, user.email);
+                if (!link) return;
+                await mailer.sendResetLink(user.email, link.url);
+                await audit({ action: AUDIT_ACTIONS.AUTH_PASSWORD_RESET_LINK, targetType: "user", targetId: user.uid });
+            } catch (e) {
+                // Jamais le message : il peut contenir l'adresse du pilote
+                console.error("[Mot de passe oublié] E-mail non envoyé :", e.code || e.name, e.responseCode || "");
+            }
+            return;
+        }
+
+        // 3 quinquies. NOUVEAU MOT DE PASSE avec un lien à usage unique
         if (req.method === "POST" && pathname === "/api/v1/auth/reset-password") {
             if (isRateLimited(`reset:${clientIp(req)}`)) {
                 rejectTooManyAttempts(res);
@@ -171,18 +197,18 @@ module.exports = function createComptesRoutes({ store, referral, registerDayLimi
             }
             const { token, password } = body;
             // Règle vérifiée d'abord : un mot de passe refusé ne fait pas perdre le lien
-            const ruleError = newPasswordError(password);
+            const tokenHash = typeof token === "string" && RESET_TOKEN_RE.test(token) ? hashResetToken(token) : null;
+            const account = tokenHash ? await store.findPasswordResetUser(tokenHash) : null;
+            const ruleError = newPasswordError(password, account ? accountNames(account) : []);
             if (ruleError) {
                 res.statusCode = 400;
                 res.end(JSON.stringify({ error: ruleError }));
                 return;
             }
-            const uid = typeof token === "string" && RESET_TOKEN_RE.test(token)
-                ? await store.consumePasswordReset(hashResetToken(token), hashPassword(password))
-                : null;
+            const uid = account ? await store.consumePasswordReset(tokenHash, hashPassword(password)) : null;
             if (!uid) {
                 res.statusCode = 400;
-                res.end(JSON.stringify({ error: "Ce lien n'est plus valable. Demandez-en un nouveau à contact@mon50ccetmoi.com." }));
+                res.end(JSON.stringify({ error: "Ce lien n'est plus valable. Demandez-en un nouveau avec « Mot de passe oublié ? »." }));
                 return;
             }
             await audit({ action: AUDIT_ACTIONS.AUTH_PASSWORD_RESET, actorUid: uid, targetType: "user", targetId: uid });

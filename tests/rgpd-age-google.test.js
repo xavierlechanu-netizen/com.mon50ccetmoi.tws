@@ -60,7 +60,7 @@ describe("D-7 : confirmation de l'âge à la création du compte", () => {
 
   test("auth.js refuse l'inscription sans confirmation et la garde avec sa date", () => {
     const auth = read("src/js/auth.js");
-    expect(auth).toMatch(/window\.register = async function \(username, password, brand, model, \{ ageConfirmed = false \} = \{\}\)/);
+    expect(auth).toMatch(/window\.register = async function \(username, password, brand, model, \{ ageConfirmed = false, email = "" \} = \{\}\)/);
     expect(auth).toMatch(/if \(ageConfirmed !== true\) \{\s*return alert\(/);
     expect(auth).toMatch(/brand, model, ageConfirmed: true, ageConfirmedAt: Date\.now\(\)/);
   });
@@ -72,7 +72,7 @@ describe("D-7 : confirmation de l'âge à la création du compte", () => {
 
     beforeEach(() => {
       document.body.innerHTML = `
-        <input id="reg-user" value="Pilote42"><input id="reg-pass" value="motdepasse">
+        <input id="reg-user" value="Pilote42"><input id="reg-email" value="p@exemple.fr"><input id="reg-pass" value="motdepasse">
         <select id="reg-brand"><option value="Peugeot" selected>Peugeot</option></select>
         <input id="reg-model" value="Kisbee"><input type="checkbox" id="reg-age">`;
       window.alert = jest.fn();
@@ -88,7 +88,7 @@ describe("D-7 : confirmation de l'âge à la création du compte", () => {
     test("case cochée : inscription avec la confirmation", () => {
       document.getElementById("reg-age").checked = true;
       load().doRegister();
-      expect(window.register).toHaveBeenCalledWith("Pilote42", "motdepasse", "Peugeot", "Kisbee", { ageConfirmed: true });
+      expect(window.register).toHaveBeenCalledWith("Pilote42", "motdepasse", "Peugeot", "Kisbee", { ageConfirmed: true, email: "p@exemple.fr" });
     });
 
   });

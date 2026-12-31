@@ -81,7 +81,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         };
         usersById.set(user.uid, user);
         usersByEmail.set(user.email, user);
-        usernames.add(user.username);
+        usernames.add(user.username.toLowerCase());
     }
 
     const officialAddresses = new Map(); // pays -> lignes de adresses_officielles
@@ -97,11 +97,11 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
 
         async createUser({ uid, email, username, passwordHash, role = "user" }) {
             if (usersByEmail.has(email)) throw new StoreError("EMAIL_TAKEN", "Cet email est déjà enregistré.");
-            if (usernames.has(username)) throw new StoreError("USERNAME_TAKEN", "Ce pseudonyme est déjà pris.");
+            if (usernames.has(username.toLowerCase())) throw new StoreError("USERNAME_TAKEN", "Ce pseudonyme est déjà pris.");
             const user = { uid, email, username, passwordHash, role, braveCoins: 0, createdAt: new Date().toISOString() };
             usersById.set(uid, user);
             usersByEmail.set(email, user);
-            usernames.add(username);
+            usernames.add(username.toLowerCase());
             return { ...user };
         },
 
@@ -111,7 +111,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         },
 
         async findUserByUsername(username) {
-            for (const u of usersById.values()) if (u.username === username && !u.deletedAt) return { ...u };
+            for (const u of usersById.values()) if (u.username.toLowerCase() === username.toLowerCase() && !u.deletedAt) return { ...u };
             return null;
         },
 
@@ -136,6 +136,11 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
         async createPasswordReset({ uid, tokenHash, expiresAt }) {
             for (const [k, r] of passwordResets) if (r.uid === uid) passwordResets.delete(k);
             passwordResets.set(tokenHash, { uid, expiresAt });
+        },
+
+        async findPasswordResetUser(tokenHash) {
+            const reset = passwordResets.get(tokenHash);
+            return reset && Date.parse(reset.expiresAt) > Date.now() ? this.findUserById(reset.uid) : null;
         },
 
         /** Lien valable : le consomme et change le mot de passe. Renvoie l'identifiant, sinon null. */
@@ -167,7 +172,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                     requestedAt: new Date().toISOString() });
             }
             usersByEmail.delete(u.email);
-            usernames.delete(u.username);
+            usernames.delete(u.username.toLowerCase());
             Object.assign(u, {
                 email: `${uid}@supprime.invalid`,
                 username: `supprime-${uid}`,
@@ -330,7 +335,7 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
             if (email !== undefined && email !== u.email && usersByEmail.has(email)) {
                 throw new StoreError("EMAIL_TAKEN", "Cet email est déjà enregistré.");
             }
-            if (username !== undefined && username !== u.username && usernames.has(username)) {
+            if (username !== undefined && username.toLowerCase() !== u.username.toLowerCase() && usernames.has(username.toLowerCase())) {
                 throw new StoreError("USERNAME_TAKEN", "Ce pseudonyme est déjà pris.");
             }
             if (email !== undefined && email !== u.email) {
@@ -339,9 +344,9 @@ function createMemoryStore({ blackboxUnits = [], users = [] } = {}) {
                 usersByEmail.set(email, u);
             }
             if (username !== undefined && username !== u.username) {
-                usernames.delete(u.username);
+                usernames.delete(u.username.toLowerCase());
                 u.username = username;
-                usernames.add(username);
+                usernames.add(username.toLowerCase());
             }
             if (hideFromLeaderboard !== undefined) u.hideFromLeaderboard = Boolean(hideFromLeaderboard);
             return { ...u };

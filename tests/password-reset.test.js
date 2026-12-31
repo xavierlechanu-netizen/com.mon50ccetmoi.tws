@@ -15,6 +15,10 @@ const EMAIL = "pilote@mon50cc.internal";
 const OLD = "azerty12"; // trop simple pour la nouvelle règle : doit rester accepté à la connexion
 const NEW = "Abcdefgh!?";
 
+const MAIL_UID = "00000000-0000-4000-8000-0000000000a3";
+const envois = [];
+const mailer = { sendResetLink: async (email, url) => { envois.push({ email, url }); } };
+
 let app, baseUrl, store;
 const post = async (route, body, token) => {
   const headers = { "Content-Type": "application/json" };
@@ -28,8 +32,9 @@ beforeAll(async () => {
   store = createMemoryStore({ users: [
     { uid: UID, email: EMAIL, username: "Pilote", passwordHash: hashPassword(OLD) },
     { uid: BANNED, email: "banni@mon50cc.internal", username: "Banni", passwordHash: "!", isBanned: true },
+    { uid: MAIL_UID, email: "vrai@exemple.fr", username: "AvecMail", passwordHash: hashPassword(OLD) },
   ] });
-  app = createSovereignApp({ store, smsClient: null, authMaxAttempts: 100 });
+  app = createSovereignApp({ store, smsClient: null, authMaxAttempts: 100, mailer });
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${app.server.address().port}/api/v1`;
 });
@@ -124,5 +129,50 @@ describe("Lien de mot de passe oublié", () => {
     expect((await post("/auth/refresh", {}, after.refreshToken)).status).toBe(200);
     // Jeton neuf : accepté (503 = pas de service SMS dans ce test)
     expect((await post("/sos", alerte, after.sosToken)).status).toBe(503);
+  });
+});
+
+describe("E-mail automatique « mot de passe oublié »", () => {
+  const demander = async (identifier) => {
+    const r = await post("/auth/forgot-password", { identifier });
+    await new Promise((resolve) => setTimeout(resolve, 50)); // l'envoi suit la réponse
+    return r;
+  };
+
+  test("connexion par pseudo ou par e-mail quand le compte a une vraie adresse", async () => {
+    for (const email of ["vrai@exemple.fr", "avecmail", "avecmail@mon50cc.internal"]) {
+      expect((await post("/auth/login", { email, password: OLD })).status).toBe(200);
+    }
+  });
+
+  test("même réponse pour tous ; seul un compte avec une vraie adresse reçoit le lien", async () => {
+    for (const id of ["personne", "x@exemple.fr", "Pilote", "Banni", "", null, { a: 1 }]) {
+      expect(await demander(id)).toEqual({ status: 200, body: { ok: true } });
+    }
+    expect(envois).toEqual([]);
+    expect(await demander("AVECMAIL")).toEqual({ status: 200, body: { ok: true } });
+    expect(envois).toHaveLength(1);
+    expect(envois[0].email).toBe("vrai@exemple.fr");
+    const token = tokenOf(envois[0]);
+    // Pseudo ou e-mail du compte refusés, sans perdre le lien
+    expect((await post("/auth/reset-password", { token, password: "AvecMail2026!" })).status).toBe(400);
+    expect((await post("/auth/reset-password", { token, password: "mon chat dort" })).status).toBe(200);
+    expect((await post("/auth/login", { email: "AvecMail", password: "mon chat dort" })).status).toBe(200);
+  });
+
+  test("3 e-mails par heure et par compte au plus", async () => {
+    for (let i = 0; i < 5; i++) await demander("vrai@exemple.fr");
+    expect(envois).toHaveLength(3);
+  });
+
+  test("« bob » et « Bob » ne peuvent pas être deux comptes", async () => {
+    const r = await post("/auth/register", { email: "autre@exemple.fr", username: "avecMAIL", password: "mon chat dort" });
+    expect(r.status).toBe(409);
+  });
+
+  test("message : une adresse piégée reste un seul destinataire ; pas de mot de passe réglé, pas d'envoi", () => {
+    const { mailerFromEnv, resetMessage } = require("../sovereign-core/server/mailer");
+    expect(resetMessage("admin@mon50ccetmoi.com", "a,b@exemple.fr", "https://lien").to).toEqual({ name: "", address: "a,b@exemple.fr" });
+    expect(mailerFromEnv({})).toBeNull();
   });
 });

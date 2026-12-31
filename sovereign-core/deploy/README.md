@@ -622,8 +622,18 @@ base PostgreSQL gérée par OVHcloud et deux serveurs derrière un répartiteur 
 
 ## 15. Mot de passe oublié
 
-Le pilote écrit à contact@mon50ccetmoi.com avec son pseudo. **Vérifiez que c'est bien lui** : ce lien donne
-accès au compte. Puis, sur le VPS (pseudo, ou adresse pour un compte Google) :
+Le pilote touche « Mot de passe oublié ? » et donne son pseudo ou son e-mail : le lien part tout seul de
+admin@mon50ccetmoi.com (Amen, `smtp-fr.securemail.pro`, port 465). À régler une fois, depuis Windows :
+
+```
+sovereign-core\deploy\windows\saisir-cles.cmd -Groupe email
+```
+
+puis relancer l'API sur le VPS (`sudo docker compose -f docker-compose.vps.yml up -d --no-deps sovereign-api`) ;
+`check.sh` dit si Amen accepte la boîte. Changer le mot de passe de admin@ chez Amen oblige à le saisir de nouveau ici.
+
+**Compte sans e-mail** : le pilote écrit à contact@mon50ccetmoi.com avec son pseudo. **Vérifiez que c'est bien
+lui** : ce lien donne accès au compte. Puis, sur le VPS :
 
 ```bash
 cd /opt/mon50cc/sovereign-core

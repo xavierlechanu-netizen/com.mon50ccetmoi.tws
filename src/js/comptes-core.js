@@ -17,6 +17,9 @@ export function comptesErrorMessage(error) {
       code === "auth/user-not-found" || code === "auth/invalid-login-credentials") {
     return "Pseudo, e-mail ou mot de passe incorrect.";
   }
+  if (status === 409 && /email/i.test(error.message)) {
+    return "Cette adresse e-mail a déjà un compte. Connectez-vous, ou touchez « Mot de passe oublié ? ».";
+  }
   if (status === 409 || code === "auth/email-already-in-use") return "Ce pseudo est déjà utilisé. Choisissez-en un autre.";
   if (status === 429 || code === "auth/too-many-requests") return "Trop de tentatives. Réessayez dans quelques minutes.";
   if (status === 403 || code === "auth/user-disabled") return "Ce compte est suspendu. Écrivez à contact@mon50ccetmoi.com.";
@@ -58,6 +61,9 @@ export function createComptes({ sovereign }) {
 
     /** Inscription. @param {{email: string, username: string, password: string, ref?: string|null}} infos */
     creerCompte: ({ email, username, password, ref = null }) => sovereign.register(email, username, password, ref),
+
+    /** Remplace l'adresse interne (« pseudo@mon50cc.internal ») par la vraie adresse du pilote. */
+    ajouterEmail: (email, currentPassword) => client.updateMyAccountRgpd({ email, currentPassword }),
 
     /** Déconnexion de ce téléphone. */
     async seDeconnecter() {

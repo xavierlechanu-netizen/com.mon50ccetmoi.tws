@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 const showOnly = (shown) => {
-  for (const id of ['reset-demande', 'reset-form', 'reset-ok']) $(id).hidden = id !== shown;
+  for (const id of ['reset-demande', 'reset-envoye', 'reset-form', 'reset-ok']) $(id).hidden = id !== shown;
 };
 
 let token = null;
@@ -19,31 +19,42 @@ readLink();
 // Lien ouvert dans un onglet déjà sur cette page : le navigateur ne la recharge pas
 window.addEventListener('hashchange', readLink);
 
+/** Envoie à l'API. Rend null si tout va bien, sinon le message à montrer. */
+async function envoyer(route, body, bouton) {
+  bouton.disabled = true;
+  try {
+    const res = await fetch(`${CONFIG.SOVEREIGN.API_URL}${route}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data.error || 'Demande impossible. Réessaie.';
+  } catch {
+    return 'Serveur injoignable. Vérifie ton réseau et réessaie.';
+  } finally {
+    bouton.disabled = false;
+  }
+}
+
+$('reset-demande').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('demande-error').textContent = '';
+  const erreur = await envoyer('/auth/forgot-password', { identifier: $('reset-id').value.trim() }, $('demande-submit'));
+  if (erreur) $('demande-error').textContent = erreur;
+  else showOnly('reset-envoye');
+});
+
 $('reset-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const password = $('reset-pass').value;
-  const error = $('reset-error');
-  error.textContent = '';
+  $('reset-error').textContent = '';
   if (password !== $('reset-pass2').value) {
-    error.textContent = 'Les deux mots de passe sont différents.';
+    $('reset-error').textContent = 'Les deux mots de passe sont différents.';
     return;
   }
-  $('reset-submit').disabled = true;
-  try {
-    const res = await fetch(`${CONFIG.SOVEREIGN.API_URL}/auth/reset-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, password }),
-    });
-    if (res.ok) {
-      showOnly('reset-ok');
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
-    error.textContent = data.error || 'Changement impossible. Réessaie.';
-  } catch {
-    error.textContent = 'Serveur injoignable. Vérifie ton réseau et réessaie.';
-  } finally {
-    $('reset-submit').disabled = false;
-  }
+  const erreur = await envoyer('/auth/reset-password', { token, password }, $('reset-submit'));
+  if (erreur) $('reset-error').textContent = erreur;
+  else showOnly('reset-ok');
 });

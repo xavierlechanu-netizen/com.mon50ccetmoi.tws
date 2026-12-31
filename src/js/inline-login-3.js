@@ -25,6 +25,7 @@ function doLogin() {
       }
       function doRegister() {
         const u = document.getElementById("reg-user")?.value || "";
+        const email = document.getElementById("reg-email")?.value || "";
         const p = document.getElementById("reg-pass")?.value || "";
         const b = document.getElementById("reg-brand")?.value || "";
         const m = document.getElementById("reg-model")?.value || "";
@@ -35,9 +36,9 @@ function doLogin() {
           return;
         }
         if (typeof window.register === 'function') {
-          window.register(u, p, b, m, { ageConfirmed });
+          window.register(u, p, b, m, { ageConfirmed, email });
         } else if (typeof register === 'function') {
-          register(u, p, b, m, { ageConfirmed });
+          register(u, p, b, m, { ageConfirmed, email });
         } else {
           console.error("Fonction register non disponible.");
         }

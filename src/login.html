@@ -181,14 +181,23 @@
 
           <!-- Inscrit avec Google avant le 24/11/2026 : la connexion Google n'existe plus, il faut un mot de passe -->
           <p style="font-size: 0.8rem; color: #aaa; margin: 0 0 20px">
-            Inscrit avec Google ? La connexion Google n'existe plus : écrivez-nous avec votre pseudo pour
-            recevoir un lien et choisir un mot de passe
-            (<a href="mot-de-passe-oublie.html" style="color: #aaa">Mot de passe oublié</a>).
+            Inscrit avec Google ? La connexion Google n'existe plus : touchez
+            <a href="mot-de-passe-oublie.html" style="color: #aaa">Mot de passe oublié</a> et indiquez l'adresse
+            e-mail de votre compte Google pour choisir un mot de passe.
           </p>
           <p class="switch-link" data-action="toggleForm('register')">
             Pas encore membre ? <strong>Rejoindre</strong>
           </p>
         </div>
+
+        <form id="email-form" class="auth-form hidden" novalidate>
+          <p style="margin:0 0 14px; line-height:1.5;">Ajoutez votre adresse e-mail. Si vous oubliez votre mot de passe, vous recevrez un lien pour en choisir un nouveau.</p>
+          <label for="email-add" class="sr-only">Adresse e-mail</label>
+          <input type="email" id="email-add" placeholder="Adresse e-mail" autocomplete="email" maxlength="255" />
+          <p id="email-error" role="alert" style="color:#ff6b6b; margin:0 0 10px; font-size:0.9rem;"></p>
+          <button type="submit" class="btn-auth">ENREGISTRER</button>
+          <button type="button" id="email-plus-tard" style="display:block; width:100%; margin-top:12px; padding:12px; background:none; border:none; color:#5ce6ff; font-size:0.95rem; cursor:pointer;">Plus tard</button>
+        </form>
 
         <div id="register-form" class="auth-form hidden">
           <label for="reg-user" class="sr-only">Nouveau Pseudo</label>
@@ -199,6 +208,17 @@
             placeholder="Choisissez un pseudo unique"
             autocomplete="username"
           />
+          <label for="reg-email" class="sr-only">Adresse e-mail</label>
+          <input
+            type="email"
+            id="reg-email"
+            name="reg-email"
+            placeholder="Adresse e-mail"
+            autocomplete="email"
+            maxlength="255"
+            required
+          />
+          <p style="margin:0 0 10px; font-size:0.8rem; opacity:0.8;">Pour recevoir un lien si vous oubliez votre mot de passe.</p>
           <label for="reg-pass" class="sr-only">Nouveau Mot de passe</label>
           <input
             type="password"

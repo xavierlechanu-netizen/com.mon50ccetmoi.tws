@@ -45,6 +45,13 @@ if [ -r "$ENV_FILE" ]; then
             *)              warn "SMS d'urgence : vérification impossible ($sms_check)" ;;
         esac
     fi
+    if [ -z "$(env_get SMTP_PASSWORD)" ]; then
+        warn "e-mail « mot de passe oublié » non configuré : les pilotes doivent écrire à contact@ (deploy/README.md, étape 15)"
+    elif compose exec -T sovereign-api node -e 'require("./server/mailer").mailerFromEnv().verify().then(() => process.exit(0), () => process.exit(1))' >/dev/null 2>&1; then
+        ok "e-mail « mot de passe oublié » : Amen accepte la boîte d'envoi"
+    else
+        bad "e-mail « mot de passe oublié » : Amen refuse la boîte d'envoi ou ne répond pas → saisir de nouveau SMTP_PASSWORD (deploy/README.md, étape 15)"
+    fi
     meteo_key="$(env_get METEO_FRANCE_API_KEY)"
     [ -n "$meteo_key" ] || warn "vigilance Météo-France non configurée : pas de bandeau « vigilance rouge » dans l'appli (deploy/README.md, étape 9 bis)"
     domain="$(env_get API_DOMAIN)"
