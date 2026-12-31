@@ -213,6 +213,24 @@ describe("Services IGN (réseau simulé)", () => {
     expect(r.durationSec).toBe(Math.round(320 / (45 / 3.6))); // 45 km/h
   });
 
+  test("vélo : notre profil vélo, durée de BRouter (côtes comprises) ; en panne, repli annoncé", async () => {
+    const o = { lat: 45.37, lng: 4.2 }, d = { lat: 45.371, lng: 4.203 };
+    const opts = { mode: "BICYCLING", brouterUrl: "https://api.test/brouter", nuit: true, aDeux: true };
+    const trajet = (extra) => fakeFetch({ features: [{ geometry: { coordinates: [[4.2, 45.37], [4.203, 45.371]] },
+      properties: { "track-length": "19600", voicehints: [], ...extra } }] });
+    const f = trajet({ "total-time": "5340" });
+    const r = await E.computeRoute(o, d, opts, f);
+    expect(f.calls).toHaveLength(1);
+    expect(f.calls[0].url).toContain("&profile=mon50cc-velo&");
+    expect(f.calls[0].url).not.toContain("profile:"); // nuit et à deux : réglages du profil scooter seulement
+    expect(r.durationSec).toBe(5340);
+    expect((await E.computeRoute(o, d, opts, trajet({}))).durationSec).toBe(Math.round(19600 / (20 / 3.6)));
+
+    const ign = { distance: 1000, geometry: { coordinates: [[4.2, 45.37], [4.21, 45.37]] }, portions: [] };
+    const panne = async (url) => (url.includes("/brouter") ? { ok: false, status: 500 } : { ok: true, status: 200, json: async () => ign });
+    expect((await E.computeRoute(o, d, opts, panne)).repliSecurite).toBe(true);
+  });
+
   test("nids-de-poule signalés : contournés par BRouter sans être interdits, 100 au plus", async () => {
     const f = fakeFetch({ features: [{ geometry: { coordinates: [[4.2, 45.37], [4.203, 45.371]] }, properties: { "track-length": "320", voicehints: [] } }] });
     const go = (eviter) => E.computeRoute({ lat: 45.37, lng: 4.2 }, { lat: 45.371, lng: 4.203 }, { brouterUrl: "https://api.test/brouter", eviter }, f);

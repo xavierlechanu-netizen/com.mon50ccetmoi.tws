@@ -262,7 +262,8 @@ export function isForbiddenFor50cc(step) {
 /**
  * Itinéraire « 50 cc sécurité » de notre serveur BRouter (sovereign-core/brouter/mon50cc-securite.brf) :
  * évite routes rapides, fortes pentes et, la nuit, routes noires et forêts. Autoroutes et voies express
- * y sont interdites. Consignes tirées des virages de BRouter [index, code, sortie, distance, angle].
+ * y sont interdites. En mode BICYCLING, profil vélo (mon50cc-velo, fait dans brouter/Dockerfile) : pistes cyclables et
+ * petites rues, jamais à contresens ni sur un trottoir. Consignes tirées des virages de BRouter [index, code, sortie, distance, angle].
  */
 export async function computeSafeRoute(o, d, opts, fetchFn = globalThis.fetch) {
   try {
@@ -283,7 +284,7 @@ export async function computeSafeRoute(o, d, opts, fetchFn = globalThis.fetch) {
   }
 }
 
-async function demanderBrouter(o, d, { brouterUrl, nuit = false, aDeux = false, eviter = [], timeoutMs }, fetchFn) {
+async function demanderBrouter(o, d, { brouterUrl, mode, nuit = false, aDeux = false, eviter = [], timeoutMs }, fetchFn) {
   // Délai selon la distance : Aurec → Paris (400 km à vol d'oiseau) demande 10 à 19 s à BRouter ;
   // avec 10 s pour tous, les longs trajets partaient sur l'IGN. 22/12/2026 : Aurec → Bruges (680 km à vol d'oiseau, 22 à 37 s côté serveur)
   // coupé à 45 s dans l'appli, et le repli ne traverse pas les frontières. Plafond au-dessus du maxRunningTime (60 s) du serveur.
@@ -292,8 +293,9 @@ async function demanderBrouter(o, d, { brouterUrl, nuit = false, aDeux = false, 
   // zone : 23 km au lieu de 8 pour un trou sur un pont, et aucun trajet si l'arrivée est dessus (essais du 24/12/2026).
   // shortcut: 100 trous au plus (longueur de l'adresse), à revoir si les signalements deviennent nombreux
   const nogos = eviter.slice(0, 100).map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)},30,20`).join("|");
-  const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=mon50cc-securite&alternativeidx=0&format=geojson&timode=2` +
-    `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}` + (nogos && `&nogos=${nogos}`);
+  const velo = mode === "BICYCLING";
+  const params = `lonlats=${o.lng},${o.lat}|${d.lng},${d.lat}&profile=${velo ? "mon50cc-velo" : "mon50cc-securite"}&alternativeidx=0&format=geojson&timode=2` +
+    (velo ? "" : `&profile:nuit=${nuit ? 1 : 0}&profile:a_deux=${aDeux ? 1 : 0}`) + (nogos && `&nogos=${nogos}`);
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
   const timer = ctrl && setTimeout(() => ctrl.abort(), timeoutMs);
   let data;
@@ -317,7 +319,8 @@ async function demanderBrouter(o, d, { brouterUrl, nuit = false, aDeux = false, 
   const coords = f && f.geometry && f.geometry.coordinates;
   if (!Array.isArray(coords) || coords.length < 2) throw new Error("Aucun itinéraire");
   const path = coords.map((c) => ({ lat: c[1], lng: c[0] }));
-  const cap = SPEED_CAP_MS.DRIVING;
+  // À vélo, la moyenne calculée par BRouter compte les côtes (Aurec → Saint-Étienne : 13 km/h, Lille → Roubaix : 20)
+  const cap = velo ? f.properties["track-length"] / f.properties["total-time"] || SPEED_CAP_MS.BICYCLING : SPEED_CAP_MS.DRIVING;
   const hints = (f.properties.voicehints || []).filter((h) => h[0] > 0 && h[0] < path.length - 1);
   const cuts = [0, ...hints.map((h) => h[0]), path.length - 1];
   const steps = [];
@@ -660,7 +663,7 @@ export async function computeValhallaRoute(o, d, { valhallaUrl, timeoutMs = 2000
 }
 
 /**
- * Itinéraire. En 50 cc/VSP, d'abord le trajet le plus sûr (BRouter, si opts.brouterUrl : cartes de France, Belgique, Luxembourg, Suisse).
+ * Itinéraire. En 50 cc/VSP et à vélo, d'abord notre serveur (BRouter, si opts.brouterUrl : cartes de France, Belgique, Luxembourg, Suisse).
  * Sinon, en France l'IGN ; hors de France (opts.valhallaUrl) le Valhalla du pays, sans autre repli.
  * Hors piéton, autoroutes et voies rapides sont toujours interdites, sans option pour les rouvrir ;
  * un tronçon interdit dans la réponse IGN fait refuser tout l'itinéraire.
@@ -671,7 +674,7 @@ export async function computeRoute(origin, destination, opts = {}, fetchFn = glo
   const d = readLatLng(destination);
   if (!o || !d) throw new Error("Départ ou arrivée invalide");
   const mode = opts.mode || "DRIVING";
-  if (mode === "DRIVING" && opts.brouterUrl) {
+  if (mode !== "WALKING" && opts.brouterUrl) {
     try {
       return await computeSafeRoute(o, d, opts, fetchFn);
     } catch (e) {

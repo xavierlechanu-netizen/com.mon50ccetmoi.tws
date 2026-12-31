@@ -50,6 +50,8 @@ export const PHRASES = {
 
   // --- Profils véhicule ---
   "Profil Trottinette Électrique configuré. Vitesse légale 25 km/h. Pistes cyclables prioritaires.": { en: "E-scooter profile set. Legal speed 25 km/h. Cycle lanes preferred.", es: "Perfil de patinete eléctrico configurado. Velocidad legal 25 km/h. Carriles bici preferentes." },
+  "Mode vélo : pistes cyclables et petites rues en priorité.": { en: "Bike mode: cycle lanes and quiet streets first.", es: "Modo bicicleta: carriles bici y calles tranquilas primero." },
+  "Mode vélo arrêté.": { en: "Bike mode off.", es: "Modo bicicleta desactivado." },
   "Profil Vélo et VAE configuré. Pistes cyclables prioritaires. Bonne route !": { en: "Bike and e-bike profile set. Cycle lanes preferred. Ride safe!", es: "Perfil de bicicleta y bici eléctrica configurado. Carriles bici preferentes. ¡Buen viaje!" },
   "Profil Voiture Sans Permis configuré. Voies rapides interdites.": { en: "Microcar profile set. Expressways excluded.", es: "Perfil de coche sin carné configurado. Vías rápidas excluidas." },
   "Profil véhicule sauvegardé. Prêt pour le départ.": { en: "Vehicle profile saved. Ready to go.", es: "Perfil del vehículo guardado. Listo para salir." },
