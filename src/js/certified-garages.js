@@ -1,5 +1,5 @@
 /**
- * Garages certifiés sur la carte des pilotes (25/11/2026) : la liste publique du serveur souverain
+ * Garages partenaires sur la carte des pilotes (25/11/2026) : la liste publique du serveur souverain
  * (GET /api/v1/garages, sovereign-core/server/garages.js), un marqueur 🔧 par garage ayant payé
  * le droit d'entrée et rempli sa fiche. Panneau en texte seul (textContent), jamais de HTML.
  */
@@ -11,7 +11,7 @@ export function buildGaragePopup(g, doc = document) {
   const title = doc.createElement("strong");
   title.textContent = `🔧 ${g.name}`;
   const badge = doc.createElement("div");
-  badge.textContent = "Garage certifié mon50ccetmoi";
+  badge.textContent = "Garage partenaire mon50ccetmoi";
   const address = doc.createElement("div");
   address.textContent = g.address;
   box.append(title, badge, address);
@@ -36,7 +36,7 @@ export function showCertifiedGarages({ map, L, garages, doc = document }) {
   let n = 0;
   for (const g of garages) {
     if (!Number.isFinite(g.lat) || !Number.isFinite(g.lng)) continue;
-    L.marker([g.lat, g.lng], { icon, title: `Garage certifié : ${g.name}` })
+    L.marker([g.lat, g.lng], { icon, title: `Garage partenaire : ${g.name}` })
       .addTo(map)
       .bindPopup(buildGaragePopup(g, doc), { maxWidth: 280 });
     n++;

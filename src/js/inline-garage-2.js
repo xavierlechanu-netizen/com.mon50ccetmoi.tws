@@ -3,7 +3,7 @@ import { comptes, comptesErrorMessage } from './comptes.js';
 
 /**
  * Connexion à l'espace garage (serveur souverain). Le tableau de bord vérifie lui-même auprès du
- * serveur que le compte est un garage certifié, et propose sinon le droit d'entrée.
+ * serveur que le compte est un garage partenaire, et propose sinon le droit d'entrée.
  */
 async function doGarageLogin() {
   const email = document.getElementById("garage-email").value.trim();
